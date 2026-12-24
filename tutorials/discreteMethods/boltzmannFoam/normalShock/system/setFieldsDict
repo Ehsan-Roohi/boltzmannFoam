@@ -1,0 +1,25 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      setFieldsDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+defaultFieldValues ();
+
+regions
+(
+    boxToCell
+    {
+        box (0 -1 -1) (15 2 2);
+        fieldValues
+        (
+            volScalarFieldValue rhoN 2.17289115481e+23
+            volScalarFieldValue rhoM 3
+            volVectorFieldValue momentum (3.87298334621 0 0)
+            volScalarFieldValue linearKE 19
+        );
+    }
+);

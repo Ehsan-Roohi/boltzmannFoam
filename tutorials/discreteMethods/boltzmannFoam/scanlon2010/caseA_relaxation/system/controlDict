@@ -1,0 +1,23 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     boltzmannFoam;
+
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         3e-09;
+deltaT          1e-11;
+
+writeControl    timeStep;
+writeInterval   5;
+writeFormat     ascii;
+writePrecision  8;
+timePrecision   8;
+runTimeModifiable no;

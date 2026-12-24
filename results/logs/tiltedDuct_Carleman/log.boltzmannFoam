@@ -1,0 +1,747 @@
+/*---------------------------------------------------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:                                        |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+Build  : OPENFOAM=1912 patch=200626
+Arch   : "LSB;label=32;scalar=64"
+Exec   : boltzmannFoam
+Date   : Dec 24 2026
+Time   : 07:19:03
+Host   : vm
+PID    : 31599
+I/O    : uncollated
+Case   : tiltedDuct_Carleman
+nProcs : 1
+trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
+fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)
+allowSystemOperations : Allowing user-supplied system call operations
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+Create time
+
+Create mesh for time = 0
+
+
+Constructing boltzmannCloud 
+
+Constructing constant properties for
+    Ar
+Selecting InflowBoundaryModel FreeStream
+    number density from the field boundaryRhoN
+Velocity grid [m/s]
+    lattice of 9^3 nodes about (0 0 0), spacing 281.1888056, largest component 1124.755222
+    parcels per cell 729
+    direction bins 8
+    180 cells x 729 parcels = 131220 unknowns, about 0.00210198015 GB in all
+Selecting BinaryCollisionModel CarlemanHardSphere
+    Carleman hard spheres: 13 lines of the 26-point rule, 800 planes with 24888 pairs of nodes, mean free path 0.0006029655336 m in the free stream
+    at T = 285: stress relaxation 1.010482363, heat-flux relaxation 1.016018765 of the exact rate, residue at equilibrium 2.022547408e-07
+Selecting WallInteractionModel MaxwellianThermal
+    leftSide: Selecting WallInteractionModel SpecularReflection
+    rightSide: Selecting WallInteractionModel SpecularReflection
+Steady run: scheme limitedLinear, acceleration macroscopic, open domain
+
+Starting time loop
+
+Time = 1
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.021979773e-08 before the correction
+    Acceleration (steps, size)      = 5 0.3246156353
+    Change (rhoN, momentum, p)      = 0.1446816912 0.1106499636 0.1264042026 largest at (0.001861085244 0.0008863298063 0.00102196499)
+    Mass balance                    = 0.3703578584
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.606000496e+12
+    Mass in system                  = 2.390778329e-13
+    Average linear momentum         = (3.620649639e-24 1.966224027e-24 1.321432794e-24)
+   |Average linear momentum|        = 4.326814689e-24
+    Average linear kinetic energy   = 6.530015966e-21
+    leftSide: force (4.373085748e-06 -9.026552239e-06 -2.086944462e-07)  heat -2.562264159e-12
+    rightSide: force (-5.448755638e-06 8.52229509e-06 -2.104667203e-07)  heat 1.621018682e-12
+    lowerSkin: force (5.289690388e-06 2.950098056e-06 -1.331433235e-05)  heat 0.0002510369606
+    upperSkin: force (-3.431784432e-06 -1.950953093e-06 1.475084149e-05)  heat -0.000581439611
+
+ExecutionTime = 0.03 s  ClockTime = 0 s
+
+Time = 2
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.38771571e-08 before the correction
+    Acceleration (steps, size)      = 4 0.1915643345
+    Change (rhoN, momentum, p)      = 0.07566540085 0.04831111377 0.06653683907 largest at (0.002127141843 0.0004106840497 0.00102196499)
+    Mass balance                    = 0.2653809963
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.489685338e+12
+    Mass in system                  = 2.313661379e-13
+    Average linear momentum         = (3.292856916e-24 1.755570764e-24 1.148733457e-24)
+   |Average linear momentum|        = 3.904423636e-24
+    Average linear kinetic energy   = 6.578543432e-21
+    leftSide: force (4.305521482e-06 -8.887091814e-06 -2.054701202e-07)  heat -1.391950026e-13
+    rightSide: force (-5.366409447e-06 8.393498983e-06 -2.072859721e-07)  heat 2.475794935e-13
+    lowerSkin: force (5.123178723e-06 2.851152822e-06 -1.315031168e-05)  heat 0.0002874374926
+    upperSkin: force (-3.415715906e-06 -1.954202433e-06 1.43146401e-05)  heat -0.0005598308438
+
+ExecutionTime = 0.04 s  ClockTime = 0 s
+
+Time = 3
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.323368432e-08 before the correction
+    Acceleration (steps, size)      = 4 0.1136190604
+    Change (rhoN, momentum, p)      = 0.04201554428 0.02899240108 0.03545423366 largest at (0.001794075498 0.0005452074844 0.0009383927577)
+    Mass balance                    = 0.1808997155
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.414436317e+12
+    Mass in system                  = 2.263771278e-13
+    Average linear momentum         = (3.137388093e-24 1.658917012e-24 1.07970942e-24)
+   |Average linear momentum|        = 3.709579778e-24
+    Average linear kinetic energy   = 6.618553523e-21
+    leftSide: force (4.251551458e-06 -8.775691471e-06 -2.028945276e-07)  heat -8.488943919e-13
+    rightSide: force (-5.305285542e-06 8.297896247e-06 -2.049249613e-07)  heat -9.465835943e-13
+    lowerSkin: force (5.025150335e-06 2.794524522e-06 -1.304928343e-05)  heat 0.0003262191012
+    upperSkin: force (-3.406176936e-06 -1.950771376e-06 1.406759514e-05)  heat -0.0005518257028
+
+ExecutionTime = 0.06 s  ClockTime = 0 s
+
+Time = 4
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.439230522e-08 before the correction
+    Acceleration (steps, size)      = 4 0.06434074699
+    Change (rhoN, momentum, p)      = 0.02353230695 0.01727000787 0.01994667863 largest at (0.001794075498 0.0005452074844 0.0009383927577)
+    Mass balance                    = 0.1195167183
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.367123682e+12
+    Mass in system                  = 2.232403001e-13
+    Average linear momentum         = (3.068132551e-24 1.615195606e-24 1.053705511e-24)
+   |Average linear momentum|        = 3.623891486e-24
+    Average linear kinetic energy   = 6.648777906e-21
+    leftSide: force (4.215752752e-06 -8.701798822e-06 -2.011861305e-07)  heat -3.144501748e-12
+    rightSide: force (-5.264689336e-06 8.234400508e-06 -2.033568713e-07)  heat 2.943566747e-12
+    lowerSkin: force (4.966431473e-06 2.760229326e-06 -1.298673469e-05)  heat 0.0003601575456
+    upperSkin: force (-3.398499083e-06 -1.945442972e-06 1.392916485e-05)  heat -0.0005505781234
+
+ExecutionTime = 0.07 s  ClockTime = 0 s
+
+Time = 5
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.618408352e-08 before the correction
+    Acceleration (steps, size)      = 5 0.03648038523
+    Change (rhoN, momentum, p)      = 0.01317585225 0.01022090726 0.01119586624 largest at (0.001271725844 0.001479044108 0.0009383927577)
+    Mass balance                    = 0.07781058456
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.337432839e+12
+    Mass in system                  = 2.212717972e-13
+    Average linear momentum         = (3.040554308e-24 1.595761501e-24 1.044291234e-24)
+   |Average linear momentum|        = 3.589146061e-24
+    Average linear kinetic energy   = 6.671122743e-21
+    leftSide: force (4.1944654e-06 -8.657859294e-06 -2.00170238e-07)  heat 7.082265385e-13
+    rightSide: force (-5.238350093e-06 8.193203792e-06 -2.023394806e-07)  heat -2.145322009e-12
+    lowerSkin: force (4.930426872e-06 2.738381758e-06 -1.294511671e-05)  heat 0.0003866703029
+    upperSkin: force (-3.391160568e-06 -1.940259737e-06 1.385120588e-05)  heat -0.000551587738
+
+ExecutionTime = 0.09 s  ClockTime = 0 s
+
+Time = 6
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.612062309e-08 before the correction
+    Acceleration (steps, size)      = 4 0.0222376635
+    Change (rhoN, momentum, p)      = 0.008086148851 0.006108363804 0.00662901774 largest at (0.001184206005 0.001266811097 0.0007275486457)
+    Mass balance                    = 0.05024402201
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.318748708e+12
+    Mass in system                  = 2.200330393e-13
+    Average linear momentum         = (3.031780302e-24 1.588216612e-24 1.040115555e-24)
+   |Average linear momentum|        = 3.577144696e-24
+    Average linear kinetic energy   = 6.685846848e-21
+    leftSide: force (4.181380555e-06 -8.630850662e-06 -1.995458014e-07)  heat -1.464407458e-12
+    rightSide: force (-5.220473014e-06 8.165242592e-06 -2.016489471e-07)  heat -2.370315177e-12
+    lowerSkin: force (4.907885508e-06 2.724291431e-06 -1.291507249e-05)  heat 0.0004052287026
+    upperSkin: force (-3.383345921e-06 -1.935104453e-06 1.380228062e-05)  heat -0.0005533996555
+
+ExecutionTime = 0.11 s  ClockTime = 0 s
+
+Time = 7
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.388640971e-08 before the correction
+    Acceleration (steps, size)      = 4 0.01453974719
+    Change (rhoN, momentum, p)      = 0.005489739245 0.003660644818 0.004074309865 largest at (0.001045069018 0.001323616368 0.000272766764)
+    Mass balance                    = 0.0322666448
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.306779762e+12
+    Mass in system                  = 2.192394982e-13
+    Average linear momentum         = (3.030547041e-24 1.585788783e-24 1.037511737e-24)
+   |Average linear momentum|        = 3.574265244e-24
+    Average linear kinetic energy   = 6.694868785e-21
+    leftSide: force (4.172999412e-06 -8.61355101e-06 -1.99145836e-07)  heat 1.832704521e-12
+    rightSide: force (-5.207559078e-06 8.145044135e-06 -2.011501256e-07)  heat -6.368826587e-13
+    lowerSkin: force (4.893425353e-06 2.715013045e-06 -1.289207999e-05)  heat 0.0004172547864
+    upperSkin: force (-3.375857133e-06 -1.930591287e-06 1.376858784e-05)  heat -0.0005552168453
+
+ExecutionTime = 0.12 s  ClockTime = 0 s
+
+Time = 8
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.915502842e-08 before the correction
+    Acceleration (steps, size)      = 4 0.009873401942
+    Change (rhoN, momentum, p)      = 0.003918766292 0.002397605851 0.002695869126 largest at (0.001179433382 0.001407367827 0.0001855133352)
+    Mass balance                    = 0.02058027433
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.299024479e+12
+    Mass in system                  = 2.187253229e-13
+    Average linear momentum         = (3.032131733e-24 1.585998249e-24 1.035746794e-24)
+   |Average linear momentum|        = 3.575190165e-24
+    Average linear kinetic energy   = 6.700905389e-21
+    leftSide: force (4.167817302e-06 -8.602854549e-06 -1.988985312e-07)  heat -8.029098146e-13
+    rightSide: force (-5.198715372e-06 8.131211875e-06 -2.00808524e-07)  heat 1.58935651e-12
+    lowerSkin: force (4.88457251e-06 2.709278865e-06 -1.287563987e-05)  heat 0.0004249262139
+    upperSkin: force (-3.36979925e-06 -1.927086817e-06 1.374605942e-05)  heat -0.000556442873
+
+ExecutionTime = 0.14 s  ClockTime = 0 s
+
+Time = 9
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.457873053e-08 before the correction
+    Acceleration (steps, size)      = 4 0.006786309531
+    Change (rhoN, momentum, p)      = 0.002797116585 0.00163384453 0.001814741648 largest at (0.001179433382 0.001407367827 0.0001855133352)
+    Mass balance                    = 0.01302255936
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.293937089e+12
+    Mass in system                  = 2.18388029e-13
+    Average linear momentum         = (3.03432324e-24 1.587206881e-24 1.034497141e-24)
+   |Average linear momentum|        = 3.57722344e-24
+    Average linear kinetic energy   = 6.70491112e-21
+    leftSide: force (4.164467594e-06 -8.595940353e-06 -1.987386799e-07)  heat 1.824733314e-12
+    rightSide: force (-5.192703282e-06 8.121808473e-06 -2.005762954e-07)  heat 3.855719263e-13
+    lowerSkin: force (4.87917366e-06 2.705782323e-06 -1.286390466e-05)  heat 0.0004296390959
+    upperSkin: force (-3.365159016e-06 -1.924455373e-06 1.373058015e-05)  heat -0.0005571672255
+
+ExecutionTime = 0.15 s  ClockTime = 0 s
+
+Time = 10
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.353138763e-08 before the correction
+    Acceleration (steps, size)      = 4 0.0046638018
+    Change (rhoN, momentum, p)      = 0.001977626867 0.001101897946 0.001229155774 largest at (0.001179433382 0.001407367827 0.0001855133352)
+    Mass balance                    = 0.008160812907
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.29058729e+12
+    Mass in system                  = 2.181659373e-13
+    Average linear momentum         = (3.036310659e-24 1.588615935e-24 1.033670959e-24)
+   |Average linear momentum|        = 3.579295833e-24
+    Average linear kinetic energy   = 6.707555811e-21
+    leftSide: force (4.162240324e-06 -8.59134302e-06 -1.986323892e-07)  heat 1.359682705e-12
+    rightSide: force (-5.188691315e-06 8.115533422e-06 -2.004213281e-07)  heat 2.90749593e-12
+    lowerSkin: force (4.875881014e-06 2.703661312e-06 -1.285558211e-05)  heat 0.0004324432588
+    upperSkin: force (-3.361775468e-06 -1.922555284e-06 1.371992836e-05)  heat -0.0005575366839
+
+ExecutionTime = 0.17 s  ClockTime = 0 s
+
+Time = 11
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.629314461e-08 before the correction
+    Acceleration (steps, size)      = 3 0.01098939548
+    Change (rhoN, momentum, p)      = 0.007743665412 0.003909742928 0.008604454643 largest at (0.0003345661054 -0.0002024331728 -0.0001862426687)
+    Mass balance                    = 0.005104267195
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.291478979e+12
+    Mass in system                  = 2.182250563e-13
+    Average linear momentum         = (3.033565428e-24 1.592130952e-24 1.041613245e-24)
+   |Average linear momentum|        = 3.580832072e-24
+    Average linear kinetic energy   = 6.709000996e-21
+    leftSide: force (4.171313145e-06 -8.610070381e-06 -1.990653525e-07)  heat 3.256326622e-12
+    rightSide: force (-5.187392576e-06 8.113502098e-06 -2.003711687e-07)  heat -9.142090772e-13
+    lowerSkin: force (4.894470443e-06 2.713304306e-06 -1.287532883e-05)  heat 0.0004284768749
+    upperSkin: force (-3.344487625e-06 -1.911319331e-06 1.370587486e-05)  heat -0.0005523589833
+
+ExecutionTime = 0.19 s  ClockTime = 0 s
+
+Time = 12
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.378299962e-08 before the correction
+    Acceleration (steps, size)      = 3 0.006511112185
+    Change (rhoN, momentum, p)      = 0.004665209776 0.002942952534 0.004877072765 largest at (0.0003345661054 -0.0002024331728 -0.0001862426687)
+    Mass balance                    = 0.003360372365
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.291543281e+12
+    Mass in system                  = 2.182293195e-13
+    Average linear momentum         = (3.029892298e-24 1.60019509e-24 1.05757173e-24)
+   |Average linear momentum|        = 3.585990746e-24
+    Average linear kinetic energy   = 6.71005329e-21
+    leftSide: force (4.173419852e-06 -8.614418858e-06 -1.99165896e-07)  heat -2.377445274e-12
+    rightSide: force (-5.189271012e-06 8.116440127e-06 -2.00443722e-07)  heat -1.477741347e-12
+    lowerSkin: force (4.89854499e-06 2.717592445e-06 -1.287420677e-05)  heat 0.0004271886495
+    upperSkin: force (-3.340645975e-06 -1.905457711e-06 1.37087136e-05)  heat -0.000550428331
+
+ExecutionTime = 0.21 s  ClockTime = 0 s
+
+Time = 13
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.446173367e-08 before the correction
+    Acceleration (steps, size)      = 3 0.003255234745
+    Change (rhoN, momentum, p)      = 0.00256856033 0.002028497844 0.002538989501 largest at (0.0003345661054 -0.0002024331728 -0.0001862426687)
+    Mass balance                    = 0.00212654235
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.29123738e+12
+    Mass in system                  = 2.182090383e-13
+    Average linear momentum         = (3.028226738e-24 1.606090632e-24 1.069051966e-24)
+   |Average linear momentum|        = 3.590620615e-24
+    Average linear kinetic energy   = 6.710909422e-21
+    leftSide: force (4.173898013e-06 -8.615405832e-06 -1.991887187e-07)  heat -6.827319722e-13
+    rightSide: force (-5.190163094e-06 8.117835406e-06 -2.004781788e-07)  heat -1.528475366e-12
+    lowerSkin: force (4.900419726e-06 2.719939173e-06 -1.286868158e-05)  heat 0.0004266839236
+    upperSkin: force (-3.339081666e-06 -1.902317869e-06 1.37150776e-05)  heat -0.0005497528755
+
+ExecutionTime = 0.23 s  ClockTime = 0 s
+
+Time = 14
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.664503636e-08 before the correction
+    Acceleration (steps, size)      = 3 0.001953333301
+    Change (rhoN, momentum, p)      = 0.001448480403 0.001320748033 0.001301048508 largest at (0.0006289447188 -0.0001781317412 -0.0002264069864)
+    Mass balance                    = 0.001209949265
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.29082964e+12
+    Mass in system                  = 2.181820051e-13
+    Average linear momentum         = (3.027846207e-24 1.609878468e-24 1.075420711e-24)
+   |Average linear momentum|        = 3.593896359e-24
+    Average linear kinetic energy   = 6.711698226e-21
+    leftSide: force (4.173962802e-06 -8.615539565e-06 -1.99191808e-07)  heat -1.665373375e-12
+    rightSide: force (-5.190203568e-06 8.117898715e-06 -2.004797418e-07)  heat -1.163730104e-12
+    lowerSkin: force (4.901852646e-06 2.72167182e-06 -1.28643177e-05)  heat 0.0004266220409
+    upperSkin: force (-3.338248922e-06 -1.900524143e-06 1.371982777e-05)  heat -0.0005496340536
+
+ExecutionTime = 0.24 s  ClockTime = 0 s
+
+Time = 15
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.542502778e-08 before the correction
+    Acceleration (steps, size)      = 3 0.001252655999
+    Change (rhoN, momentum, p)      = 0.0008862199367 0.0008156382438 0.0007073009156 largest at (0.001024449774 0.001320676395 0.0006875301946)
+    Mass balance                    = 0.0005831207455
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290525663e+12
+    Mass in system                  = 2.181618515e-13
+    Average linear momentum         = (3.027869096e-24 1.612194798e-24 1.078380915e-24)
+   |Average linear momentum|        = 3.595840476e-24
+    Average linear kinetic energy   = 6.712400327e-21
+    leftSide: force (4.173996958e-06 -8.615610058e-06 -1.991934383e-07)  heat -5.56112888e-14
+    rightSide: force (-5.190135094e-06 8.117791615e-06 -2.004770993e-07)  heat -2.05376922e-12
+    lowerSkin: force (4.903088948e-06 2.722915562e-06 -1.286203248e-05)  heat 0.000426790364
+    upperSkin: force (-3.337836557e-06 -1.899532263e-06 1.372282364e-05)  heat -0.0005497270713
+
+ExecutionTime = 0.26 s  ClockTime = 0 s
+
+Time = 16
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.661644187e-08 before the correction
+    Acceleration (steps, size)      = 3 0.0008169981926
+    Change (rhoN, momentum, p)      = 0.0006311904248 0.0004795172837 0.0004215084917 largest at (0.001024449774 0.001320676395 0.0006875301946)
+    Mass balance                    = 0.0002071059604
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290363855e+12
+    Mass in system                  = 2.181511236e-13
+    Average linear momentum         = (3.027930433e-24 1.613529644e-24 1.079485143e-24)
+   |Average linear momentum|        = 3.596822041e-24
+    Average linear kinetic energy   = 6.712981295e-21
+    leftSide: force (4.174122538e-06 -8.615869281e-06 -1.991994283e-07)  heat -3.022209433e-12
+    rightSide: force (-5.190216107e-06 8.11791834e-06 -2.004802247e-07)  heat 3.428449844e-12
+    lowerSkin: force (4.904111843e-06 2.723791669e-06 -1.286136059e-05)  heat 0.0004270618567
+    upperSkin: force (-3.337660151e-06 -1.899023511e-06 1.37245136e-05)  heat -0.0005498712048
+
+ExecutionTime = 0.28 s  ClockTime = 0 s
+
+Time = 17
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.433021789e-08 before the correction
+    Acceleration (steps, size)      = 3 0.0005328859481
+    Change (rhoN, momentum, p)      = 0.000436885799 0.0002758786254 0.000277697346 largest at (0.001024449774 0.001320676395 0.0006875301946)
+    Mass balance                    = 2.159498346e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290294538e+12
+    Mass in system                  = 2.181465279e-13
+    Average linear momentum         = (3.027936865e-24 1.614247153e-24 1.079765235e-24)
+   |Average linear momentum|        = 3.597233449e-24
+    Average linear kinetic energy   = 6.713448625e-21
+    leftSide: force (4.174319531e-06 -8.616275895e-06 -1.992088357e-07)  heat -5.171293013e-13
+    rightSide: force (-5.19044664e-06 8.118278905e-06 -2.004891324e-07)  heat -1.437295148e-12
+    lowerSkin: force (4.904901402e-06 2.72439787e-06 -1.286154979e-05)  heat 0.000427350967
+    upperSkin: force (-3.337589933e-06 -1.898792022e-06 1.37253981e-05)  heat -0.0005499925515
+
+ExecutionTime = 0.3 s  ClockTime = 0 s
+
+Time = 18
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.469189773e-08 before the correction
+    Acceleration (steps, size)      = 3 0.0003367495844
+    Change (rhoN, momentum, p)      = 0.0002864465071 0.0001822530588 0.0001989388304 largest at (0.001024449774 0.001320676395 0.0006875301946)
+    Mass balance                    = 5.912473736e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290280465e+12
+    Mass in system                  = 2.181455948e-13
+    Average linear momentum         = (3.027895547e-24 1.614594297e-24 1.079760676e-24)
+   |Average linear momentum|        = 3.597353097e-24
+    Average linear kinetic energy   = 6.713815249e-21
+    leftSide: force (4.174551523e-06 -8.616754747e-06 -1.992199073e-07)  heat -8.56766237e-13
+    rightSide: force (-5.19074824e-06 8.118750647e-06 -2.005007855e-07)  heat 6.209985501e-13
+    lowerSkin: force (4.905476182e-06 2.724787511e-06 -1.286206007e-05)  heat 0.0004276151488
+    upperSkin: force (-3.337586894e-06 -1.898719037e-06 1.372587065e-05)  heat -0.000550073482
+
+ExecutionTime = 0.32 s  ClockTime = 0 s
+
+Time = 19
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.422866305e-08 before the correction
+    Acceleration (steps, size)      = 3 0.0002344853783
+    Change (rhoN, momentum, p)      = 0.0001868773309 0.0001331755303 0.0001485021567 largest at (0.001024449774 0.001320676395 0.0006875301946)
+    Mass balance                    = 8.501111359e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290281107e+12
+    Mass in system                  = 2.181456374e-13
+    Average linear momentum         = (3.027838171e-24 1.614726475e-24 1.079694432e-24)
+   |Average linear momentum|        = 3.597344249e-24
+    Average linear kinetic energy   = 6.714100301e-21
+    leftSide: force (4.17476484e-06 -8.617195049e-06 -1.992300789e-07)  heat -1.52087685e-13
+    rightSide: force (-5.191043568e-06 8.119212549e-06 -2.005121857e-07)  heat 4.560278457e-13
+    lowerSkin: force (4.905866865e-06 2.725042846e-06 -1.286264309e-05)  heat 0.0004278332199
+    upperSkin: force (-3.337617218e-06 -1.898729241e-06 1.372616081e-05)  heat -0.0005501171903
+
+ExecutionTime = 0.34 s  ClockTime = 0 s
+
+Time = 20
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.750158741e-08 before the correction
+    Acceleration (steps, size)      = 4 0.0002147286823
+    Change (rhoN, momentum, p)      = 0.0001372766878 9.566601658e-05 0.0001200362225 largest at (0.001024449774 0.001320676395 0.0006875301946)
+    Mass balance                    = 7.609280495e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290250724e+12
+    Mass in system                  = 2.18143623e-13
+    Average linear momentum         = (3.027780771e-24 1.614744367e-24 1.079634795e-24)
+   |Average linear momentum|        = 3.597286069e-24
+    Average linear kinetic energy   = 6.714396739e-21
+    leftSide: force (4.174957756e-06 -8.617593261e-06 -1.992392851e-07)  heat 2.691727777e-12
+    rightSide: force (-5.191293364e-06 8.119603242e-06 -2.005218391e-07)  heat -1.507445896e-12
+    lowerSkin: force (4.906124439e-06 2.725204558e-06 -1.286317909e-05)  heat 0.0004280362946
+    upperSkin: force (-3.337673599e-06 -1.898775706e-06 1.372638023e-05)  heat -0.0005501034448
+
+ExecutionTime = 0.35 s  ClockTime = 0 s
+
+Time = 21
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.928693014e-08 before the correction
+    Acceleration (steps, size)      = 3 0.0001523605601
+    Change (rhoN, momentum, p)      = 9.737470866e-05 7.38072893e-05 8.60122448e-05 largest at (0.0004074210429 0.0009182454613 -0.0001134222932)
+    Mass balance                    = 7.24931453e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290274613e+12
+    Mass in system                  = 2.181452068e-13
+    Average linear momentum         = (3.02774748e-24 1.614725791e-24 1.079622267e-24)
+   |Average linear momentum|        = 3.597245949e-24
+    Average linear kinetic energy   = 6.714513444e-21
+    leftSide: force (4.175094934e-06 -8.617876414e-06 -1.992458364e-07)  heat -1.083080607e-12
+    rightSide: force (-5.191484781e-06 8.119902638e-06 -2.005292242e-07)  heat -1.662311189e-12
+    lowerSkin: force (4.906290012e-06 2.725306365e-06 -1.286358153e-05)  heat 0.0004281466377
+    upperSkin: force (-3.33772069e-06 -1.898814398e-06 1.372656738e-05)  heat -0.0005501241662
+
+ExecutionTime = 0.37 s  ClockTime = 0 s
+
+Time = 22
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.859675372e-08 before the correction
+    Acceleration (steps, size)      = 3 0.00011465399
+    Change (rhoN, momentum, p)      = 7.385844748e-05 6.037312704e-05 6.074495756e-05 largest at (0.0007934272123 0.001162806644 3.604552101e-05)
+    Mass balance                    = 5.844856085e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290299399e+12
+    Mass in system                  = 2.181468502e-13
+    Average linear momentum         = (3.02772411e-24 1.614685848e-24 1.079622854e-24)
+   |Average linear momentum|        = 3.597208527e-24
+    Average linear kinetic energy   = 6.714592065e-21
+    leftSide: force (4.175201499e-06 -8.61809637e-06 -1.992509222e-07)  heat 2.210071643e-12
+    rightSide: force (-5.191629482e-06 8.120128969e-06 -2.00534822e-07)  heat -6.916930664e-14
+    lowerSkin: force (4.9063956e-06 2.725368826e-06 -1.286388621e-05)  heat 0.0004282233862
+    upperSkin: force (-3.337770771e-06 -1.898852312e-06 1.372674054e-05)  heat -0.000550138564
+
+ExecutionTime = 0.39 s  ClockTime = 0 s
+
+Time = 23
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.811954704e-08 before the correction
+    Acceleration (steps, size)      = 4 7.904714693e-05
+    Change (rhoN, momentum, p)      = 5.384018353e-05 4.616519225e-05 4.04085544e-05 largest at (0.0007934272123 0.001162806644 3.604552101e-05)
+    Mass balance                    = 3.439509033e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290318261e+12
+    Mass in system                  = 2.181481007e-13
+    Average linear momentum         = (3.027708251e-24 1.614643174e-24 1.079625196e-24)
+   |Average linear momentum|        = 3.597176725e-24
+    Average linear kinetic energy   = 6.714651018e-21
+    leftSide: force (4.175282362e-06 -8.618263281e-06 -1.992547806e-07)  heat -2.041275303e-12
+    rightSide: force (-5.191732039e-06 8.12028937e-06 -2.00538784e-07)  heat -1.083372205e-12
+    lowerSkin: force (4.90646475e-06 2.725407043e-06 -1.28641094e-05)  heat 0.0004282779666
+    upperSkin: force (-3.337817361e-06 -1.898884023e-06 1.372688846e-05)  heat -0.0005501470082
+
+ExecutionTime = 0.41 s  ClockTime = 0 s
+
+Time = 24
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.645839566e-08 before the correction
+    Acceleration (steps, size)      = 4 5.124395929e-05
+    Change (rhoN, momentum, p)      = 3.695835945e-05 3.295229141e-05 2.832208333e-05 largest at (0.0007934272123 0.001162806644 3.604552101e-05)
+    Mass balance                    = 1.479028158e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290331631e+12
+    Mass in system                  = 2.181489872e-13
+    Average linear momentum         = (3.027701502e-24 1.614609406e-24 1.079628183e-24)
+   |Average linear momentum|        = 3.597156784e-24
+    Average linear kinetic energy   = 6.714691576e-21
+    leftSide: force (4.175338722e-06 -8.61837962e-06 -1.992574723e-07)  heat 1.136904509e-12
+    rightSide: force (-5.1917974e-06 8.120391606e-06 -2.005413066e-07)  heat -1.352553283e-12
+    lowerSkin: force (4.906508489e-06 2.725429459e-06 -1.28642591e-05)  heat 0.0004283152332
+    upperSkin: force (-3.337852183e-06 -1.898904908e-06 1.372699854e-05)  heat -0.0005501533073
+
+ExecutionTime = 0.43 s  ClockTime = 0 s
+
+Time = 25
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.471631505e-08 before the correction
+    Acceleration (steps, size)      = 4 3.160717417e-05
+    Change (rhoN, momentum, p)      = 2.405064521e-05 2.201213815e-05 1.996898964e-05 largest at (0.0004074210429 0.0009182454613 -0.0001134222932)
+    Mass balance                    = 7.772248954e-07
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290339845e+12
+    Mass in system                  = 2.181495317e-13
+    Average linear momentum         = (3.027698468e-24 1.614586254e-24 1.079629225e-24)
+   |Average linear momentum|        = 3.597144152e-24
+    Average linear kinetic energy   = 6.714720598e-21
+    leftSide: force (4.175376804e-06 -8.618458234e-06 -1.99259284e-07)  heat -1.286547931e-12
+    rightSide: force (-5.191837563e-06 8.12045443e-06 -2.005428622e-07)  heat 7.123531881e-13
+    lowerSkin: force (4.906534646e-06 2.725442194e-06 -1.286435433e-05)  heat 0.0004283410776
+    upperSkin: force (-3.337876258e-06 -1.898917399e-06 1.372707554e-05)  heat -0.0005501574786
+
+ExecutionTime = 0.45 s  ClockTime = 0 s
+
+Time = 26
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.673300821e-08 before the correction
+    Acceleration (steps, size)      = 4 1.787054909e-05
+    Change (rhoN, momentum, p)      = 1.718893716e-05 1.385817225e-05 1.525792672e-05 largest at (0.001568287325 0.001504566545 0.0008911577799)
+    Mass balance                    = 8.072214468e-06
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290343438e+12
+    Mass in system                  = 2.181497699e-13
+    Average linear momentum         = (3.027696902e-24 1.614572436e-24 1.07962786e-24)
+   |Average linear momentum|        = 3.597136221e-24
+    Average linear kinetic energy   = 6.714742804e-21
+    leftSide: force (4.175401401e-06 -8.618508987e-06 -1.992604626e-07)  heat -3.41928257e-12
+    rightSide: force (-5.191860895e-06 8.120490897e-06 -2.005437573e-07)  heat 1.067292826e-12
+    lowerSkin: force (4.906548605e-06 2.725448724e-06 -1.286441142e-05)  heat 0.0004283595881
+    upperSkin: force (-3.337891873e-06 -1.898924074e-06 1.37271251e-05)  heat -0.0005501596935
+
+ExecutionTime = 0.48 s  ClockTime = 0 s
+
+Time = 27
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.397535566e-08 before the correction
+    Acceleration (steps, size)      = 3 1.390900377e-05
+    Change (rhoN, momentum, p)      = 1.251272624e-05 1.089667251e-05 1.144823188e-05 largest at (0.001406090208 0.001562795566 0.0008511393289)
+    Mass balance                    = 1.082764739e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290344589e+12
+    Mass in system                  = 2.181498462e-13
+    Average linear momentum         = (3.027696796e-24 1.614567076e-24 1.079625265e-24)
+   |Average linear momentum|        = 3.597132948e-24
+    Average linear kinetic energy   = 6.714757275e-21
+    leftSide: force (4.175415503e-06 -8.618538119e-06 -1.992611339e-07)  heat -2.236958488e-12
+    rightSide: force (-5.191873334e-06 8.120510367e-06 -2.005442376e-07)  heat 2.63817406e-12
+    lowerSkin: force (4.906555324e-06 2.725452026e-06 -1.286444328e-05)  heat 0.0004283720794
+    upperSkin: force (-3.337899857e-06 -1.898926105e-06 1.372715108e-05)  heat -0.0005501615256
+
+ExecutionTime = 0.5 s  ClockTime = 1 s
+
+Time = 28
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.567131474e-08 before the correction
+    Acceleration (steps, size)      = 3 1.399182004e-05
+    Change (rhoN, momentum, p)      = 9.963947579e-06 8.740611579e-06 8.442422242e-06 largest at (0.001406090208 0.001562795566 0.0008511393289)
+    Mass balance                    = 1.085302295e-05
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290343465e+12
+    Mass in system                  = 2.181497717e-13
+    Average linear momentum         = (3.027697037e-24 1.614565547e-24 1.079622505e-24)
+   |Average linear momentum|        = 3.597131636e-24
+    Average linear kinetic energy   = 6.714768387e-21
+    leftSide: force (4.175423963e-06 -8.618555571e-06 -1.99261536e-07)  heat 4.659552062e-13
+    rightSide: force (-5.19187934e-06 8.120519765e-06 -2.005444702e-07)  heat 2.465567907e-12
+    lowerSkin: force (4.906557062e-06 2.725452619e-06 -1.286445778e-05)  heat 0.0004283810457
+    upperSkin: force (-3.337903733e-06 -1.898926464e-06 1.372716383e-05)  heat -0.0005501623194
+
+ExecutionTime = 0.53 s  ClockTime = 1 s
+
+Time = 29
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.437900458e-08 before the correction
+    Acceleration (steps, size)      = 3 1.226112465e-05
+    Change (rhoN, momentum, p)      = 8.121046835e-06 7.462076425e-06 6.567761494e-06 largest at (0.001565439551 0.00165192901 0.0003349811495)
+    Mass balance                    = 9.777635166e-06
+    Audit of the full equation      = 1.506069487e-05 (diagonal) 0.0001859361795 (per density, L = 0.001 m), largest at (0.001406090208 0.001562795566 0.0008511393289)
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290340986e+12
+    Mass in system                  = 2.181496074e-13
+    Average linear momentum         = (3.02769777e-24 1.614566524e-24 1.079619757e-24)
+   |Average linear momentum|        = 3.597131867e-24
+    Average linear kinetic energy   = 6.714778098e-21
+    leftSide: force (4.175428256e-06 -8.618564413e-06 -1.992617447e-07)  heat 1.75519231e-12
+    rightSide: force (-5.191883122e-06 8.120525666e-06 -2.005446169e-07)  heat -8.759515623e-13
+    lowerSkin: force (4.906557151e-06 2.725452219e-06 -1.28644648e-05)  heat 0.000428388103
+    upperSkin: force (-3.337905046e-06 -1.898925647e-06 1.372716781e-05)  heat -0.0005501620002
+
+ExecutionTime = 0.56 s  ClockTime = 1 s
+
+Time = 30
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.901813448e-08 before the correction
+    Acceleration (steps, size)      = 3 1.101747631e-05
+    Change (rhoN, momentum, p)      = 6.790288863e-06 6.819700088e-06 4.909723778e-06 largest at (0.001271725844 0.001479044108 0.0009383927577)
+    Mass balance                    = 7.096977902e-06
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290337512e+12
+    Mass in system                  = 2.181493771e-13
+    Average linear momentum         = (3.027701106e-24 1.614566414e-24 1.07961681e-24)
+   |Average linear momentum|        = 3.597133741e-24
+    Average linear kinetic energy   = 6.714785241e-21
+    leftSide: force (4.175429997e-06 -8.61856801e-06 -1.992618305e-07)  heat 4.087346012e-14
+    rightSide: force (-5.191882503e-06 8.120524718e-06 -2.005445932e-07)  heat -9.71023504e-13
+    lowerSkin: force (4.906555534e-06 2.725450483e-06 -1.286446354e-05)  heat 0.0004283930313
+    upperSkin: force (-3.337903411e-06 -1.898924388e-06 1.372716396e-05)  heat -0.0005501613091
+
+ExecutionTime = 0.58 s  ClockTime = 1 s
+
+Time = 31
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.570803952e-08 before the correction
+    Acceleration (steps, size)      = 3 7.467493816e-06
+    Change (rhoN, momentum, p)      = 5.210589678e-06 4.596026395e-06 3.852612738e-06 largest at (0.001406090208 0.001562795566 0.0008511393289)
+    Mass balance                    = 5.529120473e-06
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.29033526e+12
+    Mass in system                  = 2.181492277e-13
+    Average linear momentum         = (3.027701465e-24 1.614569338e-24 1.079615733e-24)
+   |Average linear momentum|        = 3.597135032e-24
+    Average linear kinetic energy   = 6.714791037e-21
+    leftSide: force (4.175430831e-06 -8.618569753e-06 -1.992618678e-07)  heat 9.635660611e-13
+    rightSide: force (-5.191884037e-06 8.120527113e-06 -2.005446531e-07)  heat 2.633787942e-12
+    lowerSkin: force (4.906554732e-06 2.725449261e-06 -1.286446371e-05)  heat 0.0004283967925
+    upperSkin: force (-3.337902992e-06 -1.898923081e-06 1.372716235e-05)  heat -0.0005501604629
+
+ExecutionTime = 0.6 s  ClockTime = 1 s
+
+Time = 32
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.45861227e-08 before the correction
+    Acceleration (steps, size)      = 3 5.684085731e-06
+    Change (rhoN, momentum, p)      = 3.851760867e-06 3.890463464e-06 3.051807848e-06 largest at (0.001271725844 0.001479044108 0.0009383927577)
+    Mass balance                    = 3.888890492e-06
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290333299e+12
+    Mass in system                  = 2.181490977e-13
+    Average linear momentum         = (3.027702557e-24 1.614571257e-24 1.079615017e-24)
+   |Average linear momentum|        = 3.597136597e-24
+    Average linear kinetic energy   = 6.71479524e-21
+    leftSide: force (4.175431223e-06 -8.618570555e-06 -1.992618881e-07)  heat -1.609225243e-12
+    rightSide: force (-5.191884645e-06 8.120528059e-06 -2.005446759e-07)  heat -1.301516338e-12
+    lowerSkin: force (4.906553804e-06 2.725447857e-06 -1.286446208e-05)  heat 0.000428399342
+    upperSkin: force (-3.337902202e-06 -1.898922105e-06 1.372715967e-05)  heat -0.0005501596225
+
+ExecutionTime = 0.62 s  ClockTime = 1 s
+
+Time = 33
+
+    Collision term                  = CarlemanHardSphere in 180 cells, 9^3 x 180
+    Defect of the invariants        = 1.63514833e-08 before the correction
+    Acceleration (steps, size)      = 4 4.40321454e-06
+    Change (rhoN, momentum, p)      = 2.889160327e-06 3.261291513e-06 2.588583263e-06 largest at (0.001458223394 0.001282587827 0.001109218419)
+    Mass balance                    = 2.555365777e-06
+    Audit of the full equation      = 6.089066781e-06 (diagonal) 9.049117215e-05 (per density, L = 0.001 m), largest at (0.001406090208 0.001562795566 0.0008511393289)
+Cloud name: boltzmann
+    Number of parcels               = 131220
+    Number of molecules             = 3.290331555e+12
+    Mass in system                  = 2.181489821e-13
+    Average linear momentum         = (3.027704112e-24 1.614572575e-24 1.079614697e-24)
+   |Average linear momentum|        = 3.597138402e-24
+    Average linear kinetic energy   = 6.714798838e-21
+    leftSide: force (4.175431602e-06 -8.618571334e-06 -1.992619066e-07)  heat 7.408093342e-13
+    rightSide: force (-5.19188472e-06 8.120528176e-06 -2.005446823e-07)  heat -1.016141306e-13
+    lowerSkin: force (4.906553314e-06 2.725446698e-06 -1.286446032e-05)  heat 0.0004284013863
+    upperSkin: force (-3.337901414e-06 -1.898921436e-06 1.37271577e-05)  heat -0.0005501587477
+
+Converged
+
+ExecutionTime = 0.66 s  ClockTime = 1 s
+
+End
+

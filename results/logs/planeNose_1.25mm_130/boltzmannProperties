@@ -1,0 +1,83 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Case F of Scanlon, Roohi, White, Darbandi and Reese, Comput. Fluids 39 (2010)
+// 2078: argon over a flat-nosed cylinder, here with hard spheres.
+
+// Velocity Grid
+// ~~~~~~~~~~~~~
+
+velocityGrid
+{
+    centre          (250 0 0);
+    radius          2200;
+    spacing         130;
+    halfWidth       3800;
+}
+
+
+// Wall Interaction Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+WallInteractionModel            MaxwellianThermal;
+
+
+// Binary Collision Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+// HardSphere | Shakhov | EllipsoidalBGK | BGK | NoBinaryCollision
+BinaryCollisionModel            HardSphere;
+
+HardSphereCoeffs
+{
+    angularRule     26;
+    equilibriumTolerance 1e-3;
+}
+
+
+// Inflow Boundary Model
+// ~~~~~~~~~~~~~~~~~~~~~
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities
+    {
+        Ar      1e+21;
+    }
+}
+
+
+// Molecular species
+// ~~~~~~~~~~~~~~~~~
+
+typeIdList                      (Ar);
+
+moleculeProperties
+{
+    Ar
+    {
+        mass                            6.63e-26;
+        diameter                        4.17e-10;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+
+// Solution
+// ~~~~~~~~
+
+solution
+{
+    steady          yes;
+    tolerance       2e-2;
+    fullInterval    6;
+}

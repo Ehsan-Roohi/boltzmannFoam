@@ -1,0 +1,47 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class polyBoundaryMesh;
+    object boundary;
+}
+
+6
+(
+    inGas
+    {
+        type patch;
+        nFaces 12;
+        startFace 298;
+    }
+    outGas
+    {
+        type patch;
+        nFaces 12;
+        startFace 310;
+    }
+    leftSide
+    {
+        type wall;
+        nFaces 20;
+        startFace 322;
+    }
+    rightSide
+    {
+        type wall;
+        nFaces 20;
+        startFace 342;
+    }
+    lowerSkin
+    {
+        type wall;
+        nFaces 30;
+        startFace 362;
+    }
+    upperSkin
+    {
+        type wall;
+        nFaces 30;
+        startFace 392;
+    }
+)

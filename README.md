@@ -1,0 +1,368 @@
+# boltzmannFoam
+
+Rarefied gas flow around bodies of any shape, from the Boltzmann equation itself, on an ordinary computer.
+
+![The page boltzmannStudio with a satellite at Mach 3.8](docs/boltzmannStudio.png)
+
+boltzmannFoam is a deterministic solver of the Boltzmann equation for hard spheres on arbitrary
+three-dimensional OpenFOAM meshes. It is organised like dsmcFoam: a case gives the geometry and
+the mesh, the patch types, the molecule and the free stream, and the solver returns the same
+fields. Instead of simulated molecules it solves for the velocity distribution function in every
+cell, so there is no statistical noise and nothing to average. It runs on the processor; no
+graphics card is needed.
+
+Version 0.10, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
+the AI assistants Claude and Codex.
+
+## Start
+
+Ubuntu 24.04, also inside Windows 10 and 11 (WSL):
+
+```sh
+git clone https://github.com/Ehsan-Roohi/boltzmannFoam.git
+cd boltzmannFoam
+./install.sh            # OpenFOAM comes from Ubuntu's archive; nothing to compile
+```
+
+Then, in a new terminal:
+
+```sh
+boltzmannStudio         # a page in the browser: body, Mach and Knudsen number, method, Run
+boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500
+boltzmannRun mybody.stl --unit mm --mach 8 --kn 0.1
+```
+
+Mac and other systems, with Docker:
+
+```sh
+docker build -t boltzmannfoam "https://github.com/Ehsan-Roohi/boltzmannFoam.git#main"
+docker run --rm -p 127.0.0.1:8765:8765 -v "$HOME/boltzmannRuns:/root/boltzmannRuns" boltzmannfoam
+```
+
+and open <http://localhost:8765>.
+
+[LAPTOP.md](LAPTOP.md) has every step, says what has been tried and what not, and how good the
+automatic grids are. Six methods can be chosen for the same body:
+
+| `BinaryCollisionModel` | collisions |
+|---|---|
+| `HardSphere` | full Boltzmann integral, fast spectral method |
+| `CarlemanHardSphere` | full Boltzmann integral, pairs of discrete velocities |
+| `Shakhov`, `EllipsoidalBGK`, `BGK` | relaxation models |
+| `NoBinaryCollision` | none, free-molecular flow |
+
+What follows is for those who set up their own cases, or change the code.
+
+## The same steps as in dsmcFoam
+
+| step | dsmcFoam | boltzmannFoam |
+|---|---|---|
+| mesh | blockMesh, snappyHexMesh, any converter | the same |
+| properties | constant/dsmcProperties | constant/boltzmannProperties |
+| start | dsmcInitialise, system/dsmcInitialiseDict | boltzmannInitialise, system/boltzmannInitialiseDict |
+| boundary data | boundaryT, boundaryU | the same, and optionally boundaryRhoN |
+| solver | dsmcFoam | boltzmannFoam |
+| collisions | BinaryCollisionModel | BinaryCollisionModel: HardSphere, CarlemanHardSphere, Shakhov, EllipsoidalBGK, BGK, NoBinaryCollision |
+| walls | WallInteractionModel | MaxwellianThermal, SpecularReflection, MixedDiffuseSpecular; other models on single patches with patchWallInteractionModels |
+| inflow | InflowBoundaryModel FreeStream | the same, face by face if wanted |
+| fields | rhoN, rhoM, momentum, linearKE, q, fD | the same, and stress and heatFlux in the gas |
+| post-processing | dsmcFieldsCalc | boltzmannFieldsCalc |
+
+## Build
+
+Written and tested with OpenFOAM v1912 (ESI) only. Needs its headers, FFTW 3 (single and
+double precision) and a C++14 compiler. `./install.sh --compile` does all of it on Ubuntu 24.04.
+
+```sh
+source /path/to/OpenFOAM/etc/bashrc
+./Allwmake
+```
+
+This makes `libBoltzmann.so`, `boltzmannFoam`, `boltzmannInitialise` and
+`boltzmannFieldsCalc`. Three environment variables change the build: with
+`BOLTZMANN_OPT="-O3 -march=x86-64-v3"` the code runs on different processors of a
+cluster (the default is `-O3 -march=native`), `BOLTZMANN_FFT_LIBS` names another
+library with the FFTW 3 interface, for example `"-L$MKLROOT/lib -lmkl_rt"`, and
+`BOLTZMANN_PRECISION=DP` selects double precision for the phase space.
+
+`tests/testFastSpectral.C` checks the collision operator without OpenFOAM.
+
+## Run
+
+```sh
+cd tutorials/discreteMethods/boltzmannFoam/scanlon2010/caseB_flatPlate
+./Allrun            # blockMesh, boltzmannInitialise, boltzmannFoam
+```
+
+In parallel: `decomposePar`, `mpirun -np N boltzmannFoam -parallel`.
+
+### Two kernels, each with its own velocity grid
+
+```
+// constant/boltzmannProperties, all in SI units
+
+BinaryCollisionModel    HardSphere;             // or CarlemanHardSphere
+
+HardSphereCoeffs                    // full integral, fast spectral method
+{
+    velocityGrid                    // f at the nodes of a ball
+    {
+        type        ball;
+        centre      (500 0 0);
+        radius      2800;           // 4.5 to 5.5 sqrt(R T), see below
+        spacing     270;            // 0.5 to 0.7 sqrt(R T) of the coldest wall
+        halfWidth   4620;           // box of the collision integral, 1.65 radii
+    }
+}
+
+CarlemanHardSphereCoeffs            // full integral, discrete velocities
+{
+    velocityGrid                    // populations f h^3 on all nodes of a cube
+    {
+        type        lattice;
+        nodes       12;             // per direction; even: no node at zero
+        spacing     342.43;
+        shift       0;              // of the centre, in x
+    }
+}
+```
+
+| | HardSphere | CarlemanHardSphere |
+|---|---|---|
+| nodes | in a ball, half a spacing away from zero | all of a cube |
+| weights | h^3, the same for all | h^3 inside the populations |
+| Maxwellians | sampled; matched moments if the gas is colder than the grid | largest entropy with the exact density, velocity and temperature on the nodes |
+| rates | d^2/m in the kernel | sqrt(2) pi d^2 times the plane sums |
+| conservation | restored after each evaluation | exact pair by pair |
+| directions | Lebedev, 50 points or more | 13 lines of the 26-point rule |
+| cost for a cell | 2 to 10 ms | 0.1 ms with 9^3 nodes, 2.5 ms with 17^3, 70 ms with 33^3 |
+
+A run uses one grid. Nothing is transferred from one to the other; compare the two
+kernels through loads and moments. A `velocityGrid` at the top level of the file
+is used by a model that has none of its own. The ball has defaults for every entry
+that follow from the free stream and the walls. The log prints the grid and an
+audit of the kernel on it: stress and heat-flux relaxation rates against the exact
+ones of hard spheres.
+
+At a wall the distribution function jumps where the velocity normal to it is zero.
+The sums over the nodes then have an error that has nothing to do with collisions:
+the flux of a gas at rest onto a wall normal to an axis is wrong by about
++ h^2/(24 R T) if the nodes lie half a spacing h off zero and - h^2/(12 R T) with a
+node at zero, and by either sign for oblique walls. `oneSidedFluxes corrected;` in the
+velocityGrid, the default, adds the missing term of the Euler-Maclaurin series line by
+line where f jumps (`VelocityJumps.H`); the fluxes of a smooth f are not touched. For a
+plate without collisions the errors fall from up to 4.3 % to less than 0.5 % at
+h = 0.9 sqrt(R T), whatever the angle between plate and nodes, and from 1.9 % to
+0.2 % at 0.67 (`tests/freePlate.py`). So a grid can be about twice as coarse for the
+same loads. A node on the plane of the jump makes the correction less exact: use an
+even number of nodes on a lattice. `plain` gives the sums of HS 0.7.
+
+The ball has to hold the tail of f, since fast molecules carry the heat. Cut off at
+4.2 sqrt(R T) from the mean velocity it changes the heat conduction by 4 %, at 5 by
+less than 1 %. Look at the audit in the log: it does this for the gas at the wall
+temperature and for the hottest gas. In case C a wall of 300 K next to a stream of
+725 m/s needs a radius of 1500 m/s about (150 0 0). The heat to a plate can be a small
+difference between friction and conduction, and then ten times as sensitive as these.
+
+The mesh has to resolve the mean free path where the gradients are large: next
+to walls about half the local mean free path. The scheme is of second order, but
+a cell of two or three mean free paths at a wall raises shear stress and heat
+flux noticeably (see case E below).
+
+A steady run stops when three things hold: the largest change of density, momentum
+and pressure in a step, in units of the free stream, is below `solution/tolerance`
+right after an evaluation of the full collision integral; the balance of mass over
+all boundaries is closed to the same tolerance; and an independent audit agrees,
+which evaluates the full integral in every cell for an f that is not changed and
+sums the residual of the whole equation (`BoltzmannCloudAudit.C`). None of these is
+an estimate of the error of the solution.
+
+Loads: fields `fD` and `q` as in dsmcFoam, and tables in
+`postProcessing/boltzmannFoam`: `surfaceFlux.csv` with every boundary face,
+`patchFlux.csv` with the sums, `iterations.csv` with the history. A run on several
+processors writes the faces processor by processor; their centres are in the table.
+`tools/compareProfiles.py` compares the loads of several runs along a plate.
+
+Entries of the sub-dictionary `solution` and of the models are described in the
+headers `BoltzmannCloud.H`, `VelocityGrid.H` and `HardSphere.H`.
+
+## Method
+
+- **Unknown.** f at the nodes of a uniform velocity grid inside a ball, in every
+  cell, in single precision. In a plane flow only half of the nodes is stored.
+- **Transport.** Finite volumes on any mesh, second-order upwind. `scheme
+  vanAlbada` (default): least-squares gradients and a smooth bounded limiter;
+  `limitedLinear`: the limited face values of HS 0.7, van Leer on rows of cells and
+  least squares limited to the neighbours elsewhere. Implicit upwind sweeps, one
+  order of cells for each of 8 or 24 bins of directions.
+- **Reflection.** Diffuse walls with zero net flux on the nodes of the case.
+  Specular walls and symmetry planes in any direction: exact on a normal along an
+  axis, otherwise by interpolation with the fluxes of mass, energy and tangential
+  momentum restored (HS 0.7).
+- **Collisions, HardSphere.** The full hard-sphere integral by the fast spectral
+  method (Mouhot and Pareschi 2006), with a kernel fixed by diameter and mass. The
+  number of Fourier modes is chosen cell by cell from the local temperature and
+  raised where the discrete operator misses the collision invariants. Mass,
+  momentum and energy are then restored exactly.
+- **Collisions, CarlemanHardSphere.** Pairs of nodes collide into pairs of nodes on
+  the lattice, over planes normal to 13 lines (`elasticHS.hpp`).
+- **Moments of the gain (HardSphere).** The scattered molecules get exactly the mass,
+  momentum, energy, stress and heat flux that isotropic scattering of all pairs gives.
+  The sums over pairs are convolutions and cost a tenth of a gain. Viscosity and heat
+  conduction then do not depend on the number of modes.
+- **Cold beams (HardSphere).** A hypersonic free stream can be narrower than the
+  spacing of the nodes. It is split off. For hard spheres the gain of its collisions
+  with the other molecules is an integral over a plane for every node (Carleman), and
+  no node has to resolve the beam; see `HardSphere.H`.
+- **Steady iteration.** Start with the Shakhov model, then full evaluations only in
+  cells whose f has changed, cheap steps in between (for the Carleman kernel the
+  predictor of HS 0.7, `surrogate Shakhov` and `fullInterval`), and an implicit step
+  of the conservation laws that removes the slow modes at small Knudsen number. None
+  of this changes the solution, only the way to it.
+- **Unsteady runs.** `steady no`, implicit Euler or a centred second-order step.
+
+## Results
+
+<!-- results -->
+All runs with hard spheres. Loads as numbers: `results/loads.csv`; figures, logs and
+the input of the references: `results/`.
+
+### The six cases of the paper
+
+Scanlon, Roohi, White, Darbandi and Reese, Comput. Fluids 39 (2010) 2078, with the
+spectral kernel. The references are DSMC runs with the same molecule: SPARTA, with
+finer cells than in the paper.
+
+Case A, relaxation of two beams of argon: Tx/T within 0.0012 of DSMC with 4 million
+molecules at all times.
+
+| case | cells x nodes of v | load | boltzmannFoam | DSMC (error of the mean) | difference |
+|---|---|---|---|---|---|
+| B, flat plate | 24000 x 3832 | drag [mN] | 2.909 | 2.886 (0.002) | +0.8 % |
+|  |  | heat [W] | 1.684 | 1.676 (0.003) | +0.4 % |
+| C, plate behind a non-uniform inflow | 4292 x 24520 | drag [uN] | 5.835 | 5.815 (0.008) | +0.3 % |
+|  |  | normal force [uN] | 12.07 | 12.08 (0.01) | -0.1 % |
+|  |  | heat [mW] | 0.1651 | 0.1475 (0.002) | +12.0 % |
+| D, cylinder, Kn 0.25 | 3072 x 30284 | drag [N/m] | 0.9581 | 0.9594 (0.0005) | -0.1 % |
+|  |  | heat [W/m] | 673.4 | 675.9 (0.4) | -0.4 % |
+| D, cylinder, Kn 0.01 | 5760 x 21460 | drag [N/m] | 19.32 | 19.37 (0.01) | -0.3 % |
+|  |  | heat [W/m] | 4027 | 4282 (8) | -6.0 % |
+| E, corner of two walls | 21312 x 8552 | drag of a wall [mN] | 46.35 | 45.77 (0.05) | +1.3 % |
+|  |  | normal force [mN] | 81.86 | 81.46 (0.04) | +0.5 % |
+|  |  | heat [W] | 37.97 | 37.4 (0.04) | +1.5 % |
+| F, flat-nosed cylinder, 3-D mesh of snappyHexMesh | 25326 x 6488 | drag of the nose [mN] | 17.27 | 17.32 (0.01) | -0.3 % |
+|  |  | heat to the nose [W] | 1.888 | 1.87 (0.004) | +1.0 % |
+|  |  | drag of the side [mN] | 2.6 | 2.537 (0.004) | +2.5 % |
+|  |  | heat to the side [W] | 0.9117 | 0.8799 (0.003) | +3.6 % |
+
+- **C, heat.** On this plate the heat is the small difference between the work of the
+  shear stress and the conduction away from the wall. It is 4.5 % of the energy that the
+  molecules bring to the plate, so that the difference in the table is 0.5 % of that
+  energy. For a plate that is set in motion in the same gas, the analogue in time, runs
+  with 88 and 66 m/s are within 3 % in shear stress and 4 % in heat of a DSMC with 22
+  million molecules in one dimension (`results/figures/beam.png`). The settings of the
+  reference of case C, tried on the same problem, agree with it within 0.3 and 1.5 %.
+- **D at Kn 0.01, heat.** The reference is too coarse for the cold wall. The mean free
+  path there is 0.05 mm at the stagnation point, the cells of the DSMC are 0.5 mm. In a
+  gas layer between walls of 500 and 5000 K at the same pressure, SPARTA with these cells
+  and molecules gives 21.4 kW/m^2; with ten times as many molecules in cells of 0.125 mm
+  it gives 19.4. A one-dimensional DSMC with cells of 0.02 mm gives 19.1, and so does
+  boltzmannFoam on the mesh of the cylinder. The whole cylinder has not been repeated
+  with a finer DSMC.
+- **D at Kn 0.01, end of the run.** It stopped at the limit of 300 steps and not by its
+  criterion: a few cells on the lee side still change by 0.2 of the free-stream pressure
+  from step to step. Over the last 30 steps the drag stayed within 0.04 % and the heat
+  within 0.2 %.
+- **D, cell weights.** Earlier references used `global weight cell volume` of SPARTA.
+  At Kn 0.25 that raised drag and heat by 2 to 3 %; the runs in the table do without.
+- **F.** The side of the cylinder gets 2.5 % more shear stress and 3.6 % more heat than
+  in the DSMC. The cells are 0.3 mm at the nose and the edge and 0.6 mm along the side. For a
+  plane flat-nosed body with the same sizes, cells of half the size lower drag and heat
+  of the side by 1.5 and 1.3 %, and velocity nodes at 130 instead of 190 m/s by 0.4 and
+  0.3 %. So a large part of the difference comes from the grids.
+- **E.** The mesh has cells of about one mean free path of the free stream, two to three
+  at the walls. That raises shear stress and heat a little.
+
+| case | steps | evaluations of the full integral per cell | balance of mass | residual (diagonal) | end of the run | time on one core |
+|---|---|---|---|---|---|---|
+| B, flat plate | 52 | 3.5 | 4e-06 | 8.2e-04 | converged | 31 min |
+| C, plate behind a non-uniform inflow | 69 | 6.4 | 1e-05 | 1.2e-02 | converged | 64 min |
+| D, cylinder, Kn 0.25 | 143 | 8.0 | 3e-06 | 1.0e-02 | converged | 87 min |
+| D, cylinder, Kn 0.01 | 300 | 8.6 | 6e-05 | - | limit of 300 steps | 139 min |
+| E, corner of two walls | 48 | 4.6 | 4e-05 | 3.7e-03 | converged | 61 min |
+| F, flat-nosed cylinder | 147 | 5.8 | 6e-08 | 1.6e-02 | stopped by hand | 116 min |
+
+The residual is the largest one over all cells in units of the loss term. The run of
+case F was stopped by hand: its tolerance was 1e-2 and a pair of cells stayed at
+1.6e-2, with loads that had been steady within 0.05 % for 28 steps. The tutorial now
+has 2e-2, which that run met at step 119 at the latest. Cases A to E ran before the last change
+of the kernel, which concerns only cells that keep switching their treatment
+(`CHANGES.md`).
+
+### Both kernels on case B
+
+100 x 60 cells of 10 mm, `scheme limitedLinear`. The reference is dsmcFoam with the
+same hard spheres on the same coarse mesh, so it is a comparison and not a measure of
+accuracy. With 2.5 mm cells SPARTA gives 2.886 mN and 1.676 W.
+
+| run | velocity grid | steps (evaluations per cell) | mass balance | residual (diagonal) | drag [mN] | heat [W] | L1 over the 90 faces, shear / heat | first face, shear / heat |
+|---|---|---|---|---|---|---|---|---|
+| dsmcFoam, 10 mm cells (reference) | | | | | 2.9568 | 1.7149 | | |
+| CarlemanHardSphere | 9^3 nodes, 470.8 m/s, one at zero (set-up of HS 0.7) | 35 (35) | 6e-09 | 9.5e-06 | 2.9318 (-0.85 %) | 1.6843 (-1.78 %) | 4.0 / 4.7 % | -23.6 / -23.5 % |
+| CarlemanHardSphere | 12^3 nodes, 342.4 m/s, half a spacing off zero | 37 (37) | 7e-08 | 5.5e-06 | 2.9716 (+0.50 %) | 1.7120 (-0.17 %) | 2.8 / 3.9 % | -1.1 / -0.9 % |
+| CarlemanHardSphere | 16^3 nodes, 300 m/s, centre at 500 m/s | 35 (35) | 2e-07 | 7.3e-06 | 2.9493 (-0.26 %) | 1.7081 (-0.40 %) | 2.9 / 3.7 % | -2.1 / -2.3 % |
+| HardSphere | ball of 3300 m/s about 500 m/s, 270 m/s | 59 (4.21) | 6e-06 | 5.6e-04 | 2.9552 (-0.06 %) | 1.7108 (-0.24 %) | 3.0 / 3.8 % | -2.3 / -2.5 % |
+
+The first cell of the plate lies in nearly collisionless flow. With 9^3 nodes, one of
+them at zero, its load is 24 % low, exactly like that of a plate without collisions on
+the same nodes. With corrected fluxes the two kernels agree within 0.2 % in drag and
+heat.
+
+### Smaller tests
+
+| test | kernel and grid | result | compared with |
+|---|---|---|---|
+| equilibrium in polyhedral cells, oblique specular walls | both | residual 4e-8 | zero |
+| Couette, Kn 0.02; heat conduction, Kn 0.1; tilted duct of tetrahedra | Carleman, 9^3 nodes, plain fluxes | loads within 4e-4, 2e-5 and 5e-6 | stored results of HS 0.7 |
+| tilted duct | spectral, 158 m/s | force 0.05 %, heat 0.19 % | Carleman kernel on 25^3 nodes |
+| plate without collisions, 0 to 45 degrees to the nodes | ball, 270 m/s = 0.9 sqrt(R T) | shear stress within 0.5 %, plain fluxes up to 4.3 % | exact solution |
+| lid-driven cavity, rarefaction 1 and 10, lid force | spectral, 0.31 sqrt(R T) | +0.09 %, +0.2 % | another deterministic solver |
+| lid-driven cavity in a cube, rarefaction 1, lid force, 20 and 32 cells per side | spectral, 0.4 sqrt(R T) | +0.7 %, +0.3 % | another deterministic solver |
+| tilted duct on one and two processes | both | loads within 3e-7 and 4e-6 | each other |
+| normal shock, Mach 3 (version 0.3) | spectral | density, velocity, temperature within 0.5 % | DSMC |
+| sphere, Mach 2, rarefaction 1 (version 0.3) | spectral | drag +0.6 %, heat +1.2 % | DSMC |
+<!-- end of results -->
+
+## Limits
+
+- One gas of monatomic hard spheres. No mixtures, internal energy or reactions,
+  and no other intermolecular potentials in the full integral.
+- Built and tested with OpenFOAM v1912 only, on CPUs.
+- Oblique specular walls keep the fluxes exactly but the shape of f only
+  approximately. The one-sided fluxes at oblique walls that are partly specular are
+  not corrected. Coupled patches: processor and translational cyclic.
+- One velocity grid for the whole domain. Memory is about 4 x 4 bytes for each
+  cell and node, and the cost grows with the third power of the ratio of the
+  highest to the lowest thermal speed.
+- Where the free stream is colder than the nodes can resolve, collisions inside
+  the beam follow the Shakhov model with the hard-sphere viscosity.
+- A standing shock wave in an open domain needs `acceleration none`.
+- The scheme does not turn into a Navier-Stokes scheme at small Knudsen number.
+
+## Origin
+
+From boltzmannFoam HS 0.7: `elasticHS.hpp` and `shakhov.hpp` (unchanged), `muscl.hpp`
+and `mirror.hpp` (the same formulas for any node set and precision, changes at the
+top of each file), and, written anew for the common classes, the residual audit, the
+mass balance and the tables of `steadyDVM.hpp`. New in the merged code:
+`VelocityJumps`. `tools/fromKineticProperties.py`
+turns a case of HS 0.7 into the common format.
+
+Structure and names follow the DSMC library of OpenFOAM (dsmcFoam: Scanlon,
+Roohi, White, Darbandi and Reese, Comput. Fluids 39 (2010) 2078-2089). The
+collision operator is that of C. Mouhot and L. Pareschi, Math. Comput. 75 (2006)
+1833-1852. OpenFOAM and FFTW are distributed under the GNU GPL, and so is this
+code (version 3 or later). See [LICENSE](LICENSE).
+
+OpenFOAM is a registered trade mark of OpenCFD Limited, producer and distributor of the OpenFOAM
+software via www.openfoam.com. boltzmannFoam is neither approved nor endorsed by OpenCFD Limited.

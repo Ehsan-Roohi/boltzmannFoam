@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use boltzmannFoam, please cite it as below."
+title: "boltzmannFoam: a deterministic Boltzmann solver for hard spheres on OpenFOAM meshes"
+type: software
+authors:
+  - family-names: Roohi
+    given-names: Ehsan
+    orcid: "https://orcid.org/0000-0001-5739-3210"
+    affiliation: "University of Massachusetts Amherst"
+repository-code: "https://github.com/Ehsan-Roohi/boltzmannFoam"
+license: GPL-3.0-or-later
+version: "0.10"
+date-released: "2026-12-24"
+keywords:
+  - Boltzmann equation
+  - rarefied gas dynamics
+  - fast spectral method
+  - discrete velocity method
+  - OpenFOAM
+  - hypersonic flow

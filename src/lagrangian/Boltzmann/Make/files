@@ -1,0 +1,13 @@
+/* Cloud base classes */
+clouds/baseClasses/BoltzmannBaseCloud/BoltzmannBaseCloud.C
+
+/* Parcels, and the cloud compiled for them */
+parcels/derived/boltzmannParcel/defineBoltzmannParcel.C
+
+/* Sub-models */
+submodels/BinaryCollisionModel/BinaryCollisionModel/collisionProjection.C
+parcels/derived/boltzmannParcel/makeBoltzmannParcelBinaryCollisionModels.C
+parcels/derived/boltzmannParcel/makeBoltzmannParcelWallInteractionModels.C
+parcels/derived/boltzmannParcel/makeBoltzmannParcelInflowBoundaryModels.C
+
+LIB = $(FOAM_USER_LIBBIN)/libBoltzmann

@@ -1,0 +1,30 @@
+/* Settings, all optional and read from the environment:
+
+   BOLTZMANN_OPT        optimisation flags, default -O3 -march=native; for a
+                        heterogeneous cluster e.g. "-O3 -march=x86-64-v3"
+   BOLTZMANN_PRECISION  SP (default) or DP: phase-space arrays and transforms
+   BOLTZMANN_FFT_LIBS   library with the FFTW 3 interface, default FFTW itself;
+                        with MKL e.g. "-L$MKLROOT/lib -lmkl_rt"               */
+
+ifeq ($(BOLTZMANN_OPT),)
+BOLTZMANN_OPT = -O3 -march=native
+endif
+
+ifeq ($(BOLTZMANN_PRECISION),DP)
+BOLTZMANN_DEF = -DBOLTZMANN_DP
+endif
+
+ifeq ($(BOLTZMANN_FFT_LIBS),)
+BOLTZMANN_FFT_LIBS = -lfftw3 -lfftw3f
+endif
+
+EXE_INC = \
+    -std=c++14 $(BOLTZMANN_OPT) $(BOLTZMANN_DEF) \
+    -fopenmp-simd -fno-math-errno -fno-trapping-math \
+    -I$(LIB_SRC)/finiteVolume/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude
+
+LIB_LIBS = \
+    -lfiniteVolume \
+    -lmeshTools \
+    $(BOLTZMANN_FFT_LIBS)

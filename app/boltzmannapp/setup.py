@@ -1,0 +1,410 @@
+"""From a body and the state of the gas to a complete case of boltzmannFoam."""
+import math
+import os
+import re
+
+import numpy as np
+
+from . import shapes
+
+KB = 1.380649e-23
+
+# mass [kg], diameter [m]
+GAS = {
+    'Ar': (6.63e-26, 4.17e-10), 'He': (6.65e-27, 2.33e-10), 'Ne': (3.35e-26, 2.77e-10),
+    'Kr': (1.39e-25, 4.76e-10), 'Xe': (2.18e-25, 5.74e-10),
+    'N2': (4.65e-26, 4.17e-10), 'air': (4.81e-26, 4.19e-10)}
+MONATOMIC = ('Ar', 'He', 'Ne', 'Kr', 'Xe')
+
+METHODS = {
+    'HardSphere': 'full Boltzmann integral, fast spectral method',
+    'CarlemanHardSphere': 'full Boltzmann integral, discrete velocities',
+    'Shakhov': 'relaxation model with the right heat conduction',
+    'EllipsoidalBGK': 'relaxation model with the right heat conduction',
+    'BGK': 'simplest relaxation model',
+    'NoBinaryCollision': 'no collisions, free-molecular flow'}
+
+QUALITY = {
+    # cells over the thickness and at most over the length of the body (space, plane);
+    # radius and spacing of the velocity nodes in thermal speeds; tolerance
+    'fast':   dict(cells=(12, 60, 20, 120), radius=4.2, spacing=.95, tol=2e-2, rule=26, eq=1e-3, far=5, between=2, lam=2., layers=3, room=4., steady=1e-3, budget=(12000, 5000)),
+    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=4, room=5., steady=5e-4, budget=(30000, 14000)),
+    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=5, room=6., steady=2e-4, budget=(100000, 40000))}
+
+DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
+                kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', accommodation=1.,
+                symmetry='auto', steps=300)
+
+
+def header(name, cls='dictionary'):
+    return ('FoamFile\n{\n    version     2.0;\n    format      ascii;\n    class       %s;\n    object      %s;\n}\n'
+            '// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //\n\n' % (cls, name))
+
+
+def num(x):
+    return '%.8g' % x
+
+
+def vec(v):
+    return '(%s)' % ' '.join(num(x) for x in v)
+
+
+class Problem:
+    """all numbers of a run"""
+
+    def __init__(self, **k):
+        p = dict(DEFAULTS)
+        for a, b in k.items():
+            if a not in p:
+                raise ValueError('unknown entry "%s"' % a)
+            if b is not None:
+                p[a] = b
+        self.input = p
+        for a in ('gas',):
+            if p[a] not in GAS:
+                raise ValueError('gas "%s" is not one of %s' % (p[a], ', '.join(GAS)))
+        if p['method'] not in METHODS:
+            raise ValueError('method "%s" is not one of %s' % (p['method'], ', '.join(METHODS)))
+        if p['quality'] not in QUALITY:
+            raise ValueError('quality is fast, normal or fine')
+        self.Q = QUALITY[p['quality']]
+        self.dim, body = shapes.get(str(p['shape']))
+        self.name = re.sub(r'\W+', '_', os.path.splitext(os.path.basename(str(p['shape'])))[0]) or 'body'
+
+        # size and place of the body
+        x = body if self.dim == 2 else shapes.triangles(body).reshape(-1, 3)
+        lo, hi = x.min(0), x.max(0)
+        L = (hi - lo).max()
+        self.scale = p['length']/L if p['length'] else 1.
+        shift = -(lo + hi)/2
+        shift[0] = -lo[0]
+        move = lambda q: (q + shift)*self.scale
+        self.body = move(body) if self.dim == 2 else [(n, move(t)) for n, t in body]
+        self.lo, self.hi = move(lo), move(hi)
+        self.L = (self.hi - self.lo).max()
+        self.lref = p['lref'] or self.L
+        self.thick = shapes.thickness(self.body)
+        self.skin = shapes.skin(self.body)
+        self.open = 0 if self.dim == 2 else shapes.open_edges(self.body)
+
+        # gas
+        self.m, self.d = GAS[p['gas']]
+        self.R = KB/self.m
+        self.T, self.Tw = float(p['temperature']), float(p['wall'])
+        self.a = math.sqrt(5/3*self.R*self.T)
+        self.U = float(p['speed']) if p['speed'] else p['mach']*self.a
+        self.M = self.U/self.a
+        if self.U <= 0:
+            raise ValueError('the free stream needs a speed')
+        sig = math.sqrt(2)*math.pi*self.d**2
+        self.n = p['density']/self.m if p['density'] else 1/(sig*p['kn']*self.lref)
+        self.rho = self.n*self.m
+        self.lam = 1/(sig*self.n)
+        self.kn = self.lam/self.lref
+        self.T0 = self.T*(1 + self.M**2/3)
+        al = math.radians(p['alpha'])
+        self.dirn = np.array([math.cos(al), math.sin(al), 0]) if self.dim == 2 else np.array([math.cos(al), 0, math.sin(al)])
+        self.lift = np.array([-math.sin(al), math.cos(al), 0]) if self.dim == 2 else np.array([-math.sin(al), 0, math.cos(al)])
+
+        # symmetry planes: y = 0 (and z = 0) through the middle of the body
+        want = p['symmetry']
+        cut = []
+        for ax, nm in ((1, 'y'), (2, 'z')):
+            if ax >= self.dim or abs(self.dirn[ax]) > 1e-9:
+                continue
+            ok = shapes.symmetric(self.body, ax)
+            if want == 'auto' and ok or want not in ('auto', 'none') and nm in want:
+                cut.append(ax)
+        self.cut = cut
+        self.part = .5**len(cut)
+        self.area = shapes.frontal(self.body, self.dirn[:self.dim])
+        self.finer = 0          # steps by which the background mesh is made finer
+        self.wide = 1.          # factor on the cells to stay within the budget
+        self._mesh()
+        while self.guess() > self.Q['budget'][3 - self.dim] and self.wide < 4:
+            self.wide *= 1.08
+            self._mesh()
+        self._velocities()
+
+    # mesh ---------------------------------------------------------------------
+
+    def _mesh(self):
+        i = 0 if self.dim == 3 else 2
+        n, most = self.Q['cells'][i:i + 2]
+        h = max(self.thick/n, self.L/most)*self.wide
+        # diameter of the circle, or height in the plane, with the area of the shadow
+        D = max(self.area if self.dim == 2 else math.sqrt(4*self.area/math.pi), .05*self.L)
+        self.D = D
+        lam, M = self.lam, self.M
+        if M > 1.2:
+            blunt = .143*math.exp(3.24/M**2) if self.dim == 3 else .386*math.exp(min(4.67/M**2, 2))
+            off = .65*D*blunt
+            up = min(2*off + .3*D + 10*lam, self.Q['room']*D)
+            side = min(1.5*off + .5*D + 10*lam, self.Q['room']*D) + .15*self.L
+            down = min((.7 if M > 4 else 1.5)*D + 3*lam, 3*D)
+            coarse = min(self.Q['lam']*lam, D/2.5)
+        else:
+            up = side = self.Q['far']*D
+            down = 1.3*up
+            coarse = .45*D
+        k = int(min(max(round(math.log2(max(coarse, h)/h)), 0), 6)) - self.finer
+        k = max(k, 1 if M > 1.2 and self.input['quality'] == 'fast' else 0)
+        self.h, self.h0, self.level = h, h*2**k, k
+        lo, hi = [], []
+        for ax in range(self.dim):
+            a = self.lo[ax] - (up if ax == 0 else side)
+            b = self.hi[ax] + (down if ax == 0 else side)
+            if ax in self.cut:
+                a = 0.
+                b = self.h0*max(2, math.ceil(b/self.h0 - .2))
+            else:
+                m = max(3, math.ceil((b - a)/self.h0 - .2))
+                c = (a + b)/2
+                a, b = c - m*self.h0/2, c + m*self.h0/2
+            lo.append(a)
+            hi.append(b)
+        if self.dim == 2:
+            lo.append(0.)
+            hi.append(self.h0)
+        self.box = np.array([lo, hi])
+        self.nbox = np.maximum(np.round((self.box[1] - self.box[0])/self.h0).astype(int), 1)
+        # mean free path of the gas that is pressed against the cold wall
+        q = .92*self.rho*self.U**2/(self.n*KB*self.Tw) if M > 1 else self.T/self.Tw
+        self.lamw = lam/max(1, q)
+        # thin layers of cells along the wall where the gas in front of it is dense and cold
+        n = 0
+        if M > 1.2 and h > 2*self.lamw and self.input['method'] != 'NoBinaryCollision':
+            n = int(min(max(math.ceil(1 + math.log(.45*h/(2*self.lamw))/math.log(1.6)), 2), self.Q['layers']))
+        self.layers = n
+        self.first = .45*h/1.6**(n - 1) if n else h     # height of the first cell
+
+    def guess(self):
+        """number of cells before there is a mesh"""
+        n = float(np.prod(self.nbox))
+        h1 = self.h*2 if self.level > 1 else self.h
+        d = .35*self.D
+        if self.dim == 3:
+            A = self.skin*self.part
+            n += (4 + self.layers)*A/self.h**2 + (A*d + 2*d**3*self.part)/h1**3*(self.level > 0)
+        else:
+            A = self.skin*self.part
+            n += (6 + self.layers)*A/self.h + (A*d + 3*d**2*self.part)/h1**2*(self.level > 0)
+        return int(n)
+
+    # velocities ----------------------------------------------------------------
+
+    def _velocities(self):
+        c = lambda T: math.sqrt(self.R*T)
+        hot = c(max(self.T0, self.Tw))
+        iso = 1/(1 + self.M**2/2)               # 1 in a slow flow, 0 in a hypersonic one
+        self.centre = self.U/8*self.dirn
+        r = (self.Q['radius'] + 1.*iso)*hot
+        r = max(r, self.U*7/8 + 3.6*c(self.T))
+        self.radius = r
+        cold = c(min(self.Tw, self.T) if self.M < 1.5 else self.Tw)
+        self.spacing = min((self.Q['spacing'] - .15*iso)*cold, r/6)
+        self.nodes = int(4*math.pi/3*(r/self.spacing)**3*(.5 if self.dim == 2 else 1))
+        if self.input['method'] == 'CarlemanHardSphere':
+            s = self.spacing
+            shift = s*round(self.U*self.dirn[0]/4/s)
+            far = max(r, abs(self.U*self.dirn[0] - shift) + 3*c(self.T), abs(self.U*self.lift[0]) + 3*c(self.T))
+            n = 2*math.ceil(.9*far/s)
+            self.lattice = (n, s, shift)
+            self.nodes = n**3
+            if n > 65:
+                raise ValueError('the Carleman kernel would need %d^3 velocity nodes; use HardSphere' % n)
+
+    def cost(self, cells, cores=1):
+        """rough time [s] and memory [GB]"""
+        u = cells*self.nodes/1e6
+        w = {'HardSphere': 35., 'CarlemanHardSphere': 45., 'NoBinaryCollision': 2.5}.get(self.input['method'], 8.)
+        return w*u/(cores**.85), 16e-3*u + .3*max(1, cores/4)
+
+    # files -----------------------------------------------------------------------
+
+    def write(self, case):
+        for d in ('0', 'system', 'constant/triSurface'):
+            os.makedirs(os.path.join(case, d), exist_ok=True)
+        w = lambda f, t: open(os.path.join(case, f), 'w').write(t)
+        U = self.U*self.dirn
+        three = self.dim == 3
+        solids = self.body if three else [('body', shapes.extrude(self.body, -self.h0, 2*self.h0))]
+        self.walls = [n for n, _ in solids]
+        shapes.write_stl(os.path.join(case, 'constant/triSurface/body.stl'), solids)
+
+        lo, hi = self.box
+        v = [(x, y, z) for z in (lo[2], hi[2]) for x, y in ((lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1]))]
+        side = {'x0': '(0 4 7 3)', 'x1': '(1 2 6 5)', 'y0': '(0 1 5 4)', 'y1': '(3 7 6 2)', 'z0': '(0 3 2 1)', 'z1': '(4 5 6 7)'}
+        B = {'freeStream': ('patch', ['x0', 'x1', 'y1'])}
+        B['symmetryY' if 1 in self.cut else 'freeStream'] = ('symmetryPlane', ['y0']) if 1 in self.cut else ('patch', ['x0', 'x1', 'y1', 'y0'])
+        if three:
+            f = B['freeStream'][1] + ['z1']
+            if 2 in self.cut:
+                B['symmetryZ'] = ('symmetryPlane', ['z0'])
+            else:
+                f = f + ['z0']
+            B['freeStream'] = ('patch', f)
+        else:
+            B['back'] = ('patch', ['z0'])
+            B['front'] = ('patch', ['z1'])
+        w('system/blockMeshDict', header('blockMeshDict') + 'scale   1;\n\nvertices\n(\n%s\n);\n\nblocks\n(\n    hex (0 1 2 3 4 5 6 7) (%d %d %d) simpleGrading (1 1 1)\n);\n\nedges ();\n\nboundary\n(\n%s\n);\n' % (
+            '\n'.join('    ' + vec(p) for p in v), *self.nbox,
+            '\n'.join('    %s { type %s; faces (%s); }' % (k, t, ' '.join(side[f] for f in s)) for k, (t, s) in B.items())))
+
+        w('system/surfaceFeatureExtractDict', header('surfaceFeatureExtractDict') + 'body.stl\n{\n    extractionMethod    extractFromSurface;\n    extractFromSurfaceCoeffs { includedAngle 150; }\n    writeObj            no;\n}\n')
+        k = self.level
+        near = self.M > 1.2 and k > 0
+        at = self.box[0] + self.h0*np.array([.313, 0, 0])
+        at[1] = self.box[1][1] - .371*self.h0
+        at[2] = self.box[1][2] - .419*self.h0
+        w('system/snappyHexMeshDict', header('snappyHexMeshDict') + SNAPPY % dict(
+            regions='\n'.join('            %s { name %s; }' % (n, n) for n in self.walls), level=k,
+            near='body { mode distance; levels ((%s %d)); }' % (num(.35*self.D), max(k - 1, 1)) if near else '',
+            between=self.Q['between'], at=vec(at), add='true' if self.layers else 'false',
+            layers=' '.join('%s { nSurfaceLayers %d; }' % (n, self.layers) for n in self.walls) if self.layers else ''))
+        w('system/controlDict', header('controlDict') + CONTROL % int(self.input['steps']))
+        w('system/fvSchemes', header('fvSchemes') + ''.join('%s { default %s; }\n' % (a, b) for a, b in (
+            ('ddtSchemes', 'none'), ('gradSchemes', 'none'), ('divSchemes', 'none'), ('laplacianSchemes', 'none'),
+            ('interpolationSchemes', 'linear'), ('snGradSchemes', 'none'))))
+        w('system/fvSolution', header('fvSolution') + 'solvers\n{\n}\n')
+        if not three:
+            w('system/extrudeMeshDict', header('extrudeMeshDict') + 'constructFrom patch;\nsourceCase ".";\nsourcePatches (back);\nexposedPatchName front;\nflipNormals true;\nextrudeModel linearNormal;\nnLayers 1;\nexpansionRatio 1.0;\nlinearNormalCoeffs { thickness %s; }\nmergeFaces false;\nmergeTol 0;\n' % num(self.h0))
+        w('system/boltzmannInitialiseDict', header('boltzmannInitialiseDict') + 'numberDensities\n{\n    gas     %s;\n}\n\ntemperature     %s;\n\nvelocity        %s;\n' % (num(self.n), num(self.T), vec(U)))
+        for q, dim, inf, wl in (('T', '[0 0 0 1 0 0 0]', num(self.T), num(self.Tw)), ('U', '[0 1 -1 0 0 0 0]', vec(U), '(0 0 0)')):
+            b = ['    freeStream { type fixedValue; value uniform %s; }' % inf]
+            b += ['    symmetry%s { type symmetryPlane; }' % 'xYZ'[a] for a in self.cut]
+            b += ['    "(back|front)" { type empty; }'] if not three else []
+            b += ['    "(%s)" { type fixedValue; value uniform %s; }' % ('|'.join(self.walls), wl)]
+            w('0/boundary' + q, header('boundary' + q, 'volScalarField' if q == 'T' else 'volVectorField')
+              + 'dimensions      %s;\n\ninternalField   uniform %s;\n\nboundaryField\n{\n%s\n}\n' % (dim, '0' if q == 'T' else '(0 0 0)', '\n'.join(b)))
+
+        I = self.input
+        ball = 'type ball; centre %s; radius %s; spacing %s;' % (vec(self.centre), num(self.radius), num(self.spacing))
+        coeffs = 'HardSphereCoeffs\n{\n    angularRule     %d;\n    equilibriumTolerance %s;\n}\n' % (self.Q['rule'], num(self.Q['eq']))
+        if I['method'] == 'CarlemanHardSphere':
+            coeffs += '\nCarlemanHardSphereCoeffs\n{\n    velocityGrid { type lattice; nodes %d; spacing %s; shift %s; }\n}\n' % (self.lattice[0], num(self.lattice[1]), num(self.lattice[2]))
+        acc = float(I['accommodation'])
+        wall = 'WallInteractionModel            MaxwellianThermal;\n' if acc >= 1 else 'WallInteractionModel            MixedDiffuseSpecular;\n\nMixedDiffuseSpecularCoeffs\n{\n    diffuseFraction %s;\n}\n' % num(acc)
+        tol = self.Q['tol']*min(1, self.M)
+        w('constant/boltzmannProperties', header('boltzmannProperties') + PROPERTIES % dict(
+            title='%s: %s at Mach %.3g, mean free path %.3g m, Knudsen number %.3g' % (self.name, I['gas'], self.M, self.lam, self.kn),
+            ball=ball, wall=wall, method=I['method'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), tol=num(tol), sur=num(.25*tol)))
+        return self
+
+
+CONTROL = '''application     boltzmannFoam;
+
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         %d;            // steps at most
+deltaT          1;
+
+writeControl    timeStep;
+writeInterval   50;
+purgeWrite      2;
+writeFormat     ascii;
+writePrecision  8;
+timePrecision   8;
+runTimeModifiable yes;
+'''
+
+PROPERTIES = '''// %(title)s
+
+velocityGrid { %(ball)s }
+
+%(wall)s
+// HardSphere | CarlemanHardSphere | Shakhov | EllipsoidalBGK | BGK | NoBinaryCollision
+BinaryCollisionModel            %(method)s;
+
+%(coeffs)s
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities { gas %(n)s; }
+}
+
+typeIdList                      (gas);
+
+moleculeProperties
+{
+    gas
+    {
+        mass                            %(m)s;
+        diameter                        %(d)s;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+solution
+{
+    steady          yes;
+    tolerance       %(tol)s;
+    fullInterval    6;
+    surrogateStart  80;
+    surrogateTolerance %(sur)s;
+}
+'''
+
+SNAPPY = '''castellatedMesh true;
+snap            true;
+addLayers       %(add)s;
+
+geometry
+{
+    body.stl
+    {
+        type    triSurfaceMesh;
+        name    body;
+        regions
+        {
+%(regions)s
+        }
+    }
+}
+
+castellatedMeshControls
+{
+    maxLocalCells       10000000;
+    maxGlobalCells      20000000;
+    minRefinementCells  0;
+    maxLoadUnbalance    0.1;
+    nCellsBetweenLevels %(between)d;
+    features            ( { file "body.eMesh"; level %(level)d; } );
+    refinementSurfaces  { body { level (%(level)d %(level)d); patchInfo { type wall; } } }
+    resolveFeatureAngle 30;
+    refinementRegions   { %(near)s }
+    locationInMesh      %(at)s;
+    allowFreeStandingZoneFaces true;
+}
+
+snapControls
+{
+    nSmoothPatch        3;
+    tolerance           2.0;
+    nSolveIter          50;
+    nRelaxIter          5;
+    nFeatureSnapIter    15;
+    implicitFeatureSnap false;
+    explicitFeatureSnap true;
+    multiRegionFeatureSnap false;
+}
+
+addLayersControls
+{
+    relativeSizes true; layers { %(layers)s } expansionRatio 1.6; finalLayerThickness 0.45; minThickness 0.05; nGrow 0;
+    featureAngle 130; nRelaxIter 5; nSmoothSurfaceNormals 1; nSmoothNormals 3; nSmoothThickness 10;
+    maxFaceThicknessRatio 0.8; maxThicknessToMedialRatio 0.6; minMedianAxisAngle 90; nBufferCellsNoExtrude 0; nLayerIter 50;
+}
+
+meshQualityControls
+{
+    maxNonOrtho 65; maxBoundarySkewness 20; maxInternalSkewness 4; maxConcave 80; minVol 1e-30; minTetQuality 1e-30;
+    minArea -1; minTwist 0.02; minDeterminant 0.001; minFaceWeight 0.05; minVolRatio 0.01; minTriangleTwist -1;
+    nSmoothScale 4; errorReduction 0.75;
+}
+
+mergeTolerance 1e-6;
+'''

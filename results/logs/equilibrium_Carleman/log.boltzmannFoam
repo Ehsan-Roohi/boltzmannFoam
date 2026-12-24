@@ -1,0 +1,69 @@
+/*---------------------------------------------------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:                                        |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+Build  : OPENFOAM=1912 patch=200626
+Arch   : "LSB;label=32;scalar=64"
+Exec   : boltzmannFoam
+Date   : Dec 24 2026
+Time   : 07:19:02
+Host   : vm
+PID    : 31545
+I/O    : uncollated
+Case   : equilibrium_Carleman
+nProcs : 1
+trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
+fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)
+allowSystemOperations : Allowing user-supplied system call operations
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+Create time
+
+Create mesh for time = 0
+
+
+Constructing boltzmannCloud 
+
+Constructing constant properties for
+    Ar
+Selecting InflowBoundaryModel NoInflow
+Velocity grid [m/s]
+    lattice of 11^3 nodes about (0 0 0), spacing 224.9510444, largest component 1124.755222
+    parcels per cell 1331
+    direction bins 8
+    19 cells x 1331 parcels = 25289 unknowns, about 0.0004050981253 GB in all
+Selecting BinaryCollisionModel CarlemanHardSphere
+    Carleman hard spheres: 13 lines of the 26-point rule, 1269 planes with 57399 pairs of nodes, mean free path 0.000999999997 m in the free stream
+    at T = 300: stress relaxation 1.002891664, heat-flux relaxation 1.004072107 of the exact rate, residue at equilibrium 1.067646221e-07
+Selecting WallInteractionModel MaxwellianThermal
+    shell: Selecting WallInteractionModel SpecularReflection
+Steady run: scheme upwind, acceleration macroscopic, closed domain, total mass is kept
+
+Starting time loop
+
+Time = 1
+
+    Collision term                  = CarlemanHardSphere in 19 cells, 11^3 x 19
+    Defect of the invariants        = 8.815417727e-09 before the correction
+    Acceleration (steps, size)      = 8 4.60177987e-07
+    Change (rhoN, momentum, p)      = 3.723048329e-08 3.271074045e-09 1.031227127e-07 largest at (0.000495 5.808706459e-21 0.00016)
+    Mass balance                    = 5.725506669e-08
+    Audit of the full equation      = 4.227677005e-08 (diagonal) 3.333835881e-07 (per density, L = 0.001 m), largest at (-0.000495 -0.0002857883832 0.00016)
+Cloud name: boltzmann
+    Number of parcels               = 25289
+    Number of molecules             = 4.300543477e+11
+    Mass in system                  = 2.851260325e-14
+    Average linear momentum         = (-7.293311566e-34 1.628973502e-32 -9.350557384e-33)
+   |Average linear momentum|        = 1.87968166e-32
+    Average linear kinetic energy   = 6.212925834e-21
+    shell: force (-3.246015145e-15 1.004326132e-15 -2.05894387e-15)  heat -5.438621868e-13
+
+Converged
+
+ExecutionTime = 0.02 s  ClockTime = 0 s
+
+End
+

@@ -1,0 +1,75 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Case B shared by both kernels: hard spheres of the mass and diameter of nitrogen,
+// 1412.54 m/s, 300 K, 1e20 1/m3, over a plate of 0.9 m at 500 K (after case B of
+// Scanlon et al., Comput. Fluids 39 (2010) 2078). 100 x 60 cells of 10 mm.
+// CarlemanHardSphere converges to 1e-4. HardSphere in single precision stops at a
+// residual near 1e-3; Allrun enters this tolerance for it.
+
+// Collision kernel: CarlemanHardSphere (discrete velocities) or HardSphere (fast
+// spectral method). Each one uses the velocityGrid of its own coefficients.
+BinaryCollisionModel            CarlemanHardSphere;
+
+CarlemanHardSphereCoeffs
+{
+    velocityGrid                // all nodes of a cube, populations f h^3
+    {
+        type        lattice;
+        nodes       12;             // even: no node moves along the plate
+        spacing     342.4339394;    // the same width as 9 nodes
+        shift       0;
+
+        // boltzmannFoam HS 0.7:
+        // nodes 9; spacing 470.8466667; oneSidedFluxes plain;
+    }
+}
+
+HardSphereCoeffs
+{
+    velocityGrid                // nodes in a ball, f at the nodes
+    {
+        type        ball;
+        centre      (500 0 0);
+        radius      2800;
+        spacing     270;        // 0.905 sqrt(R T) of the free stream
+        halfWidth   4620;       // of the cube of the collision integral
+    }
+    equilibriumTolerance 1e-4;
+}
+
+WallInteractionModel            MaxwellianThermal;
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities { N2 1e+20; }
+}
+
+typeIdList                      (N2);
+
+moleculeProperties
+{
+    N2
+    {
+        mass                            4.65e-26;
+        diameter                        4.17e-10;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+solution
+{
+    steady          yes;
+    scheme          limitedLinear;
+    tolerance       1e-4;
+    referenceLength 1;
+}

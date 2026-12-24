@@ -1,0 +1,46 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      boundaryU;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    inGas
+    {
+        type            fixedValue;
+        value           uniform (67.468284424576 37.738972922499 27.345941555547);
+    }
+    outGas
+    {
+        type            fixedValue;
+        value           uniform (67.468284424576 37.738972922499 27.345941555547);
+    }
+    leftSide
+    {
+        type            fixedValue;
+        value           uniform (0 0 0);
+    }
+    rightSide
+    {
+        type            fixedValue;
+        value           uniform (0 0 0);
+    }
+    lowerSkin
+    {
+        type            fixedValue;
+        value           uniform (0 0 0);
+    }
+    upperSkin
+    {
+        type            fixedValue;
+        value           uniform (0 0 0);
+    }
+}

@@ -1,0 +1,134 @@
+# boltzmannFoam on a laptop
+
+No graphics card is needed. The solver runs on the processor and uses all its cores.
+A computer with 8 GB of memory does plane bodies up to Mach 20 and simple solid ones up to Mach
+10. The memory grows with the third power of the Mach number, and every run says beforehand how
+much it needs. Inside Windows, Ubuntu gets half of the memory unless it is told otherwise.
+
+## Install
+
+**Windows 10 or 11.** Open PowerShell as administrator, type
+
+    wsl --install -d Ubuntu-24.04
+
+restart, open "Ubuntu" from the start menu and choose a name and a password. Then go on as
+under Ubuntu. Files of Windows are in `/mnt/c/Users/<you>/`.
+
+**Ubuntu 24.04.** In a terminal:
+
+    sudo apt install -y git
+    git clone https://github.com/Ehsan-Roohi/boltzmannFoam.git
+    cd boltzmannFoam
+    ./install.sh
+
+It asks for the password once, to install OpenFOAM from Ubuntu's own archive (60 MB to
+download). The solver itself comes ready to run, so nothing has to be compiled.
+
+**Other Linux systems.** The same `./install.sh` where the system offers OpenFOAM v1912 as a
+package: Ubuntu 22.04, Debian 12 and 13. If the ready programs do not run there, it compiles
+them, which took 3 minutes on two cores here. Ubuntu 26.04 no longer has that package: take the
+way over Docker, as for the Mac.
+
+**Mac.** Install Docker Desktop. In a terminal:
+
+    docker build -t boltzmannfoam "https://github.com/Ehsan-Roohi/boltzmannFoam.git#main"
+    docker run --rm -p 127.0.0.1:8765:8765 -v "$HOME/boltzmannRuns:/root/boltzmannRuns" boltzmannfoam
+
+and open <http://localhost:8765>.
+
+The package has programs for Intel and AMD processors and for ARM, which includes the Macs with an
+Apple processor.
+
+What has been tried: a fresh Ubuntu 24.04 on an x86-64 processor, with the ready programs, with
+`--compile` and through the Dockerfile. The ARM programs ran a test case under emulation, with the
+same loads to seven digits. A real Mac and Windows follow from the same steps but have not been
+tried yet.
+
+## Use
+
+With the mouse:
+
+    boltzmannStudio
+
+opens a page in the browser. Choose a body or load an STL file, set Mach and Knudsen number,
+choose the method, press Run. Everything happens on your own computer; the page works without
+a connection to the internet.
+
+In the terminal:
+
+    boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500
+    boltzmannRun naca2412 --mach 2 --kn 0.05 --alpha 10 --method Shakhov
+    boltzmannRun mybody.stl --unit mm --mach 8 --density 1e-5 --wall 400
+    boltzmannRun --help
+
+Both make the mesh, choose the velocity grid, run the solver and write a folder `results` with
+the loads, tables and pictures. The folder of the run is an ordinary OpenFOAM case.
+
+The solver itself is there too, for cases that you change or set up yourself:
+
+    . ~/.local/share/boltzmannFoam/env.sh
+    cd tutorials/discreteMethods/boltzmannFoam/cavityCube
+    ./Allrun
+
+With Docker, start a shell in the folder with the case and load `/opt/boltzmannFoam/env.sh` instead:
+
+    docker run --rm -it -v "$PWD:/work" -w /work boltzmannfoam bash
+
+| choice | what is there |
+|---|---|
+| bodies | 7 solids, 6 plane shapes, every four-digit NACA aerofoil, any closed STL file, any closed line of x y points |
+| methods | `HardSphere` and `CarlemanHardSphere` (full Boltzmann integral), `Shakhov`, `EllipsoidalBGK`, `BGK` (models), `NoBinaryCollision` (free molecules) |
+| gas | Ar, He, Ne, Kr, Xe; N2 and air as gases without rotation |
+| walls | one temperature, diffuse or partly specular (`--accommodation`) |
+| flow | from the side of x, any speed, any angle of attack |
+
+The page and `boltzmannRun` are for flow around a body. Flow inside channels, several walls at
+different temperatures, unsteady runs and everything else that `boltzmannFoam` can do need a
+case of their own; start from `tutorials/`.
+
+## How good, how long
+
+Automatic grids against DSMC with the same hard spheres, and against the exact free-molecular
+loads. The times are for one core of a 2.1 GHz server processor.
+
+| test | method | quality | cells x velocities | time | drag | heat |
+|---|---|---|---|---|---|---|
+| cylinder, Mach 10, Kn 0.25 | HardSphere | fast | 397 x 9427 | 3 min | -0.2 % | +0.8 % |
+| | HardSphere | normal | 927 x 19512 | 17 min | -0.3 % | +0.1 % |
+| sphere, Mach 2, Kn 0.44 | HardSphere | fast | 5232 x 1908 | 3 min | +1.0 % | +3.6 % |
+| | HardSphere | normal | 5837 x 3995 | 10 min | +0.8 % | +2.7 % |
+| sphere, Mach 5, Kn 0.44, wall 200 K | HardSphere | fast | 4977 x 11267 | 18 min | -1.1 % | +0.3 % |
+| flat-nosed cylinder, Mach 5.4, Kn 0.043, the nose | HardSphere | fast | 3772 x 2597 | 5 min | +3.9 % | +19 % |
+| | Shakhov | fast | 3772 x 2597 | 1 min | +4.1 % | +21 % |
+| | Shakhov | normal | 16150 x 5365 | 6 min | +1.3 % | +8 % |
+| the same, the side | HardSphere | fast | | | +0.6 % | +1.3 % |
+| sphere, Mach 5, free molecules, exact | NoBinaryCollision | fast | 5246 x 6133 | 1 min | -0.8 % | -0.8 % |
+| | NoBinaryCollision | normal | 5986 x 12672 | 1 min | -0.4 % | -0.3 % |
+
+So "fast" is good to a few percent where the mean free path is not much shorter than a tenth
+of the body. Below that the shock layer in front of a blunt nose gets too few cells and its heat
+comes out too high; the summary of such a run says so.
+
+One body with all six methods, `boltzmannRun satellite --mach 3.8 --kn 0.05 --method ...`, on the
+same mesh of 9823 cells (8589 without collisions):
+
+| method | C_D | C_L | C_H | time |
+|---|---|---|---|---|
+| HardSphere, full integral | 1.885 | -0.558 | 0.500 | 8 min on 2 cores |
+| CarlemanHardSphere, full integral | 1.881 | -0.559 | 0.500 | 32 min on 1 core |
+| Shakhov | 1.891 | -0.558 | 0.502 | 5 min on 1 core |
+| EllipsoidalBGK | 1.885 | -0.552 | 0.496 | 5 min on 1 core |
+| BGK | 1.887 | -0.558 | 0.481 | 4 min on 1 core |
+| NoBinaryCollision | 2.780 | -0.250 | 1.047 | 1 min on 1 core |
+
+What to expect of other runs, roughly: memory and time on one core for HardSphere, quality "fast",
+Kn 0.2. Four cores take about a third of the time, the models about a quarter.
+
+| body | Mach 5 | Mach 10 | Mach 20 |
+|---|---|---|---|
+| cylinder | 0.3 GB, 1 min | 0.5 GB, 6 min | 1.5 GB, 45 min |
+| sphere | 0.5 GB, 8 min | 2 GB, 1 h | 12 GB, 7 h |
+| satellite | 1.4 GB, 40 min | 7 GB, 4 h | too large |
+
+Compare two qualities before you trust a number. Low Knudsen numbers are the hard ones: below
+about 0.02 a laptop has too little memory for a mesh that resolves the mean free path.

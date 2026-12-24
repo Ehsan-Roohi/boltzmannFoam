@@ -1,0 +1,61 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Gas at rest in a container of polyhedral cells with specular walls in all
+// directions: nothing may change. From HS 0.7, polyCrystal.
+
+// Collision kernel: CarlemanHardSphere (discrete velocities) or HardSphere (fast
+// spectral method). Each one uses the velocityGrid of its own coefficients.
+BinaryCollisionModel            CarlemanHardSphere;
+
+CarlemanHardSphereCoeffs
+{
+    velocityGrid                // all nodes of a cube, populations f h^3
+    {
+        type        lattice;
+        nodes       11;
+        spacing     224.9510444;      // 0.9 sqrt(R T0)
+        shift       0;
+    }
+}
+
+HardSphereCoeffs
+{
+    // velocityGrid of type ball: default
+}
+
+WallInteractionModel            MaxwellianThermal;
+
+patchWallInteractionModels
+{
+    shell                SpecularReflection;
+}
+
+InflowBoundaryModel             NoInflow;
+
+typeIdList                      (Ar);
+
+moleculeProperties
+{
+    Ar
+    {
+        mass                            6.63e-26;
+        diameter                        4.74424998329e-10;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+solution
+{
+    steady          yes;
+    scheme          upwind;
+    tolerance       1e-6;
+    referenceLength 0.001;
+}

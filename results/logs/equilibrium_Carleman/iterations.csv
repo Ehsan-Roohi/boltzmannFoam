@@ -1,0 +1,2 @@
+step,time,evaluatedCells,changeRhoN,changeMomentum,changeP,massBalance,auditDiagonal,auditPerDensity
+1,1,19,3.7230483e-08,3.271074e-09,1.0312271e-07,5.7255067e-08,4.227677e-08,3.3338359e-07

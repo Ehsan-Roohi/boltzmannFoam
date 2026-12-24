@@ -1,0 +1,15 @@
+ifeq ($(BOLTZMANN_PRECISION),DP)
+BOLTZMANN_DEF = -DBOLTZMANN_DP
+endif
+
+EXE_INC = \
+    -std=c++14 $(BOLTZMANN_DEF) \
+    -I$(LIB_SRC)/finiteVolume/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude \
+    -I../../../../src/lagrangian/Boltzmann/lnInclude
+
+EXE_LIBS = \
+    -L$(FOAM_USER_LIBBIN) \
+    -lBoltzmann \
+    -lfiniteVolume \
+    -lmeshTools

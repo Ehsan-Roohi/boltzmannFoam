@@ -1,0 +1,7 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1                       # Run from this directory
+. $WM_PROJECT_DIR/bin/tools/CleanFunctions   # Tutorial clean functions
+
+rm -f 0/rhoN 0/rhoM 0/momentum 0/linearKE
+rm -rf 0/lagrangian constant/extendedFeatureEdgeMesh constant/triSurface/*.eMesh
+cleanCase

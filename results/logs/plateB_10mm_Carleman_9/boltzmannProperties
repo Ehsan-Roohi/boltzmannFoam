@@ -1,0 +1,60 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Converted from boltzmannFoam HS 0.7: plateB-MUSCL
+
+// Collision kernel: CarlemanHardSphere (discrete velocities) or HardSphere (fast
+// spectral method). Each one uses the velocityGrid of its own coefficients.
+BinaryCollisionModel            CarlemanHardSphere;
+
+CarlemanHardSphereCoeffs
+{
+    velocityGrid                // all nodes of a cube, populations f h^3
+    {
+        type        lattice;
+        nodes       9;
+        spacing     470.8466667;      // 1.5776247391919689 sqrt(R T0)
+        shift       0;
+    }
+}
+
+HardSphereCoeffs
+{
+    // velocityGrid of type ball: default
+}
+
+WallInteractionModel            MaxwellianThermal;
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities { N2 1e+20; }
+}
+
+typeIdList                      (N2);
+
+moleculeProperties
+{
+    N2
+    {
+        mass                            4.65e-26;
+        diameter                        4.17e-10;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+solution
+{
+    steady          yes;
+    scheme          limitedLinear;
+    tolerance       1e-4;
+    referenceLength 1;
+}

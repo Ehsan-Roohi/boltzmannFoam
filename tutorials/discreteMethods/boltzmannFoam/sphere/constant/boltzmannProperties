@@ -1,0 +1,77 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Flow of Mach 2 over a sphere at rarefaction parameter 1, a quarter of the domain,
+// hard spheres. Units: the mass is chosen so that the gas constant is 1;
+// temperature 1, radius 1.
+
+// Velocity Grid
+// ~~~~~~~~~~~~~
+
+velocityGrid
+{
+    centre          (1.2909944487358 0 0);
+    radius          6.5;
+    spacing         0.38;
+    halfWidth       10.64;
+}
+
+
+// Wall Interaction Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+WallInteractionModel            MaxwellianThermal;
+
+
+// Binary Collision Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+// HardSphere | Shakhov | EllipsoidalBGK | BGK | NoBinaryCollision
+BinaryCollisionModel            HardSphere;
+
+
+// Inflow Boundary Model
+// ~~~~~~~~~~~~~~~~~~~~~
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities
+    {
+        gas      7.2429705e+22;
+    }
+}
+
+
+// Molecular species
+// ~~~~~~~~~~~~~~~~~
+
+typeIdList                      (gas);
+
+moleculeProperties
+{
+    gas
+    {
+        mass                            1.380649e-23;
+        diameter                        1.8702118e-12;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+
+// Solution
+// ~~~~~~~~
+
+solution
+{
+    steady          yes;
+    tolerance       1e-3;
+}

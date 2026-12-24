@@ -1,0 +1,57 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Heat conduction between two plates at Kn 0.1. From HS 0.7, fourierLinearFast.
+
+// Collision kernel: CarlemanHardSphere (discrete velocities) or HardSphere (fast
+// spectral method). Each one uses the velocityGrid of its own coefficients.
+BinaryCollisionModel            CarlemanHardSphere;
+
+CarlemanHardSphereCoeffs
+{
+    velocityGrid                // all nodes of a cube, populations f h^3
+    {
+        type        lattice;
+        nodes       9;
+        spacing     281.1888056;      // 1.125 sqrt(R T0)
+        shift       0;
+        oneSidedFluxes plain;           // as boltzmannFoam HS 0.7
+    }
+    shakhovBeta 2;
+}
+
+HardSphereCoeffs
+{
+    // velocityGrid of type ball: default
+}
+
+WallInteractionModel            MaxwellianThermal;
+
+InflowBoundaryModel             NoInflow;
+
+typeIdList                      (Ar);
+
+moleculeProperties
+{
+    Ar
+    {
+        mass                            6.63e-26;
+        diameter                        1.50026357364e-09;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+solution
+{
+    steady          yes;
+    scheme          limitedLinear;
+    tolerance       1e-6;
+    referenceLength 0.001;
+}

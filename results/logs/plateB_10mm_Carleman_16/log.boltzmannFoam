@@ -1,0 +1,682 @@
+/*---------------------------------------------------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:                                        |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+Build  : OPENFOAM=1912 patch=200626
+Arch   : "LSB;label=32;scalar=64"
+Exec   : boltzmannFoam
+Date   : Dec 23 2026
+Time   : 18:39:59
+Host   : vm
+PID    : 4327
+I/O    : uncollated
+Case   : B_carleman16w
+nProcs : 1
+trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
+fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)
+allowSystemOperations : Allowing user-supplied system call operations
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+Create time
+
+Create mesh for time = 0
+
+
+Constructing boltzmannCloud 
+
+Constructing constant properties for
+    N2
+Selecting InflowBoundaryModel FreeStream
+Velocity grid [m/s]
+    lattice of 16^3 nodes about (500 0 0), spacing 300, largest component 2250
+    parcels per cell 4096
+    direction bins 4
+    6000 cells x 4096 parcels = 24576000 unknowns, about 0.3936767578125 GB in all
+Selecting BinaryCollisionModel CarlemanHardSphere
+    Carleman hard spheres: 13 lines of the 26-point rule, 2914 planes with 268684 pairs of nodes, mean free path 0.012943836530159 m in the free stream
+    at T = 500: stress relaxation 1.0015157184924, heat-flux relaxation 1.0024173953339 of the exact rate, residue at equilibrium 4.5648634373574e-08
+    at T = 1315.2039484125: stress relaxation 0.99576842854129, heat-flux relaxation 0.9969948772262 of the exact rate, residue at equilibrium 5.202400984532e-08
+Selecting WallInteractionModel MaxwellianThermal
+Steady run: scheme limitedLinear, acceleration macroscopic, open domain
+
+Starting time loop
+
+Time = 1
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 1.8641866668252e-08 before the correction
+    Acceleration (steps, size)      = 17 8.3840580198389
+    Change (rhoN, momentum, p)      = 0.30000003874594 1.7369956217355 1.0720186937488 largest at (0.895 0.005 0.005)
+    Mass balance                    = 0.063245856651292
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.2764127801615e+17
+    Mass in system                  = 2.9185319427751e-08
+    Average linear momentum         = (6.4785217470587e-23 1.4125476093339e-24 -1.5616291012408e-35)
+   |Average linear momentum|        = 6.4800614915754e-23
+    Average linear kinetic energy   = 5.2103854109113e-20
+    plate: force (0.0063791264795712 -0.0047053764195021 -2.137282425789e-13)  heat 3.9897215071156
+
+ExecutionTime = 8.25 s  ClockTime = 17 s
+
+Time = 2
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 2.630222193148e-08 before the correction
+    Acceleration (steps, size)      = 10 3.4261639366971
+    Change (rhoN, momentum, p)      = 0.26778851238692 1.1969309072308 1.3728193476434 largest at (0.145 0.005 0.005)
+    Mass balance                    = 0.061950602351319
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.4126144866355e+17
+    Mass in system                  = 2.9818657362855e-08
+    Average linear momentum         = (6.3510284713561e-23 2.2854677382541e-24 -3.484590671321e-36)
+   |Average linear momentum|        = 6.3551393589599e-23
+    Average linear kinetic energy   = 5.12374187834e-20
+    plate: force (0.0054281497421138 -0.0058345541355159 2.4012487537069e-13)  heat 3.5587342962755
+
+ExecutionTime = 15.9 s  ClockTime = 32 s
+
+Time = 3
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 2.5738050190457e-08 before the correction
+    Acceleration (steps, size)      = 9 2.0575787011389
+    Change (rhoN, momentum, p)      = 0.17305892716696 0.93927872139486 0.9758155005244 largest at (0.205 0.015 0.005)
+    Mass balance                    = 0.031296129573575
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.4430250773485e+17
+    Mass in system                  = 2.996006660967e-08
+    Average linear momentum         = (6.2148621698554e-23 2.5547529272269e-24 1.0474926780004e-34)
+   |Average linear momentum|        = 6.2201108845013e-23
+    Average linear kinetic energy   = 5.0209020496261e-20
+    plate: force (0.0043605371832678 -0.0068734210670576 7.9612287652028e-13)  heat 3.1318518411492
+
+ExecutionTime = 24.99 s  ClockTime = 50 s
+
+Time = 4
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.1697131504645e-08 before the correction
+    Acceleration (steps, size)      = 9 1.2929284796776
+    Change (rhoN, momentum, p)      = 0.11443518653293 0.51160600234724 0.39079820356831 largest at (0.655 0.015 0.005)
+    Mass balance                    = 0.010321141485918
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5059615188585e+17
+    Mass in system                  = 3.0252721062692e-08
+    Average linear momentum         = (6.0871151549432e-23 2.7052148900501e-24 -3.4608186629391e-35)
+   |Average linear momentum|        = 6.093123401471e-23
+    Average linear kinetic energy   = 4.9252517287555e-20
+    plate: force (0.0036595947262321 -0.0074025897936354 -1.4926999521041e-12)  heat 2.662502527396
+
+ExecutionTime = 34.33 s  ClockTime = 69 s
+
+Time = 5
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.2606789156872e-08 before the correction
+    Acceleration (steps, size)      = 9 0.57004941564052
+    Change (rhoN, momentum, p)      = 0.086242970095986 0.30157280307083 0.24898096191733 largest at (0.995 0.465 0.005)
+    Mass balance                    = 0.0024626387597163
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5631431153693e+17
+    Mass in system                  = 3.0518615486467e-08
+    Average linear momentum         = (6.0110860034244e-23 2.7944179763295e-24 1.7643930558729e-33)
+   |Average linear momentum|        = 6.0175778066286e-23
+    Average linear kinetic energy   = 4.8693302890163e-20
+    plate: force (0.0035093729637631 -0.0076528343166298 4.0150874574628e-13)  heat 2.3477288050425
+
+ExecutionTime = 43.51 s  ClockTime = 88 s
+
+Time = 6
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.2764698036372e-08 before the correction
+    Acceleration (steps, size)      = 8 0.21017855997506
+    Change (rhoN, momentum, p)      = 0.057984953485986 0.16253543645879 0.12440858613971 largest at (0.985 0.475 0.005)
+    Mass balance                    = 0.00077952203688108
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5951418917166e+17
+    Mass in system                  = 3.0667409796482e-08
+    Average linear momentum         = (5.9755512289536e-23 2.8612177999366e-24 -1.6581764002459e-33)
+   |Average linear momentum|        = 5.9823973591559e-23
+    Average linear kinetic energy   = 4.8452515916851e-20
+    plate: force (0.0035090017463708 -0.0078342505445205 -1.8912206438135e-12)  heat 2.197970351556
+
+ExecutionTime = 51.83 s  ClockTime = 104 s
+
+Time = 7
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.9514349293248e-08 before the correction
+    Acceleration (steps, size)      = 9 0.12105480079066
+    Change (rhoN, momentum, p)      = 0.035885641653779 0.09251235064685 0.077235120719082 largest at (0.995 0.175 0.005)
+    Mass balance                    = 0.0010163355210055
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.6149382541766e+17
+    Mass in system                  = 3.0759462881921e-08
+    Average linear momentum         = (5.9565516963939e-23 2.9059133643063e-24 3.3037712042169e-33)
+   |Average linear momentum|        = 5.9636357565349e-23
+    Average linear kinetic energy   = 4.8334920861676e-20
+    plate: force (0.0035245322866174 -0.0079620930505824 4.7695599663076e-12)  heat 2.1354375890235
+
+ExecutionTime = 58.76 s  ClockTime = 118 s
+
+Time = 8
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.013071507096e-08 before the correction
+    Acceleration (steps, size)      = 11 0.061634440068103
+    Change (rhoN, momentum, p)      = 0.018830271673551 0.046737253938699 0.044257169208842 largest at (0.365 0.135 0.005)
+    Mass balance                    = 0.00086580087080682
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.624997435393e+17
+    Mass in system                  = 3.0806238074578e-08
+    Average linear momentum         = (5.9477697252299e-23 2.9283066799069e-24 -6.4584689295827e-33)
+   |Average linear momentum|        = 5.9549739297899e-23
+    Average linear kinetic energy   = 4.8280782455899e-20
+    plate: force (0.0035395566577019 -0.0080199590217763 -1.9686648076885e-12)  heat 2.110341180335
+
+ExecutionTime = 66.41 s  ClockTime = 134 s
+
+Time = 9
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.3619089610495e-08 before the correction
+    Acceleration (steps, size)      = 7 0.034462371346869
+    Change (rhoN, momentum, p)      = 0.0096053919843122 0.034167177756496 0.023925449083035 largest at (0.405 0.155 0.005)
+    Mass balance                    = 0.00058668202670136
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.6300214325253e+17
+    Mass in system                  = 3.0829599661242e-08
+    Average linear momentum         = (5.9436528792556e-23 2.9367300291536e-24 -2.0557667525978e-33)
+   |Average linear momentum|        = 5.9509035769138e-23
+    Average linear kinetic energy   = 4.8254067083068e-20
+    plate: force (0.0035491556794779 -0.0080418538285744 6.7896318448373e-14)  heat 2.101343214123
+
+ExecutionTime = 74.43 s  ClockTime = 152 s
+
+Time = 10
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 2.8720662199322e-08 before the correction
+    Acceleration (steps, size)      = 8 0.026402626775761
+    Change (rhoN, momentum, p)      = 0.0063166217550096 0.024476179883767 0.015749409185548 largest at (0.485 0.185 0.005)
+    Mass balance                    = 0.00023282397096332
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.6324451853476e+17
+    Mass in system                  = 3.0840870111866e-08
+    Average linear momentum         = (5.9417913286464e-23 2.9369645711106e-24 -6.3957409754837e-33)
+   |Average linear momentum|        = 5.9490454530199e-23
+    Average linear kinetic energy   = 4.8241313831079e-20
+    plate: force (0.0035541569654533 -0.0080486542425927 1.460957564283e-12)  heat 2.0994389944111
+
+ExecutionTime = 82.64 s  ClockTime = 173 s
+
+Time = 11
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.2279502585321e-08 before the correction
+    Acceleration (steps, size)      = 10 0.30604051347923
+    Change (rhoN, momentum, p)      = 0.11435155847631 0.48592014693471 0.4194174737473 largest at (0.995 0.495 0.005)
+    Mass balance                    = 0.0012886851247493
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5433245792904e+17
+    Mass in system                  = 3.04264592937e-08
+    Average linear momentum         = (6.014038804482e-23 2.6782290303739e-24 2.415831020579e-33)
+   |Average linear momentum|        = 6.0199993230238e-23
+    Average linear kinetic energy   = 4.8756386033013e-20
+    plate: force (0.0031224509453436 -0.007786056960914 4.1981639693278e-12)  heat 1.8384315251811
+
+ExecutionTime = 92.05 s  ClockTime = 196 s
+
+Time = 12
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.2899767503487e-08 before the correction
+    Acceleration (steps, size)      = 7 0.17010295608324
+    Change (rhoN, momentum, p)      = 0.063968104653018 0.189223797735 0.28774148574725 largest at (0.135 0.005 0.005)
+    Mass balance                    = 0.00045883841217048
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5470902148666e+17
+    Mass in system                  = 3.044396949913e-08
+    Average linear momentum         = (6.0185832578346e-23 2.6869832226409e-24 1.3379474816117e-32)
+   |Average linear momentum|        = 6.0245782607477e-23
+    Average linear kinetic energy   = 4.8784551238008e-20
+    plate: force (0.003000959755941 -0.007647940818403 6.2604798145627e-12)  heat 1.7571966903507
+
+ExecutionTime = 100.51 s  ClockTime = 217 s
+
+Time = 13
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 2.2051622354312e-07 before the correction
+    Acceleration (steps, size)      = 9 0.072818422596814
+    Change (rhoN, momentum, p)      = 0.022825336941835 0.092840973457697 0.10153452580974 largest at (0.125 0.005 0.005)
+    Mass balance                    = 0.00036297495387255
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5394821904765e+17
+    Mass in system                  = 3.0408592185716e-08
+    Average linear momentum         = (6.02640556815e-23 2.6565466771046e-24 1.5014110225279e-32)
+   |Average linear momentum|        = 6.0322579913583e-23
+    Average linear kinetic energy   = 4.8829275483747e-20
+    plate: force (0.0029599359354265 -0.0075592012460649 -7.492466955242e-12)  heat 1.7238219903959
+
+ExecutionTime = 108.81 s  ClockTime = 238 s
+
+Time = 14
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 4.6012235061546e-07 before the correction
+    Acceleration (steps, size)      = 9 0.032114519938259
+    Change (rhoN, momentum, p)      = 0.016039328252208 0.048916351948223 0.071937274076758 largest at (0.125 0.005 0.005)
+    Mass balance                    = 0.00042431954264007
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5357073512597e+17
+    Mass in system                  = 3.0391039183358e-08
+    Average linear momentum         = (6.0303583681811e-23 2.6445032385705e-24 1.9479007446544e-32)
+   |Average linear momentum|        = 6.0361540754424e-23
+    Average linear kinetic energy   = 4.8854642461668e-20
+    plate: force (0.0029420115493816 -0.0075229356261702 -2.72244143424e-12)  heat 1.7073454143648
+
+ExecutionTime = 117.41 s  ClockTime = 260 s
+
+Time = 15
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.3766612658973e-07 before the correction
+    Acceleration (steps, size)      = 5 0.012799741624424
+    Change (rhoN, momentum, p)      = 0.0077835685286957 0.02405119362972 0.033655755353748 largest at (0.125 0.005 0.005)
+    Mass balance                    = 0.00019836583425313
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5344524448373e+17
+    Mass in system                  = 3.0385203868494e-08
+    Average linear momentum         = (6.0315138205175e-23 2.6431910761733e-24 1.9961027213398e-32)
+   |Average linear momentum|        = 6.037302672365e-23
+    Average linear kinetic energy   = 4.8864252743218e-20
+    plate: force (0.0029374533226744 -0.0075159231162885 9.0216500518654e-13)  heat 1.7021935940538
+
+ExecutionTime = 125.1 s  ClockTime = 279 s
+
+Time = 16
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 1.4672990798061e-07 before the correction
+    Acceleration (steps, size)      = 5 0.0081210384707615
+    Change (rhoN, momentum, p)      = 0.0034210168122545 0.016526097309009 0.013632091892557 largest at (0.655 0.195 0.005)
+    Mass balance                    = 0.00010449855010797
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5335693475327e+17
+    Mass in system                  = 3.0381097466027e-08
+    Average linear momentum         = (6.0322473488264e-23 2.6431353264289e-24 6.9244902508032e-33)
+   |Average linear momentum|        = 6.0380352533718e-23
+    Average linear kinetic energy   = 4.8870450923982e-20
+    plate: force (0.0029391589571372 -0.0075147262779583 -2.2794605513019e-12)  heat 1.7019102144499
+
+ExecutionTime = 132.92 s  ClockTime = 298 s
+
+Time = 17
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 6.6139386381828e-08 before the correction
+    Acceleration (steps, size)      = 7 0.0080786534792068
+    Change (rhoN, momentum, p)      = 0.0036353384741638 0.017525131727687 0.0086571425904746 largest at (0.635 0.195 0.005)
+    Mass balance                    = 6.1470766097987e-05
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5333727619364e+17
+    Mass in system                  = 3.0380183343004e-08
+    Average linear momentum         = (6.0323559065451e-23 2.6447865613207e-24 3.7764762985253e-33)
+   |Average linear momentum|        = 6.0381509373963e-23
+    Average linear kinetic energy   = 4.8872270773419e-20
+    plate: force (0.0029424050517275 -0.0075176308913545 -3.6527006358552e-12)  heat 1.703481293894
+
+ExecutionTime = 140.62 s  ClockTime = 318 s
+
+Time = 18
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 2.978077859074e-08 before the correction
+    Acceleration (steps, size)      = 9 0.0085505063294992
+    Change (rhoN, momentum, p)      = 0.0035024565159349 0.016176257876821 0.0075074300843953 largest at (0.645 0.205 0.005)
+    Mass balance                    = 9.2578403841895e-06
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5338314113733e+17
+    Mass in system                  = 3.0382316062886e-08
+    Average linear momentum         = (6.0318411874577e-23 2.6481343439979e-24 5.0858647465691e-33)
+   |Average linear momentum|        = 6.0376513865699e-23
+    Average linear kinetic energy   = 4.8870082812485e-20
+    plate: force (0.0029445786759285 -0.0075242136952229 -3.7929599968215e-12)  heat 1.7054420371034
+
+ExecutionTime = 148.12 s  ClockTime = 336 s
+
+Time = 19
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.1053171727195e-08 before the correction
+    Acceleration (steps, size)      = 6 0.0055534451853453
+    Change (rhoN, momentum, p)      = 0.0027044700393653 0.012470115541217 0.0064507167328796 largest at (0.595 0.195 0.005)
+    Mass balance                    = 1.1101462705704e-05
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5340444772617e+17
+    Mass in system                  = 3.0383306819267e-08
+    Average linear momentum         = (6.0316393151905e-23 2.6493363487037e-24 1.1182590131905e-32)
+   |Average linear momentum|        = 6.0374549819801e-23
+    Average linear kinetic energy   = 4.8869029275257e-20
+    plate: force (0.0029466970426815 -0.0075273472781236 2.2116883281598e-12)  heat 1.7064396059421
+
+ExecutionTime = 156.15 s  ClockTime = 357 s
+
+Time = 20
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.8183857603652e-08 before the correction
+    Acceleration (steps, size)      = 5 0.0036645237438664
+    Change (rhoN, momentum, p)      = 0.0018635700963023 0.0083164331052684 0.0049258052040041 largest at (0.565 0.185 0.005)
+    Mass balance                    = 1.1314925798916e-05
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5341465715707e+17
+    Mass in system                  = 3.0383781557804e-08
+    Average linear momentum         = (6.0315125794906e-23 2.6503401486117e-24 -1.1099959080091e-32)
+   |Average linear momentum|        = 6.0373327741302e-23
+    Average linear kinetic energy   = 4.8868335635159e-20
+    plate: force (0.0029479101612426 -0.0075287948365457 6.2956196561729e-12)  heat 1.7069340676196
+
+ExecutionTime = 163.27 s  ClockTime = 374 s
+
+Time = 21
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.2915025084263e-08 before the correction
+    Acceleration (steps, size)      = 5 0.0025839195749409
+    Change (rhoN, momentum, p)      = 0.0013283892889719 0.0059249825646682 0.0037645355268898 largest at (0.585 0.195 0.005)
+    Mass balance                    = 3.3015640556409e-06
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.534228334723e+17
+    Mass in system                  = 3.0384161756462e-08
+    Average linear momentum         = (6.0314106715599e-23 2.6508834102919e-24 4.4536244096177e-33)
+   |Average linear momentum|        = 6.0372333496028e-23
+    Average linear kinetic energy   = 4.8867737751146e-20
+    plate: force (0.0029486009364792 -0.0075300751478181 6.7084382865949e-12)  heat 1.7072835722195
+
+ExecutionTime = 170.76 s  ClockTime = 393 s
+
+Time = 22
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.2009234991549e-08 before the correction
+    Acceleration (steps, size)      = 5 0.0019435385817696
+    Change (rhoN, momentum, p)      = 0.00091189146410403 0.0040616358812203 0.002674610488889 largest at (0.645 0.245 0.005)
+    Mass balance                    = 1.9508599058278e-06
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5342753783156e+17
+    Mass in system                  = 3.0384380509168e-08
+    Average linear momentum         = (6.0313508006763e-23 2.6510908668139e-24 6.8671480409281e-33)
+   |Average linear momentum|        = 6.0371744474265e-23
+    Average linear kinetic energy   = 4.8867370014365e-20
+    plate: force (0.0029489531913789 -0.0075310167799661 7.8496522026461e-12)  heat 1.7075147614296
+
+ExecutionTime = 179.24 s  ClockTime = 414 s
+
+Time = 23
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.3374138761276e-08 before the correction
+    Acceleration (steps, size)      = 5 0.0014950557226734
+    Change (rhoN, momentum, p)      = 0.00066154482662859 0.002973140941877 0.001717663350615 largest at (0.615 0.235 0.005)
+    Mass balance                    = 3.0003013821872e-06
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5342904031627e+17
+    Mass in system                  = 3.0384450374707e-08
+    Average linear momentum         = (6.0313278175342e-23 2.6511006592381e-24 -8.6944980073377e-33)
+   |Average linear momentum|        = 6.0371515294563e-23
+    Average linear kinetic energy   = 4.8867210520702e-20
+    plate: force (0.002949109996819 -0.0075315557568859 4.7701914982749e-14)  heat 1.7076683286614
+
+ExecutionTime = 186.96 s  ClockTime = 434 s
+
+Time = 24
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.5875678595489e-08 before the correction
+    Acceleration (steps, size)      = 4 0.0011169744048505
+    Change (rhoN, momentum, p)      = 0.00046020747590773 0.0020539653419427 0.0010619633775201 largest at (0.575 0.225 0.005)
+    Mass balance                    = 2.5502770564321e-06
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5342823971128e+17
+    Mass in system                  = 3.0384413146574e-08
+    Average linear momentum         = (6.0313272879972e-23 2.6510467256451e-24 -2.632094191523e-32)
+   |Average linear momentum|        = 6.0371507635933e-23
+    Average linear kinetic energy   = 4.8867181029951e-20
+    plate: force (0.0029491649972508 -0.0075317704701439 -8.8678420105636e-13)  heat 1.7077763607969
+
+ExecutionTime = 195.36 s  ClockTime = 455 s
+
+Time = 25
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.5236625833692e-08 before the correction
+    Acceleration (steps, size)      = 4 0.00086915579316949
+    Change (rhoN, momentum, p)      = 0.00034753855755695 0.001550135257353 0.00080480395515256 largest at (0.565 0.225 0.005)
+    Mass balance                    = 1.2380616602974e-06
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5342635111303e+17
+    Mass in system                  = 3.0384325326756e-08
+    Average linear momentum         = (6.0313402749598e-23 2.6509418374794e-24 -2.9401500517885e-32)
+   |Average linear momentum|        = 6.0371632774515e-23
+    Average linear kinetic energy   = 4.8867234564368e-20
+    plate: force (0.0029491827666699 -0.0075317941151154 -8.8619328079772e-12)  heat 1.7078579673928
+
+ExecutionTime = 204.77 s  ClockTime = 479 s
+
+Time = 26
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.3263976937574e-08 before the correction
+    Acceleration (steps, size)      = 5 0.00067407505395618
+    Change (rhoN, momentum, p)      = 0.00027037889552778 0.0011960501859157 0.0006531244083372 largest at (0.555 0.225 0.005)
+    Mass balance                    = 8.8344938218157e-07
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5342346787556e+17
+    Mass in system                  = 3.0384191256214e-08
+    Average linear momentum         = (6.0313649844685e-23 2.6507930138844e-24 -1.2749436160605e-32)
+   |Average linear momentum|        = 6.0371873096582e-23
+    Average linear kinetic energy   = 4.8867360971828e-20
+    plate: force (0.0029491866474073 -0.0075316781747208 -6.2532166724787e-12)  heat 1.7079164011796
+
+ExecutionTime = 212.93 s  ClockTime = 499 s
+
+Time = 27
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.0202616384676e-08 before the correction
+    Acceleration (steps, size)      = 7 0.00052170489783865
+    Change (rhoN, momentum, p)      = 0.00021317848333812 0.00094654124585905 0.00054212625975115 largest at (0.545 0.225 0.005)
+    Mass balance                    = 2.5897417683697e-06
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5341999340411e+17
+    Mass in system                  = 3.0384029693291e-08
+    Average linear momentum         = (6.0313946102635e-23 2.65065153218e-24 -1.3408395466199e-32)
+   |Average linear momentum|        = 6.0372162856872e-23
+    Average linear kinetic energy   = 4.8867517148439e-20
+    plate: force (0.0029492008468284 -0.0075315265441717 -1.1495251112888e-12)  heat 1.7079615619426
+
+ExecutionTime = 221.25 s  ClockTime = 520 s
+
+Time = 28
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.4553960624629e-08 before the correction
+    Acceleration (steps, size)      = 5 0.00039768931476403
+    Change (rhoN, momentum, p)      = 0.00017431293862858 0.0007657501180834 0.00034454375927928 largest at (0.515 0.215 0.005)
+    Mass balance                    = 1.1974949123977e-06
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.534183248002e+17
+    Mass in system                  = 3.0383952103209e-08
+    Average linear momentum         = (6.031407721353e-23 2.6506003177886e-24 -8.6499606443678e-33)
+   |Average linear momentum|        = 6.0372291592786e-23
+    Average linear kinetic energy   = 4.8867587982529e-20
+    plate: force (0.0029492120433814 -0.0075314427923236 -1.7881281241134e-12)  heat 1.7079969469091
+
+ExecutionTime = 230.01 s  ClockTime = 542 s
+
+Time = 29
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.2347850415132e-08 before the correction
+    Acceleration (steps, size)      = 5 0.0003037113205894
+    Change (rhoN, momentum, p)      = 0.00013759005690978 0.00060207268319503 0.00028017512769648 largest at (0.505 0.215 0.005)
+    Mass balance                    = 9.657172026983e-07
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.534168758236e+17
+    Mass in system                  = 3.0383884725797e-08
+    Average linear momentum         = (6.031419765896e-23 2.6505535879155e-24 9.2151545992517e-33)
+   |Average linear momentum|        = 6.0372409870458e-23
+    Average linear kinetic energy   = 4.8867654556943e-20
+    plate: force (0.0029492205434593 -0.0075313644177861 -3.3668495618687e-12)  heat 1.7080193487984
+
+ExecutionTime = 239.44 s  ClockTime = 566 s
+
+Time = 30
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 2.9165967418254e-08 before the correction
+    Acceleration (steps, size)      = 5 0.00023615312566178
+    Change (rhoN, momentum, p)      = 0.00010380301555411 0.00045345118084972 0.00021823235919761 largest at (0.475 0.205 0.005)
+    Mass balance                    = 9.0013397512074e-07
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5341581932917e+17
+    Mass in system                  = 3.0383835598806e-08
+    Average linear momentum         = (6.0314285834109e-23 2.65052316351e-24 7.767987641013e-33)
+   |Average linear momentum|        = 6.0372496624861e-23
+    Average linear kinetic energy   = 4.8867703235994e-20
+    plate: force (0.002949228716025 -0.0075313063878049 -2.1350144431033e-13)  heat 1.7080334530866
+
+ExecutionTime = 249.06 s  ClockTime = 590 s
+
+Time = 31
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.2833330218572e-08 before the correction
+    Acceleration (steps, size)      = 6 0.00018344939066632
+    Change (rhoN, momentum, p)      = 7.6224609020756e-05 0.00033460808791035 0.0001552981967835 largest at (0.495 0.215 0.005)
+    Mass balance                    = 9.5166580884231e-07
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5341487425358e+17
+    Mass in system                  = 3.0383791652791e-08
+    Average linear momentum         = (6.0314366323489e-23 2.6504953608463e-24 -1.2816123458309e-32)
+   |Average linear momentum|        = 6.0372575816027e-23
+    Average linear kinetic energy   = 4.8867746710104e-20
+    plate: force (0.0029492358964532 -0.0075312577343626 -6.2420683029966e-12)  heat 1.7080415566644
+
+ExecutionTime = 258.23 s  ClockTime = 614 s
+
+Time = 32
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.135761973705e-08 before the correction
+    Acceleration (steps, size)      = 6 0.00014157051852634
+    Change (rhoN, momentum, p)      = 5.3854802582145e-05 0.00023765908606713 0.00011295388902219 largest at (0.485 0.215 0.005)
+    Mass balance                    = 4.6355749579809e-07
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5341437703454e+17
+    Mass in system                  = 3.0383768532106e-08
+    Average linear momentum         = (6.0314409590103e-23 2.6504827294256e-24 -2.0941465920788e-32)
+   |Average linear momentum|        = 6.0372618486378e-23
+    Average linear kinetic energy   = 4.8867770283094e-20
+    plate: force (0.0029492439570704 -0.0075312388319235 -1.339849712135e-11)  heat 1.7080475339496
+
+ExecutionTime = 267.76 s  ClockTime = 640 s
+
+Time = 33
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 2.9786288121336e-08 before the correction
+    Acceleration (steps, size)      = 5 0.00010368604145895
+    Change (rhoN, momentum, p)      = 3.7984139941103e-05 0.00016534995507426 8.7602578679245e-05 largest at (0.505 0.225 0.005)
+    Mass balance                    = 3.1754469674877e-07
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5341405366636e+17
+    Mass in system                  = 3.0383753495486e-08
+    Average linear momentum         = (6.0314436107432e-23 2.6504768866464e-24 -4.0636549714613e-33)
+   |Average linear momentum|        = 6.037264472163e-23
+    Average linear kinetic energy   = 4.8867785201265e-20
+    plate: force (0.0029492482818735 -0.0075312255029317 -3.6596743330904e-12)  heat 1.7080502947605
+
+ExecutionTime = 277.77 s  ClockTime = 666 s
+
+Time = 34
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.0027402389083e-08 before the correction
+    Acceleration (steps, size)      = 5 8.0859508413325e-05
+    Change (rhoN, momentum, p)      = 2.6835877502075e-05 0.00011642308157698 6.1317762480366e-05 largest at (0.475 0.215 0.005)
+    Mass balance                    = 2.4963177816647e-07
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5341386415804e+17
+    Mass in system                  = 3.0383744683349e-08
+    Average linear momentum         = (6.0314451818483e-23 2.6504739403966e-24 -1.2341475490823e-32)
+   |Average linear momentum|        = 6.0372660288187e-23
+    Average linear kinetic energy   = 4.8867793720694e-20
+    plate: force (0.0029492516443561 -0.0075312195676371 -1.8152155865852e-12)  heat 1.7080520764879
+
+ExecutionTime = 288.03 s  ClockTime = 685 s
+
+Time = 35
+
+    Collision term                  = CarlemanHardSphere in 6000 cells, 16^3 x 6000
+    Defect of the invariants        = 3.0535589011119e-08 before the correction
+    Acceleration (steps, size)      = 7 6.2371395339019e-05
+    Change (rhoN, momentum, p)      = 2.2234809863886e-05 9.952002900294e-05 4.3222909798217e-05 largest at (0.915 0.365 0.005)
+    Mass balance                    = 1.8769391659582e-07
+    Audit of the full equation      = 7.3404340549446e-06 (diagonal) 0.0050115700199453 (per density, L = 1 m), largest at (0.325 0.205 0.005)
+Cloud name: boltzmann
+    Number of parcels               = 24576000
+    Number of molecules             = 6.5341372225516e+17
+    Mass in system                  = 3.0383738084865e-08
+    Average linear momentum         = (6.0314463184903e-23 2.6504717717378e-24 1.555740985724e-32)
+   |Average linear momentum|        = 6.037267154844e-23
+    Average linear kinetic energy   = 4.8867799586771e-20
+    plate: force (0.0029492536919939 -0.0075312164469167 -4.1365057387651e-12)  heat 1.7080531828967
+
+Converged
+
+ExecutionTime = 308.13 s  ClockTime = 724 s
+
+End
+
+exit 0

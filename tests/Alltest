@@ -1,0 +1,68 @@
+#!/bin/bash
+# Short checks of a build, a few minutes on one core.
+# usage: tests/Alltest [empty work folder]; boltzmannFoam and OpenFOAM in the path
+cd "$(dirname "$0")" || exit 1
+HERE=$PWD
+WORK=${1:-$HERE/work}
+CASES=$HERE/../tutorials/discreteMethods/boltzmannFoam/twoKernels
+SRC=$HERE/../src/lagrangian/Boltzmann
+FFT=${BOLTZMANN_FFT_LIBS:--lfftw3 -lfftw3f}
+mkdir -p "$WORK" && cd "$WORK" || exit 1
+bad=0
+
+echo "== parts without OpenFOAM"
+INC="-I$SRC/clouds/Templates/BoltzmannCloud -I$SRC/submodels/BinaryCollisionModel/CarlemanHardSphere -I$SRC/submodels/WallInteractionModel/SpecularReflection -I$SRC/submodels/BinaryCollisionModel/HardSphere"
+for t in checkMuscl.cpp checkMirror.cpp checkShakhov.cpp testFastSpectral.C
+do
+    n=${t%.*}
+    g++ -std=c++14 -O3 -march=native -fopenmp-simd $INC "$HERE/$t" $FFT -o $n \
+        > log.build.$n 2>&1 && ./$n > log.$n 2>&1
+    if [ $? = 0 ]; then echo "  ok: $n"; else echo "  FAILED: $n"; bad=1; fi
+done
+
+run() # folder case kernel
+{
+    rm -rf "$1"; cp -r "$CASES/$2" "$1"
+    (cd "$1" && ./Allrun $3 > log.Allrun 2>&1)
+    if ! grep -q "^Converged" "$1/log.boltzmannFoam"
+    then
+        echo "  FAILED: $1 has not converged"; bad=1; return 1
+    fi
+    awk -F, -v n="$1" 'END { printf "  %s: %d steps, mass balance %.1e, residual %.1e (diagonal)\n", n, $1, $7, $8 }' \
+        "$1/postProcessing/boltzmannFoam/iterations.csv"
+}
+check() { python3 "$HERE/compareLoads.py" "$@" || bad=1; }
+
+echo "== equilibrium in polyhedral cells with oblique specular walls"
+run equilibrium_Carleman equilibrium CarlemanHardSphere
+run equilibrium_FSM equilibrium HardSphere
+
+echo "== Carleman kernel against boltzmannFoam HS 0.7"
+for c in couette:couetteLinearFast:1e-3 fourier:fourierLinearFast:1e-4 tiltedDuct:tiltedBlendFast:1e-4
+do
+    IFS=: read -r case ref limit <<< "$c"
+    run ${case}_Carleman $case CarlemanHardSphere && check ${case}_Carleman "$HERE/reference/HS07_$ref.csv" $limit
+done
+
+echo "== spectral kernel against the Carleman kernel on 25^3 nodes"
+run tiltedDuct_FSM tiltedDuct HardSphere && check tiltedDuct_FSM "$HERE/reference/tiltedDuct_Carleman25.csv" 0.01
+
+echo "== one-sided fluxes, free-molecular plate"
+rm -rf freePlate
+if python3 "$HERE/freePlate.py" freePlate > log.freePlate 2>&1
+then
+    python3 -c "
+import csv, sys
+bad = 0
+for r in csv.DictReader(open('freePlate/freePlate.csv')):
+    t, q = float(r['tau_error_pct']), float(r['q_error_pct'])
+    limit = 0.6 if r['grid'] == 'ball, corrected' else 100
+    bad |= max(abs(t), abs(q)) > limit
+    print('  %-23s %2s deg, spacing %6.1f m/s: shear stress %+7.3f %%, heat flux %+7.3f %%' % (r['grid'], r['angle_deg'], float(r['spacing_m_s']), t, q))
+sys.exit(bad)" || { echo "  FAILED: more than 0.6 % with corrected fluxes"; bad=1; }
+else
+    echo "  FAILED"; bad=1
+fi
+
+[ $bad = 0 ] && echo "all passed" || echo "THERE ARE FAILURES"
+exit $bad

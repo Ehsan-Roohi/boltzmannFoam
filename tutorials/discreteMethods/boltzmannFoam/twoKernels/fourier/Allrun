@@ -1,0 +1,11 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1                       # Run from this directory
+. $WM_PROJECT_DIR/bin/tools/RunFunctions     # Tutorial run functions
+
+# ./Allrun [CarlemanHardSphere|HardSphere]; without it as in the properties file
+[ -n "$1" ] && sed -i "s/^BinaryCollisionModel .*/BinaryCollisionModel            $1;/" \
+    constant/boltzmannProperties
+
+runApplication blockMesh
+runApplication boltzmannInitialise
+runApplication $(getApplication)

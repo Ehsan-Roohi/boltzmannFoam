@@ -1,0 +1,78 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Velocity Grid
+// ~~~~~~~~~~~~~
+
+velocityGrid
+{
+    centre      (150 0 0);
+        radius      1500;
+        spacing     66;
+}
+
+
+// Wall Interaction Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+WallInteractionModel            MaxwellianThermal;
+
+
+// Binary Collision Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+// HardSphere | Shakhov | EllipsoidalBGK | BGK | NoBinaryCollision
+BinaryCollisionModel            HardSphere;
+
+HardSphereCoeffs
+{
+    equilibriumTolerance 1e-3;
+}
+
+
+// Inflow Boundary Model
+// ~~~~~~~~~~~~~~~~~~~~~
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities
+    {
+        N2      6.8e+21;
+    }
+}
+
+
+// Molecular species
+// ~~~~~~~~~~~~~~~~~
+
+typeIdList                      (N2);
+
+moleculeProperties
+{
+    N2
+    {
+        mass                            4.65e-26;
+        diameter                        4.11e-10;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+
+// Solution
+// ~~~~~~~~
+
+solution
+{
+    steady          yes;
+    tolerance       2e-2;
+        fullInterval    6;
+}

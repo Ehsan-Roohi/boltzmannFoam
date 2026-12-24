@@ -1,0 +1,35 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Case E: corner of two walls y = 0 and z = 0 that begin at x = 0.05 m
+
+scale   1;
+
+vertices
+(
+    (0 0 0)    (0.05 0 0)    (0.3 0 0)    (0 0.18 0)    (0.05 0.18 0)    (0.3 0.18 0)
+    (0 0 0.18) (0.05 0 0.18) (0.3 0 0.18) (0 0.18 0.18) (0.05 0.18 0.18) (0.3 0.18 0.18)
+);
+
+blocks
+(
+    hex (0 1 4 3 6 7 10 9)  (7 24 24) simpleGrading (0.4 5 5)
+    hex (1 2 5 4 7 8 11 10) (30 24 24) simpleGrading (3 5 5)
+);
+
+edges ();
+
+boundary
+(
+    freeStream { type patch;         faces ((0 6 9 3) (2 5 11 8) (3 9 10 4) (4 10 11 5) (6 7 10 9) (7 8 11 10)); }
+    symmetryY  { type symmetryPlane; faces ((0 1 7 6)); }
+    symmetryZ  { type symmetryPlane; faces ((0 3 4 1)); }
+    wallY      { type wall;          faces ((1 2 8 7)); }
+    wallZ      { type wall;          faces ((1 4 5 2)); }
+);

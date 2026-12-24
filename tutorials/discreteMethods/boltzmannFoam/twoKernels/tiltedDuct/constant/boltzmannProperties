@@ -1,0 +1,71 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Short duct turned in space: two specular walls in oblique directions, a cold and
+// a hot diffuse wall, two reservoirs. 180 tetrahedra. From HS 0.7,
+// tiltedBlendFast.
+
+// Collision kernel: CarlemanHardSphere (discrete velocities) or HardSphere (fast
+// spectral method). Each one uses the velocityGrid of its own coefficients.
+BinaryCollisionModel            CarlemanHardSphere;
+
+CarlemanHardSphereCoeffs
+{
+    velocityGrid                // all nodes of a cube, populations f h^3
+    {
+        type        lattice;
+        nodes       9;
+        spacing     281.1888056;      // 1.125 sqrt(R T0)
+        shift       0;
+        oneSidedFluxes plain;           // as boltzmannFoam HS 0.7
+    }
+    shakhovBeta 2;
+}
+
+HardSphereCoeffs
+{
+    // velocityGrid of type ball: default
+}
+
+WallInteractionModel            MaxwellianThermal;
+
+patchWallInteractionModels
+{
+    leftSide             SpecularReflection;
+    rightSide            SpecularReflection;
+}
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities { Ar 1e21; }
+}
+
+typeIdList                      (Ar);
+
+moleculeProperties
+{
+    Ar
+    {
+        mass                            6.63e-26;
+        diameter                        6.39714537245e-10;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+solution
+{
+    steady          yes;
+    scheme          limitedLinear;
+    tolerance       1e-5;
+    referenceLength 0.001;
+    linearFraction  0.5;
+}

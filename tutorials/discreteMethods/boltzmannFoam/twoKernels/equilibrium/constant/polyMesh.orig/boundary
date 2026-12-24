@@ -1,0 +1,17 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class polyBoundaryMesh;
+    object boundary;
+}
+
+1
+(
+    shell
+    {
+        type wall;
+        nFaces 68;
+        startFace 42;
+    }
+)

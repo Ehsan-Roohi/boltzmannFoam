@@ -1,0 +1,78 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Normal shock wave of Mach 3 in hard spheres. Units: the mass is chosen so that
+// the gas constant is 1; upstream temperature 1, length one mean free path.
+// Without acceleration, because the position of a standing shock is neutral.
+
+// Velocity Grid
+// ~~~~~~~~~~~~~
+
+velocityGrid
+{
+    centre          (1.5 0 0);
+    radius          9.4;
+    spacing         0.29;
+    halfWidth       14.5;
+}
+
+
+// Wall Interaction Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+WallInteractionModel            MaxwellianThermal;
+
+
+// Binary Collision Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+// HardSphere | Shakhov | EllipsoidalBGK | BGK | NoBinaryCollision
+BinaryCollisionModel            HardSphere;
+
+
+// Inflow Boundary Model
+// ~~~~~~~~~~~~~~~~~~~~~
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities
+    {
+        gas      7.2429705e+22;
+    }
+}
+
+
+// Molecular species
+// ~~~~~~~~~~~~~~~~~
+
+typeIdList                      (gas);
+
+moleculeProperties
+{
+    gas
+    {
+        mass                            1.380649e-23;
+        diameter                        1.7628251e-12;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+
+// Solution
+// ~~~~~~~~
+
+solution
+{
+    steady          yes;
+    tolerance       5e-4;
+    acceleration    none;
+}

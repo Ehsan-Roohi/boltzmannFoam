@@ -1,0 +1,369 @@
+/*---------------------------------------------------------------------------*\
+  boltzmannFoam: deterministic Boltzmann solver for OpenFOAM
+-------------------------------------------------------------------------------
+    Class structure after the DSMC library of OpenFOAM,
+    Copyright (C) 2011-2017 OpenFOAM Foundation
+-------------------------------------------------------------------------------
+License
+    This file is part of boltzmannFoam, which is free software: you can
+    redistribute it and/or modify it under the terms of the GNU General Public
+    License as published by the Free Software Foundation, either version 3 of
+    the License, or (at your option) any later version. It comes without any
+    warranty; see <http://www.gnu.org/licenses/>.
+
+Class
+    Foam::BinaryCollisionModel
+
+Description
+    Templated collision model class.
+
+    A DSMC collision model changes the velocities of pairs of parcels. Here the
+    parcels of a cell keep their velocities and exchange molecules: a model
+    fills the gain G and the loss frequency nu of every parcel,
+
+        (df/dt)_coll = G - nu f .
+
+    collide() then restores the five collision invariants on the same nodes,
+
+        sum_k w (1, c, |c|^2/2)_k (G - nu f)_k = 0,
+
+    by the smallest change of the collision term in the norm given by a weight W:
+
+        G - nu f  ->  G - nu f - W (lambda.psi),   psi = (1, C, |C|^2/2 - 3/2).
+
+        projection
+          none        no correction (diagnostics only)
+          uniform     W = 1, the usual correction; acts in the empty tails too
+          maxwellian  W = local Maxwellian; added to G
+          weighted    W = f M/(f + M), as a change of nu by lambda.psi M/(f + M).
+                      It vanishes where f does, needs no change of G, and keeps
+                      the implicit update f = (inflow + G)/(outflow + nu)
+                      positive as long as G and the corrected nu are. The
+                      factor M/(f + M) spares molecules far outside the local
+                      Maxwellian M: with W = f a few hot molecules in a cold
+                      beam would carry the whole correction of the energy.
+
+    The 5 x 5 system is built in peculiar, scaled velocities, which keeps it
+    well conditioned.
+
+SourceFiles
+    BinaryCollisionModel.C
+    BinaryCollisionModelNew.C
+\*---------------------------------------------------------------------------*/
+
+#ifndef BinaryCollisionModel_H
+#define BinaryCollisionModel_H
+
+#include "IOdictionary.H"
+#include "autoPtr.H"
+#include "runTimeSelectionTables.H"
+#include "Enum.H"
+#include "labelPair.H"
+#include "List.H"
+#include "VelocityGrid.H"
+#include "collisionRecord.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+namespace Foam
+{
+
+//- Weight of the correction that restores the collision invariants
+enum class collisionProjection { none, uniform, maxwellian, weighted };
+extern const Enum<collisionProjection> collisionProjectionNames;
+
+
+/*---------------------------------------------------------------------------*\
+                     Class BinaryCollisionModel Declaration
+\*---------------------------------------------------------------------------*/
+
+template<class CloudType>
+class BinaryCollisionModel
+{
+public:
+
+    //- Types of the phase-space arrays
+    typedef typename CloudType::real real;
+    typedef List<real> realList;
+
+
+private:
+
+    // Private data
+
+        //- The cloud dictionary
+        const dictionary& dict_;
+
+        // reference to the owner cloud class
+        CloudType& owner_;
+
+        //- The coefficients dictionary
+        const dictionary coeffDict_;
+
+        //- Reference temperature of the molecular diameter
+        const scalar Tref_;
+
+        collisionProjection projection_;
+
+        //- Largest relative invariant defect before the correction
+        mutable scalar rawDefect_, cellDefect_;
+
+        mutable realList work_;
+
+
+protected:
+
+        //- What the last call of conserve() has done
+        mutable collisionRecord last_;
+
+        //- Fill G and nu; s is the state of f
+        virtual void gainLoss
+        (
+            const real* f,
+            const gasState& s,
+            real* G,
+            real* nu
+        ) const = 0;
+
+        //- Sums d of (G - nu f) psi over the parcels, psi as below. Returns
+        //  the largest of them over the sum of nu f, zero if the collision
+        //  term keeps mass, momentum and energy.
+        scalar invariantDefect
+        (
+            const real* f,
+            const gasState& s,
+            const real* G,
+            const real* nu,
+            scalar* d
+        ) const;
+
+        //- Coefficients L of psi = (1, C, |C|^2/2 - 3/2), scaled with the
+        //  thermal speed, with sum w W psi (L.psi) = d
+        bool solveWeights
+        (
+            const real* W,
+            const gasState& s,
+            const scalar* d,
+            scalar* L
+        ) const;
+
+
+public:
+
+    //- Runtime type information
+    TypeName("BinaryCollisionModel");
+
+    //- Declare runtime constructor selection table
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        BinaryCollisionModel,
+        dictionary,
+        (
+            const dictionary& dict,
+            CloudType& owner
+        ),
+        (dict, owner)
+    );
+
+
+    // Constructors
+
+        //- Construct null from owner
+        BinaryCollisionModel(CloudType& owner);
+
+        //- Construct from components
+        BinaryCollisionModel
+        (
+            const dictionary& dict,
+            CloudType& owner,
+            const word& type,
+            const word& projection = "weighted"
+        );
+
+
+    //- Destructor
+    virtual ~BinaryCollisionModel() = default;
+
+
+    //- Selector
+    static autoPtr<BinaryCollisionModel<CloudType>> New
+    (
+        const dictionary& dict,
+        CloudType& owner,
+        const word& entry = "BinaryCollisionModel"
+    );
+
+
+    // Access
+
+        //- Return the owner cloud object
+        const CloudType& owner() const;
+
+        //- Return non-const access to the owner cloud object
+        CloudType& owner();
+
+        //- Return the dictionary
+        const dictionary& dict() const;
+
+        //- Return the coefficients dictionary
+        const dictionary& coeffDict() const;
+
+        //- Viscosity at theta = R T
+        scalar mu(const scalar theta) const;
+
+
+    // Member Functions
+
+        //- Flag to indicate whether model activates collision model
+        virtual bool active() const = 0;
+
+        //- Whether this is the full collision integral, not a relaxation model
+        virtual bool full() const { return false; }
+
+        //- Tell the model about the last evaluation of the cell that comes next
+        virtual void expect(const collisionRecord& r) const {}
+
+        //- Collision term of the parcels of one cell, G - nu f
+        void collide
+        (
+            const real* f,
+            const gasState& s,
+            real* G,
+            real* nu
+        ) const;
+
+        //- Keep what follow() needs of the evaluation just made
+        virtual void remember
+        (
+            const real* f,
+            const gasState& s,
+            const real* nu,
+            collisionRecord& r
+        ) const
+        {
+            r = last_;
+            r.made = true;
+            r.modes = cellModes();
+        }
+
+        //- Between two evaluations: bring G and nu of a cell up to date with an
+        //  f that has changed since, at little cost. Returns true if the cell
+        //  was evaluated anew instead.
+        virtual bool follow
+        (
+            const real* f,
+            const gasState& s,
+            collisionRecord& r,
+            real* G,
+            real* nu
+        ) const
+        {
+            collide(f, s, G, nu);
+            remember(f, s, nu, r);
+            return true;
+        }
+
+        //- Restore the five collision invariants of G - nu f
+        void conserve
+        (
+            const real* f,
+            const gasState& s,
+            real* G,
+            real* nu
+        ) const;
+
+        //- Change density, momentum and energy of f by given amounts, with a
+        //  relative change of f that is linear in (1, c, c^2)
+        void addConserved
+        (
+            real* f,
+            const gasState& s,
+            const scalar dRho,
+            const vector& dMom,
+            const scalar dE
+        ) const;
+
+        //- Gain for given moments; only for relaxation models, which can stand
+        //  in for the full collision integral between two evaluations of it
+        virtual void gain
+        (
+            const gasState& s,
+            const vector& q,
+            real* G
+        ) const
+        {
+            NotImplemented;
+        }
+
+        //- Exact relaxation rates of small stress and heat-flux perturbations,
+        //  in units of p/mu
+        virtual scalar stressRate() const { return 1; }
+        virtual scalar heatRate() const { return 1; }
+
+        //- Evaluations of the collision integral since the last call: pairs
+        //  of the number of Fourier modes and the number of evaluations
+        virtual List<labelPair> evaluations() const { return List<labelPair>(); }
+
+        //- Largest relative defect of an invariant before the correction, since
+        //  the last call
+        scalar defect() const
+        {
+            const scalar d = rawDefect_;
+            rawDefect_ = 0;
+            return d;
+        }
+
+        //- The same of the last cell
+        scalar cellDefect() const { return cellDefect_; }
+
+        //- Number of modes per direction used for the last cell; 0 if none
+        virtual label cellModes() const { return 0; }
+
+        //- Measure the discrete operator on this velocity grid: relaxation of
+        //  a stress and a heat-flux perturbation of a given equilibrium
+        void audit(const gasState& s, Ostream& os) const;
+};
+
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace Foam
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#define makeBinaryCollisionModel(CloudType)                                    \
+                                                                               \
+    defineNamedTemplateTypeNameAndDebug                                        \
+    (                                                                          \
+        BinaryCollisionModel<CloudType>,                                       \
+        0                                                                      \
+    );                                                                         \
+                                                                               \
+    defineTemplateRunTimeSelectionTable                                        \
+    (                                                                          \
+        BinaryCollisionModel<CloudType>,                                       \
+        dictionary                                                             \
+    );
+
+
+#define makeBinaryCollisionModelType(SS, CloudType)                            \
+                                                                               \
+    defineNamedTemplateTypeNameAndDebug(SS<CloudType>, 0);                     \
+                                                                               \
+    BinaryCollisionModel<CloudType>::                                          \
+        adddictionaryConstructorToTable<SS<CloudType>>                         \
+            add##SS##CloudType##ConstructorToTable_;
+
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#ifdef NoRepository
+    #include "BinaryCollisionModel.C"
+#endif
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#endif
+
+// ************************************************************************* //

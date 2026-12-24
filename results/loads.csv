@@ -1,0 +1,17 @@
+case,load,unit,boltzmannFoam,DSMC,error_of_the_DSMC_mean,difference_percent
+B; flat plate,drag,mN,2.909233,2.88629,0.0019,0.795
+B; flat plate,heat,W,1.68355,1.676431,0.0029,0.425
+C; plate behind a non-uniform inflow,drag,uN,5.834506,5.815236,0.0084,0.331
+C; plate behind a non-uniform inflow,normal force,uN,12.06843,12.08008,0.01,-0.097
+C; plate behind a non-uniform inflow,heat,mW,0.1651162,0.1474738,0.0019,11.963
+D; cylinder; Kn 0.25,drag,N/m,0.9581226,0.9593708,0.00047,-0.130
+D; cylinder; Kn 0.25,heat,W/m,673.3829,675.9221,0.43,-0.376
+D; cylinder; Kn 0.01,drag,N/m,19.31647,19.36935,0.014,-0.273
+D; cylinder; Kn 0.01,heat,W/m,4026.601,4282.465,7.9,-5.975
+E; corner of two walls,drag of a wall,mN,46.35353,45.76936,0.045,1.276
+E; corner of two walls,normal force,mN,81.85925,81.46212,0.04,0.487
+E; corner of two walls,heat,W,37.97096,37.40257,0.039,1.520
+F; flat-nosed cylinder; 3-D mesh of snappyHexMesh,drag of the nose,mN,17.2748,17.32435,0.012,-0.286
+F; flat-nosed cylinder; 3-D mesh of snappyHexMesh,heat to the nose,W,1.88813,1.869869,0.0037,0.977
+F; flat-nosed cylinder; 3-D mesh of snappyHexMesh,drag of the side,mN,2.599657,2.536895,0.0039,2.474
+F; flat-nosed cylinder; 3-D mesh of snappyHexMesh,heat to the side,W,0.9116966,0.8798691,0.0027,3.617

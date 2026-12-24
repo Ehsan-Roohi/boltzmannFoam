@@ -1,0 +1,7 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1          # Run from this directory
+wmakeLnInclude -u src/lagrangian/Boltzmann
+wmake libso src/lagrangian/Boltzmann || exit 1
+wmake applications/solvers/discreteMethods/boltzmannFoam || exit 1
+wmake applications/utilities/preProcessing/boltzmannInitialise || exit 1
+wmake applications/utilities/postProcessing/boltzmannFieldsCalc || exit 1

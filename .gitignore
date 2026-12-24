@@ -1,0 +1,6 @@
+__pycache__/
+lnInclude/
+Make/linux*/
+tutorials/**/log.*
+tutorials/**/processor*/
+tutorials/**/postProcessing/

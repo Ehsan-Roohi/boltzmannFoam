@@ -1,0 +1,35 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// A periodic box of argon, 40 x 1 x 1 cells
+
+scale   1e-6;
+
+vertices
+(
+    (0 0 0) (1 0 0) (1 0.025 0) (0 0.025 0)
+    (0 0 0.025) (1 0 0.025) (1 0.025 0.025) (0 0.025 0.025)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) (40 1 1) simpleGrading (1 1 1)
+);
+
+edges ();
+
+boundary
+(
+    left    { type cyclic; neighbourPatch right;  faces ((0 4 7 3)); }
+    right   { type cyclic; neighbourPatch left;   faces ((1 2 6 5)); }
+    bottom  { type cyclic; neighbourPatch top;    faces ((0 1 5 4)); }
+    top     { type cyclic; neighbourPatch bottom; faces ((3 7 6 2)); }
+    back    { type cyclic; neighbourPatch front;  faces ((0 3 2 1)); }
+    front   { type cyclic; neighbourPatch back;   faces ((4 5 6 7)); }
+);

@@ -1,0 +1,2 @@
+patch,model,faces,area_m2,mass_kg_s,Fx_N,Fy_N,Fz_N,labPower_W,heatIntoWall_W
+shell,specular,68,4.271839744e-06,1.209934489e-24,-6.6174449e-22,-5.29395592e-23,-3.328931533e-22,1.40544516e-19,1.40544516e-19

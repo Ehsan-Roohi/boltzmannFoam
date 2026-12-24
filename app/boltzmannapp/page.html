@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boltzmannStudio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c7ced0'/%3E%3Cpath d='M8 3C1 12 1 20 8 29' fill='none' stroke='%2322282b' stroke-width='2.5'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%2322282b'/%3E%3C/svg%3E">
+<style>
+:root{--field:#c7ced0;--paper:#f4f6f6;--ink:#22282b;--steel:#566268;--rule:#d0d7d9;--sodium:#f0b400;--bad:#a3341f;
+  --face:"Bahnschrift","DIN Alternate","Barlow","Roboto Condensed","Ubuntu Condensed","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.42 var(--face);color:var(--ink);background:var(--paper);display:grid;grid-template-columns:372px minmax(0,1fr);font-variant-numeric:tabular-nums}
+h1{font-size:23px;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-size:18px;font-weight:600;margin:0 0 9px}
+h3{font-size:15px;font-weight:600;margin:0 0 5px}
+p{margin:0}
+.soft{color:var(--steel)}
+.bad{color:var(--bad)}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+#set{height:100vh;overflow:auto;padding:20px 22px 108px;border-right:1px solid var(--rule)}
+#set section{padding:17px 0 15px;border-top:1px solid var(--rule)}
+#set header{padding-bottom:14px}
+.bodies{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bodies button{background:none;border:0;border-bottom:3px solid transparent;padding:5px 0 3px;cursor:pointer;font-size:13px;line-height:1.15;color:var(--steel)}
+.bodies svg{display:block;width:58px;height:36px;margin:0 auto 2px;fill:#8b979c;stroke:none}
+.bodies button:hover svg{fill:var(--steel)}
+.bodies button[aria-pressed=true]{border-color:var(--sodium);color:var(--ink)}
+.bodies button[aria-pressed=true] svg{fill:var(--ink)}
+.kind{margin:11px 0 3px;font-size:14px}
+#file{display:flex;gap:9px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#file label.pick{border:1px solid var(--steel);border-radius:3px;padding:5px 11px;cursor:pointer}
+#file label.pick:hover{background:#e6eaeb}
+#file input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#file input[type=file]:focus-visible+span{outline:2px solid var(--ink);outline-offset:6px}
+.num{display:grid;grid-template-columns:1fr 78px;gap:2px 12px;align-items:center;margin-bottom:9px}
+.num label{grid-column:1/3;display:flex;justify-content:space-between}
+.num input[type=number],.two input,select{width:100%;min-width:0;padding:4px 6px;border:1px solid #b3bdc0;border-radius:3px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--ink);margin:0}
+.two{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:9px;margin-top:3px}
+.two input:disabled{background:none;color:var(--steel)}
+.two label{font-size:14px;color:var(--steel);display:block;min-width:0}
+.two input,.two select{color:var(--ink);font-size:15px;margin-top:2px}
+.way{display:grid;grid-template-columns:20px 1fr;gap:0 5px;padding:3px 0;cursor:pointer}
+.way input{margin:4px 0 0;accent-color:var(--ink);align-self:start}
+.way span span{display:block;color:var(--steel);font-size:14px;line-height:1.25}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #b3bdc0;border-radius:3px;overflow:hidden;background:#fff}
+.steps label{text-align:center;padding:5px 0;cursor:pointer;border-left:1px solid #b3bdc0}
+.steps label:first-child{border:0}
+.steps input{position:absolute;opacity:0}
+.steps label:has(input:checked){background:var(--ink);color:#fff}
+.steps label:has(input:focus-visible){outline:2px solid var(--sodium);outline-offset:-3px}
+#go{position:fixed;left:0;bottom:0;width:371px;background:var(--paper);border-top:1px solid var(--rule);padding:12px 22px 15px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+#run{background:var(--sodium);border:0;border-radius:3px;padding:11px 28px;font-size:18px;font-weight:600;cursor:pointer;min-width:104px}
+#run:hover{background:#ffc517}
+#run.stop{background:var(--ink);color:#fff}
+#run:disabled{background:var(--rule);color:var(--steel);cursor:default}
+#cost{font-size:14px;line-height:1.3}
+
+main{height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0}
+#view{position:relative;background:var(--field);min-height:300px;overflow:hidden}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ink{pointer-events:none}
+#facts{position:absolute;left:0;top:0;pointer-events:none;max-width:56%;padding:14px 18px 11px 22px;background:rgba(244,246,246,.8)}
+#facts:empty,#show:empty{display:none!important}
+#facts b{font-size:18px;font-weight:600;display:block}
+#show{position:absolute;right:0;top:0;display:grid;gap:9px;width:238px;padding:12px 18px 11px;background:rgba(244,246,246,.8)}
+#show select{margin-top:2px}
+#show label{font-size:14px;color:#3d484d}
+.bar{height:9px;margin-top:5px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:#3d484d}
+#tip{position:absolute;right:0;bottom:0;font-size:13px;color:#3d484d;pointer-events:none;padding:5px 18px;background:rgba(244,246,246,.8)}
+#out{display:grid;grid-template-columns:minmax(250px,1.15fr) minmax(250px,1fr);gap:0 34px;padding:15px 24px 17px;min-height:216px;max-height:46vh;overflow:auto}
+#out table{border-collapse:collapse;width:100%}
+#out td,#out th{padding:4px 0;text-align:right;font-weight:400;border-bottom:1px solid var(--rule)}
+#out th:first-child,#out td:first-child{text-align:left}
+#out thead th{color:var(--steel);font-size:14px}
+#out td b{font-size:18px;font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:4px 17px;margin-top:10px}
+.links button{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.graph{width:100%;height:112px;display:block}
+.old{width:100%}
+.old tr{cursor:pointer}
+.old tbody tr:hover{background:#e6eaeb}
+@media (max-width:900px){body{display:block}#set{height:auto;border:0;padding-bottom:20px}#go{position:sticky;width:100%}main{height:auto;display:block}#view{height:62vh}#out{display:block;max-height:none}#out>div+div{margin-top:20px}#facts{max-width:48%}#show{width:160px}}
+</style>
+</head>
+<body>
+<form id="set" autocomplete="off">
+  <header><h1>boltzmannStudio</h1><p class="soft">Rarefied gas flow around any body, solved with the Boltzmann equation on this computer.</p></header>
+  <section aria-labelledby="hb"><h2 id="hb">Body</h2><div id="bodies"></div>
+    <div id="file"><label class="pick"><input type="file" id="load" accept=".stl,.txt,.dat,.csv,.xy"><span>Load your own</span></label>
+      <span class="soft" id="fname">STL file, or a text file with x y points</span>
+      <label id="unitbox" hidden>Unit of the file <select id="unit" style="width:auto"><option>m<option>cm<option>mm<option>in</select></label></div></section>
+  <section aria-labelledby="hf"><h2 id="hf">Flow</h2><div id="nums"></div>
+    <div class="two"><label>Gas<select id="gas"></select></label><label>Gas, K<input type="number" id="temperature" min="10" max="5000" step="any"></label><label>Wall, K<input type="number" id="wall" min="10" max="5000" step="any"></label><label>Length, m<input type="number" id="length" min="0" step="any"></label></div></section>
+  <section aria-labelledby="hm"><h2 id="hm">Method</h2><div id="ways"></div></section>
+  <section aria-labelledby="hq"><h2 id="hq">Quality</h2><div class="steps" id="quality"></div><p class="soft" id="qtext" style="margin-top:7px"></p>
+    <div class="num" style="margin:11px 0 0;grid-template-columns:1fr 78px"><span>Processor cores</span><input type="number" id="cores" min="1" max="64" step="1" aria-label="Processor cores"></div></section>
+</form>
+<div id="go"><div id="cost" class="soft" aria-live="polite"></div><button id="run" type="button">Run</button></div>
+<main>
+  <div id="view"><canvas id="gl" aria-label="Three-dimensional view of the body"></canvas><canvas id="ink"></canvas>
+    <div id="facts"></div>
+    <div id="show"></div>
+    <div id="tip">Drag to turn, scroll to come closer</div></div>
+  <div id="out" aria-live="polite"><div id="left"></div><div id="right"></div></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), E=(t,a={},...k)=>{const e=document.createElement(t);for(const i in a)i in e&&i!=='list'?e[i]=a[i]:e.setAttribute(i,a[i]);e.append(...k);return e};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'X-Boltzmann':'studio'},body:b instanceof Blob?b:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j});
+const get=u=>fetch(u).then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j});
+const fmt=(x,n=3)=>{if(x===0)return'0';const a=Math.abs(x);if(a>=1e5||a<1e-3){const[m,e]=x.toExponential(n-1).split('e');return m+' × 10'+[...String(+e)].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]||'⁻').join('')}return a>=100?x.toFixed(0):String(+x.toPrecision(n))};
+const len=x=>x>=1000?fmt(x/1000)+' km':x>=1?fmt(x)+' m':x>=.01?fmt(x*100)+' cm':x>=1e-3?fmt(x*1000)+' mm':x>=1e-6?fmt(x*1e6)+' µm':fmt(x*1e9)+' nm';
+const dur=s=>s<90?Math.max(5,Math.round(s/5)*5)+' s':s<5400?Math.round(s/60)+' min':(s/3600).toFixed(s<36000?1:0)+' h';
+
+// silhouettes, flow from the left
+const ICON={sphere:'<circle cx="24" cy="16" r="12"/>',capsule:'<path d="M14 4C9 10 9 22 14 28L18 28L38 20L38 12L18 4Z"/>',cone:'<path d="M6 16L42 7V25Z"/>',rod:'<path d="M8 9H42V23H8Z"/>',cube:'<path d="M13 9L20 4H38V22L31 28H13Z"/><path d="M13 9H31L38 4M31 9V28" fill="none" stroke="#f4f6f6" stroke-width="1.4"/>',
+rocket:'<path d="M3 16C9 12 13 12.4 16 12.4H33L38 6H43V26H38L33 19.6H16C13 19.6 9 20 3 16Z"/>',satellite:'<path d="M19 11H29V21H19ZM3 13H17V19H3ZM31 13H45V19H31Z"/><path d="M17 16H31" stroke="#8b979c" stroke-width="2"/>',
+cylinder:'<circle cx="24" cy="16" r="11" fill="none" stroke-width="3" style="stroke:currentColor"/>',square:'<path d="M14 6H34V26H14Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',wedge:'<path d="M6 16L42 8V24Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',plate:'<path d="M4 16H44" stroke-width="3.4" style="stroke:currentColor"/>',
+diamond:'<path d="M4 16L24 10L44 16L24 22Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',naca0012:'<path d="M4 16C6 9 16 9.6 24 11C32 12.6 40 15 45 16C40 17 32 19.4 24 21C16 22.4 6 23 4 16Z" fill="none" stroke-width="3" style="stroke:currentColor"/>'};
+const NAME={rod:'flat nose',cylinder:'cylinder',naca0012:'NACA 0012'};
+const WAY={HardSphere:['Fast spectral','The full collision integral. The reference of the six.'],CarlemanHardSphere:['Discrete velocities','The full collision integral by Carleman’s planes. For small Mach numbers.'],
+Shakhov:['Shakhov','Model with the right viscosity and heat conduction.'],EllipsoidalBGK:['Ellipsoidal BGK','The same, by another road.'],BGK:['BGK','The simplest model. Heat conduction is a third too low.'],NoBinaryCollision:['Free molecules','Right when the mean free path is much longer than the body.']};
+const NUM=[['mach','Mach number',.1,20,'log',5],['kn','Knudsen number',.005,100,'log',.2],['alpha','Angle of attack, degrees',-60,60,'lin',0]];
+const QT={fast:'A first look, made for a laptop.',normal:'Finer cells and velocities. Five to ten times the time.',fine:'To check the other two, mostly for plane bodies. Ten times longer once more, and more memory.'};
+
+let S={shape:'sphere',method:'HardSphere',quality:'fast'},info,geo=null,job=null,view=null,hist=[],res=null,surf='q',plane='M',asked=0,rid=null;
+
+function build(){
+  const b=$('#bodies'),group=(t,o)=>{b.append(E('p',{className:'kind soft'},t));const g=E('div',{className:'bodies'});for(const k in o){const x=E('button',{type:'button',title:o[k]});x.dataset.k=k;x.innerHTML='<svg viewBox="0 0 48 32" aria-hidden="true">'+(ICON[k]||'')+'</svg>'+(NAME[k]||k);x.onclick=()=>{S.shape=k;$('#fname').textContent='STL file, or a text file with x y points';$('#unitbox').hidden=true;mark();ask()};g.append(x)}b.append(g)};
+  group('Solid',info.solid);group('Plane: endless in depth, and much faster',info.plane);
+  for(const[k,t,lo,hi,sc,d]of NUM){S[k]=info.defaults[k]??d;const f=sc==='log'?x=>Math.log(x/lo)/Math.log(hi/lo)*1000:x=>(x-lo)/(hi-lo)*1000,g=sc==='log'?y=>lo*Math.pow(hi/lo,y/1000):y=>lo+(hi-lo)*y/1000;
+    const r=E('input',{type:'range',min:0,max:1000,step:1,id:'r_'+k}),n=E('input',{type:'number',step:'any',id:k});n.setAttribute('aria-label',t);r.value=f(S[k]);n.value=S[k];
+    r.oninput=()=>{let v=g(+r.value);v=sc==='log'?+v.toPrecision(2):Math.round(v);S[k]=v;n.value=v;ask()};n.oninput=()=>{const v=parseFloat(n.value);if(isFinite(v)&&(sc!=='log'||v>0)){S[k]=v;r.value=f(v);ask()}};
+    $('#nums').append(E('div',{className:'num'},E('label',{htmlFor:'r_'+k},t),r,n))}
+  for(const g of info.gases)$('#gas').append(E('option',{},g));
+  for(const k of['gas','temperature','wall','length']){S[k]=info.defaults[k];$('#'+k).value=S[k];$('#'+k).oninput=()=>{const v=$('#'+k).value;S[k]=k==='gas'?v:parseFloat(v)||S[k];ask()}}
+  const w=$('#ways'),add=(t,l)=>{w.append(E('h3',{style:'margin-top:9px'},t));for(const k of l){const r=E('input',{type:'radio',name:'m',value:k,checked:k===S.method});r.onchange=()=>{S.method=k;ask()};const s=E('span',{},WAY[k][0],E('span',{},WAY[k][1]));w.append(E('label',{className:'way'},r,s))}};
+  add('Boltzmann equation',['HardSphere','CarlemanHardSphere']);add('Relaxation models, about four times faster',['Shakhov','EllipsoidalBGK','BGK']);add('No collisions',['NoBinaryCollision']);w.firstChild.style.marginTop=0;
+  for(const q of['fast','normal','fine']){const r=E('input',{type:'radio',name:'q',value:q,checked:q===S.quality});r.onchange=()=>{S.quality=q;$('#qtext').textContent=QT[q];ask()};$('#quality').append(E('label',{},r,q[0].toUpperCase()+q.slice(1)))}
+  $('#qtext').textContent=QT[S.quality];$('#cores').value=info.cores;$('#cores').oninput=()=>ask();
+  $('#unit').onchange=()=>{S.unit=$('#unit').value;ask()};
+  $('#load').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#fname').textContent='reading '+f.name;try{const r=await post('/api/upload?name='+encodeURIComponent(f.name),f);S.shape=r.shape;$('#fname').textContent=r.name;$('#unitbox').hidden=false;mark();ask()}catch(x){$('#fname').innerHTML='';$('#fname').append(E('span',{className:'bad'},x.message))}e.target.value=''};
+  mark();older();ask(0)
+}
+function mark(){const own=S.shape.startsWith('file:'),l=$('#length');l.disabled=own;l.value=own?'':(S.length??=info.defaults.length);l.title=own?'From the file':'Largest extent of the body';if(own)delete S.length;document.querySelectorAll('.bodies button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.shape))}
+
+let timer;
+function ask(wait=130,keep=false){clearTimeout(timer);if(view&&!job&&!keep){view=null;res=null;rid=null;hist=[]}timer=setTimeout(async()=>{const me=++asked,c=$('#cost');try{const g=await post('/api/shape',{...S,cores:+$('#cores').value||1});if(me!==asked)return;geo=g;c.className='soft';
+    c.innerHTML='';c.append(`About ${Math.round(g.cells/100)/10||.1} thousand cells, ${fmt(g.nodes,2)} velocities.`,E('br'),g.memory>g.free?E('span',{className:'bad'},`Needs ${g.memory.toFixed(1)} GB, only ${g.free.toFixed(1)} GB are free.`):`Roughly ${dur(g.seconds)}, ${g.memory.toFixed(1)} GB.`);
+    if(!job)$('#run').disabled=g.memory>g.free;if(!view)scene.body(g);facts();older()}
+  catch(x){if(me!==asked)return;c.innerHTML='';c.append(E('span',{className:'bad'},x.message[0].toUpperCase()+x.message.slice(1)+'.'));if(!job)$('#run').disabled=true}},wait)}
+
+function facts(){const f=$('#facts');f.innerHTML='';const g=geo;if(!g)return;if(view&&res){f.append(E('b',{},rid.replace(/_/g,' ')),E('span',{},`Mach ${fmt(res.mach)}, Knudsen number ${fmt(res.knudsen)}`));return}
+  const n=S.shape.startsWith('file:')?S.shape.slice(5):S.shape;f.append(E('b',{},info.solid[n]||info.plane[n]?(info.solid[n]||info.plane[n]).replace(/^./,c=>c.toUpperCase()):n),E('span',{},`${fmt(g.speed)} m/s, ${fmt(g.density)} kg/m³, ${len(g.length)} long`),E('br'),E('span',{},g.symmetry.length?`Symmetric: ${g.symmetry.length===2?'a quarter':'one half'} of the flow is computed`:'No symmetry: the whole flow is computed'));
+  if(g.open)f.append(E('br'),E('span',{className:'bad'},`The surface has ${g.open} open edges. Close it, or gas may get inside.`))}
+
+// run -------------------------------------------------------------------------
+$('#run').onclick=async()=>{if(job){$('#run').disabled=true;await post('/api/stop?id='+encodeURIComponent(job),{});return}
+  try{$('#run').disabled=true;const r=await post('/api/run',{...S,cores:+$('#cores').value||1});job=r.id;hist=[];view=null;res=null;$('#run').textContent='Stop';$('#run').className='stop';$('#run').disabled=false;watch()}catch(x){$('#cost').innerHTML='';$('#cost').append(E('span',{className:'bad'},x.message));$('#run').disabled=false}};
+async function watch(){const id=job;try{const j=await get('/api/job?id='+encodeURIComponent(id)+'&since='+hist.length);hist.push(...j.steps);progress(j);
+    if(['finished','failed','stopped'].includes(j.state)){job=null;$('#run').textContent='Run';$('#run').className='';$('#run').disabled=false;if(j.state==='finished')await open_(id,j);info=await get('/api/info');if(j.state!=='finished')ask(0);return}}catch(x){$('#left').append(E('p',{className:'bad'},'The program does not answer: '+x.message))}
+  setTimeout(watch,700)}
+function progress(j){const l=$('#left'),r=$('#right');l.innerHTML='';r.innerHTML='';const t={meshing:'Making the mesh',running:'Solving',evaluating:'Adding up the loads',finished:'Finished',failed:'Failed',stopped:'Stopped'}[j.state];
+  l.append(E('h2',{},t));if(j.error)l.append(E('p',{className:'bad'},j.error));
+  if(hist.length){const h=hist[hist.length-1];l.append(E('p',{},`Step ${h[0]} of at most ${j.most}, ${dur(h[5])} so far. ${h[4]?'':'Start with the Shakhov model.'}`),E('p',{className:'soft'},`Largest change in a cell ${fmt(h[1],2)}. The run ends below ${fmt(j.tolerance,2)}, or when the loads stand still.`));l.append(graph(1,j.tolerance));
+    r.append(E('h3',{},`Drag coefficient ${h[2].toFixed(3)}`),graph(2),E('h3',{style:'margin-top:4px'},`Heat coefficient ${h[3].toFixed(3)}`),graph(3))}
+  else l.append(E('p',{className:'soft'},j.text.at(-1)||''))}
+function graph(c,line){const W=520,H=c===1?112:64,v=hist.map(h=>c===1?Math.log10(Math.max(h[1],1e-6)):h[c]);let lo,hi;if(c===1){lo=Math.min(Math.log10(line)-.4,...v);hi=Math.max(...v)}else{const q=v.slice(Math.min(3,Math.floor(v.length/2)));lo=Math.min(...q);hi=Math.max(...q);const m=.06*Math.max(hi-lo,.02*Math.abs(hi));lo-=m;hi+=m}
+  const n=Math.max(12,hist[hist.length-1][0]),X=i=>4+(W-8)*(hist[i][0]-1)/(n-1),Y=y=>H-5-(H-10)*Math.max(-3,Math.min(4,(y-lo)/(hi-lo||1)));let s=`<svg class="graph" style="height:${H}px" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+  if(c===1)s+=`<line x1="0" x2="${W}" y1="${Y(Math.log10(line))}" y2="${Y(Math.log10(line))}" stroke="#f0b400" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;
+  const k=hist.findIndex(h=>h[4]),cut=k<0?hist.length:k,path=(a,b)=>{let d='';for(let i=a;i<b;i++)d+=(d?'L':'M')+X(i).toFixed(1)+' '+Y(v[i]).toFixed(1);return d};
+  s+=`<path d="${path(0,Math.min(cut+1,hist.length))}" fill="none" stroke="#9aa6aa" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`;if(k>=0)s+=`<path d="${path(k,hist.length)}" fill="none" stroke="#22282b" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`;
+  const d=E('div');d.innerHTML=s+'</svg>';return d}
+
+function adopt(i){for(const[k]of NUM){const v=i[k];if(v==null)continue;S[k]=v;const o=NUM.find(n=>n[0]===k),[,,lo,hi,sc]=o;$('#'+k).value=v;$('#r_'+k).value=sc==='log'?Math.log(v/lo)/Math.log(hi/lo)*1000:(v-lo)/(hi-lo)*1000}
+  for(const k of['gas','temperature','wall','length'])if(i[k]!=null){S[k]=i[k];$('#'+k).value=i[k]}
+  S.method=i.method;S.quality=i.quality;document.querySelectorAll('input[name=m]').forEach(e=>e.checked=e.value===S.method);document.querySelectorAll('input[name=q]').forEach(e=>e.checked=e.value===S.quality);$('#qtext').textContent=QT[S.quality];
+  const n=String(i.shape),f=n.split('/').pop();if(info.solid[n]||info.plane[n]){S.shape=n;$('#unitbox').hidden=true;$('#fname').textContent='STL file, or a text file with x y points'}else{S.shape='file:'+f;$('#fname').textContent=f}mark()}
+const co=x=>x.toFixed(3).replace(/^-(0\.0+)$/,'$1');
+async function open_(id,j){const base='/runs/'+encodeURIComponent(id)+'/';const[v,l]=await Promise.all([get(base+'view.json'),get(base+'loads.json')]);view=v;res=l;rid=id;scene.result(v);facts();if(!j){adopt(l.input);ask(0,true)}
+  const L=$('#left'),R=$('#right');L.innerHTML='';R.innerHTML='';const d=v.dim===2,per=d?' per metre of depth':'';
+  const row=(n,o,b)=>E('tr',{},E('td',{},n),...[[o.drag,'CD'],[o.lift,'CL'],[o.heat,'CH']].map(([x,c])=>{const t=E('td');t.append(b?E('b',{},co(o[c])):co(o[c]),E('br'),E('span',{className:'soft'},fmt(x)+(c==='CH'?' W':' N')));return t}));
+  const t=E('table',{},E('thead',{},E('tr',{},E('th',{},'Loads'+per),E('th',{},'Drag'),E('th',{},'Lift'),E('th',{},'Heat')))),b=E('tbody');b.append(row('Whole body',l.all,true));const p=Object.entries(l.parts);if(p.length>1)for(const[n,o]of p)b.append(row(n,o));t.append(b);L.append(t);
+  const f=(n,x)=>E('a',{href:base+x+'?save=1'},n),pic=E('button',{type:'button'},'Save this view');pic.onclick=()=>scene.save(id+'.png');L.append(E('div',{className:'links'},f('Summary','summary.txt'),f('Surface table','surface.csv'),f('Flow picture','flow.png'),f('Surface picture','surface.png'),pic));
+  if(l.converged===false)L.append(E('p',{className:'bad',style:'margin-top:8px'},'Not converged: the run ended at the largest number of steps.'));
+  if(j&&hist.length){R.append(E('h3',{},'Drag coefficient, step by step'),graph(2),E('h3',{style:'margin-top:4px'},'Heat coefficient'),graph(3),E('p',{className:'soft'},hist.some(h=>!h[4])?'Grey: start with the Shakhov model.':''))}
+  else R.append(E('h3',{},'Frontal area'),E('p',{},`${fmt(l.frontalArea)} ${d?'m':'m²'}: the coefficients refer to it.`),E('h3',{style:'margin-top:10px'},'Grid'),E('p',{},`${l.cells} cells, ${l.nodes} velocities, quality ${l.input.quality}`));
+  R.append(E('p',{className:'soft',style:'margin-top:8px'},`An ordinary OpenFOAM case in ${info.folder}/${id}`));choose()}
+
+function older(){if(job||view)return;const L=$('#left'),R=$('#right');L.innerHTML='';R.innerHTML='';
+  if(!info.runs.length){L.append(E('h2',{},'No runs yet'),E('p',{},'Choose a body and press Run. A sphere at the settings on the left takes a few minutes.'));R.append(E('h3',{},'The mean free path'),E('p',{className:'soft'},'The yellow ruler and the paths of the molecules are to scale. Where the path is short, the gas flows like air at sea level. Where it is long, molecules hit the body one by one. Between the two only the Boltzmann equation holds.'));return}
+  L.append(E('h2',{},'Earlier runs'));const t=E('table',{className:'old'},E('thead',{},E('tr',{},E('th',{},'Run'),E('th',{},'Mach'),E('th',{},'Kn'),E('th',{},'Drag'),E('th',{},'Heat')))),b=E('tbody');
+  for(const r of info.runs.slice(0,40)){const a=E('button',{type:'button',style:'background:none;border:0;padding:0;cursor:pointer;text-align:left'},r.id.replace(/_/g,' ')),x=E('tr',{},E('td',{},a),...[fmt(r.mach),fmt(r.kn),r.CD.toFixed(3),r.CH.toFixed(3)].map(v=>E('td',{},v)));x.onclick=()=>{hist=[];open_(r.id)};b.append(x)}t.append(b);L.append(t);
+  R.append(E('h3',{},'The mean free path'),E('p',{className:'soft'},'The yellow ruler and the paths of the molecules are to scale. Where the path is short, the gas flows like air at sea level. Where it is long, molecules hit the body one by one. Between the two only the Boltzmann equation holds.'))}
+
+function choose(){const s=$('#show');s.innerHTML='';if(!view)return;const box=(t,o,v,f,m)=>{const e=E('select');for(const k in o)e.append(E('option',{value:k,selected:k===v},o[k]));e.onchange=()=>{f(e.value);choose()};const d=E('div',{},E('label',{},t,e));if(v){const r=scene.range[v];d.append(E('div',{className:'bar',style:'background:linear-gradient(90deg,'+m.map(c=>`rgb(${c.map(x=>Math.round(x*255))})`).join()+')'}),v==='rho'?E('div',{className:'ends'},E('span',{},'0'),E('span',{style:'margin-right:46%'},'1'),E('span',{},fmt(r[1]))):E('div',{className:'ends'},E('span',{},fmt(Math.abs(r[0])<1e-3*Math.abs(r[1])?0:r[0])),E('span',{},fmt(r[1]))))}return d};
+  s.append(box('Surface',{q:'Heat flux, W/m²',p:'Pressure, Pa',tau:'Shear stress, Pa'},surf,v=>{surf=v;scene.paint()},MAP[surf]),box('Middle plane',{M:'Mach number',rho:'Density / free stream',T:'Temperature / free stream','':'Hidden'},plane,v=>{plane=v;scene.paint()},plane?MAP[plane]:[]))}
+
+// view ------------------------------------------------------------------------
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),FIELD=rgb('#c7ced0');
+const MAP={q:['#3a3f4c','#7a3b46','#c9512d','#f0a01e','#fff1c2'],p:['#3a3f4c','#3f5a78','#4f8db3','#a3cfe0','#f7fcfd'],tau:['#3a3f4c','#56507d','#8f6bb0','#cba6d8','#fbf3fd'],
+  M:['#0d3440','#2c6474','#6b99a3','#a4b8bd','#c7ced0'],rho:['#eef2f2','#c7ced0','#7f8fc0','#4a50a0','#241f5c'],T:['#c7ced0','#dcc89a','#e8a63c','#cf5b22','#6e1b1f']};for(const k in MAP)MAP[k]=MAP[k].map(rgb);
+const pick=(m,t)=>{t=Math.max(0,Math.min(1,t))*(m.length-1);const i=Math.min(m.length-2,Math.floor(t)),f=t-i;return[0,1,2].map(k=>m[i][k]*(1-f)+m[i+1][k]*f)};
+const f32=s=>new Float32Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+
+const scene=(()=>{const cv=$('#gl'),gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:true}),ink=$('#ink'),g2=ink.getContext('2d');let parts=[],cam={yaw:-.75,pit:.3,d:1},c=[0,0,0],size=1,dim=3,lam=0,lo,hi,dirn=[1,0,0],data=null,mvp,seeds=null;const range={};
+  if(!gl){$('#tip').textContent='This browser cannot draw in three dimensions; runs work all the same.';return{body(){},result(v){data=v},paint(){},save(){},range}}
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,'attribute vec3 p,n,c;uniform mat4 m;uniform vec3 e;uniform float lit;varying vec3 v;void main(){gl_Position=m*vec4(p,1.);vec3 l=normalize(e+vec3(.3,.9,.2));float a=abs(dot(normalize(n),l));v=lit>.5?c*(.5+.5*a)+vec3(.05*pow(a,12.)):c;}'));
+  gl.attachShader(P,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.);}'));gl.linkProgram(P);gl.useProgram(P);const A={p:gl.getAttribLocation(P,'p'),n:gl.getAttribLocation(P,'n'),c:gl.getAttribLocation(P,'c')},U={m:gl.getUniformLocation(P,'m'),e:gl.getUniformLocation(P,'e'),lit:gl.getUniformLocation(P,'lit')};
+  // x along the flow, height up: (x, z, -y) in space, (x, y, z) in the plane
+  const turn=(a)=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i+=3){o[i]=a[i];if(dim===3){o[i+1]=a[i+2];o[i+2]=-a[i+1]}else{o[i+1]=a[i+1];o[i+2]=a[i+2]}}return o},pt=q=>dim===3?[q[0],q[2],-q[1]]:q;
+  const normals=a=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i+=9){const u=[a[i+3]-a[i],a[i+4]-a[i+1],a[i+5]-a[i+2]],v=[a[i+6]-a[i],a[i+7]-a[i+1],a[i+8]-a[i+2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(let k=0;k<9;k++)o[i+k]=n[k%3]}return o};
+  const buf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b},drop=()=>{for(const q of parts)for(const k of['p','n','c'])q[k]&&gl.deleteBuffer(q[k]);parts=[]};
+  const flat=(n,col)=>{const o=new Float32Array(n);for(let i=0;i<n;i+=3)o.set(col,i);return o};
+  const colours=(v,m,r,ratio)=>{const o=new Float32Array(v.length*3);for(let i=0;i<v.length;i++){const t=ratio?(v[i]<1?.25*v[i]:.25+.75*Math.sqrt((v[i]-1)/(r[1]-1))):(v[i]-r[0])/((r[1]-r[0])||1);o.set(pick(m,t),3*i)}return o};
+  function limits(v,k){const s=Float32Array.from(v).sort(),q=f=>s[Math.min(s.length-1,Math.floor(f*s.length))];if(k==='M')return[0,q(.995)];if(k==='rho')return[0,Math.max(1.5,q(.998))];if(k==='T')return[1,Math.max(1.2,q(.998))];return[Math.min(0,q(.002)),q(.997)]}
+  function frame(a,b,L){c=pt([0,1,2].map(i=>(a[i]+b[i])/2));lo=a;hi=b;size=L}
+  function look(){const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devicePixelRatio||1,2);for(const x of[cv,ink])if(x.width!==Math.round(w*r)||x.height!==Math.round(h*r)){x.width=Math.round(w*r);x.height=Math.round(h*r)}
+    const f=1/Math.tan(.25),asp=w/h,D=size*4.3*cam.d*Math.max(1,1.15/asp),cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pit),sp=Math.sin(cam.pit),e=[sy*cp,sp,cy*cp],s=[cy,0,-sy],u=[-sy*sp,cp,-cy*sp],eye=[0,1,2].map(i=>c[i]+e[i]*D),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],n=D*.02,z=D+size*60;
+    const V=[s[0],u[0],e[0],0,s[1],u[1],e[1],0,s[2],u[2],e[2],0,-dot(s,eye),-dot(u,eye),-dot(e,eye),1],Q=[f/asp,0,0,0,0,f,0,0,0,0,-(z+n)/(z-n),-1,0,0,-2*z*n/(z-n),0];mvp=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let t=0;for(let k=0;k<4;k++)t+=Q[k*4+j]*V[i*4+k];mvp[i*4+j]=t}return{e,r,w,h}}
+  const project=(q,k)=>{const x=pt(q),v=[0,1,3].map(j=>mvp[j]*x[0]+mvp[4+j]*x[1]+mvp[8+j]*x[2]+mvp[12+j]);return[(v[0]/v[2]*.5+.5)*k.w,(.5-v[1]/v[2]*.5)*k.h,v[2]]};
+  let due=false;const draw=()=>{if(!due){due=true;requestAnimationFrame(()=>{due=false;paintAll()})}};
+  function paintAll(){const k=look();gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...FIELD,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(U.m,false,mvp);gl.uniform3fv(U.e,k.e);
+    for(const q of parts){gl.uniform1f(U.lit,q.lit);if(!q.lit&&q.mode===gl.TRIANGLES){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1)}else gl.disable(gl.POLYGON_OFFSET_FILL);for(const a in A){if(q[a]){gl.bindBuffer(gl.ARRAY_BUFFER,q[a]);gl.enableVertexAttribArray(A[a]);gl.vertexAttribPointer(A[a],3,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(A[a]);gl.vertexAttrib3f(A[a],0,1,0)}}gl.drawArrays(q.mode,0,q.count)}
+    g2.setTransform(k.r,0,0,k.r,0,0);g2.clearRect(0,0,k.w,k.h);if(lo)ruler(k)}
+  function ruler(k){const low=dim===3?2:1,y=lo[low]-.17*size,z=dim===3?lo[1]:0,at=x=>{const q=[x,0,0];q[low]=y;if(dim===3)q[1]=z*.6;return q},cap=Math.min(lam,1.45*size),a=project(at(lo[0]),k),b=project(at(lo[0]+cap),k);g2.lineCap='butt';g2.font='15px '+getComputedStyle(document.body).fontFamily;const px=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    g2.strokeStyle='#f0b400';g2.lineWidth=5;g2.beginPath();g2.moveTo(a[0],a[1]);g2.lineTo(b[0],b[1]);g2.stroke();const nx=-(b[1]-a[1])/(px||1),ny=(b[0]-a[0])/(px||1);g2.strokeStyle='#22282b';g2.lineWidth=1.6;for(const q of lam>cap?[a]:[a,b]){g2.beginPath();g2.moveTo(q[0]-nx*7,q[1]-ny*7);g2.lineTo(q[0]+nx*7,q[1]+ny*7);g2.stroke()}
+    if(lam>cap){const d=[(b[0]-a[0])/px,(b[1]-a[1])/px];g2.fillStyle='#f0b400';g2.beginPath();g2.moveTo(b[0]+d[0]*15,b[1]+d[1]*15);g2.lineTo(b[0]+nx*8,b[1]+ny*8);g2.lineTo(b[0]-nx*8,b[1]-ny*8);g2.fill()}
+    const word=(t,x,y)=>{g2.lineJoin='round';g2.lineWidth=4.5;g2.strokeStyle='rgba(233,238,239,.9)';g2.strokeText(t,x,y);g2.fillStyle='#22282b';g2.fillText(t,x,y)};word('Mean free path '+len(lam)+(lam>cap?', '+fmt(lam/size,2)+' lengths of the body':px<3?', too short to draw':''),Math.max(8,a[0]),Math.max(a[1],b[1])+25);
+    const A0=pt(dirn),m=pt([(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2]),back=q=>dim===3?[q[0],-q[2],q[1]]:q,p=back(m.map((x,i)=>x-A0[i]*1.02*size)),q=back(m.map((x,i)=>x-A0[i]*.72*size)),s=project(p,k),t=project(q,k),w=Math.atan2(t[1]-s[1],t[0]-s[0]);g2.strokeStyle=g2.fillStyle='#22282b';g2.lineWidth=2;g2.beginPath();g2.moveTo(s[0],s[1]);g2.lineTo(t[0],t[1]);g2.stroke();g2.beginPath();g2.moveTo(t[0]+11*Math.cos(w),t[1]+11*Math.sin(w));g2.lineTo(t[0]+6*Math.cos(w+2.1),t[1]+6*Math.sin(w+2.1));g2.lineTo(t[0]+6*Math.cos(w-2.1),t[1]+6*Math.sin(w-2.1));g2.fill();word('Flow',s[0]-4,s[1]-11)}
+  // a few molecules of the gas at rest: straight flights with the mean length lam between collisions, always the same dice
+  function molecules(){if(!seeds){let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;seeds=[];for(let i=0;i<34;i++){const f=[];for(let j=0;j<420;j++){const c=2*R()-1,a=2*Math.PI*R();f.push([-Math.log(R()),Math.sqrt(1-c*c)*Math.cos(a),Math.sqrt(1-c*c)*Math.sin(a),c])}seeds.push({x:[R(),R(),R()],f})}}
+    const o=[],m=[0,1,2].map(i=>(lo[i]+hi[i])/2),L=size;for(const q of seeds){let x=[lo[0]-L*(1.05*q.x[0]+.08),m[1]+L*1.5*(q.x[1]-.5),m[2]+L*1.3*(q.x[2]-.5)*(dim===2?.4:1)],left=.62*L;for(const f of q.f){const d=Math.min(f[0]*lam,left),y=[x[0]+d*f[1],x[1]+d*f[2],x[2]+d*f[3]*(dim===2?.3:1)];o.push(...x,...y);x=y;left-=d;if(left<=0)break}}return new Float32Array(o)}
+  return{range,
+    body(g){drop();data=null;dim=g.dim;lam=g.lam;dirn=g.direction;frame(g.lo,g.hi,g.length);const p=turn(f32(g.triangles));parts.push({p:buf(p),n:buf(normals(p)),c:buf(flat(p.length,rgb('#4a555a'))),count:p.length/3,mode:gl.TRIANGLES,lit:1});const m=turn(molecules());parts.push({p:buf(m),n:null,c:buf(flat(m.length,rgb('#5f6d73'))),count:m.length/3,mode:gl.LINES,lit:0});if(dim===2&&cam.auto!==2)Object.assign(cam,{yaw:-.34,pit:.24,auto:2});if(dim===3&&cam.auto!==3)Object.assign(cam,{yaw:-.62,pit:.27,auto:3});$('#show').innerHTML='';draw()},
+    result(v){dim=v.dim;lam=v.lam;dirn=v.direction;frame(v.lo,v.hi,v.length);data={s:turn(f32(v.skin.points)),c:turn(f32(v.cut.points)),v:{}};for(const k in v.skin.values)data.v[k]=f32(v.skin.values[k]);for(const k in v.cut.values)data.v[k]=f32(v.cut.values[k]);for(const k in data.v)range[k]=limits(data.v[k],k);this.paint()},
+    paint(){if(!data)return;drop();parts.push({p:buf(data.s),n:buf(normals(data.s)),c:buf(colours(data.v[surf],MAP[surf],range[surf])),count:data.s.length/3,mode:gl.TRIANGLES,lit:1});if(plane)parts.push({p:buf(data.c),n:null,c:buf(colours(data.v[plane],MAP[plane],range[plane],plane==='rho')),count:data.c.length/3,mode:gl.TRIANGLES,lit:0});draw()},
+    save(n){paintAll();const o=E('canvas',{width:cv.width,height:cv.height}),x=o.getContext('2d');x.drawImage(cv,0,0);x.drawImage(ink,0,0);o.toBlob(b=>{const a=E('a',{href:URL.createObjectURL(b),download:n});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)})},
+    draw,cam,start(){let p=new Map(),gap=0;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);p.set(e.pointerId,[e.clientX,e.clientY])};cv.onpointermove=e=>{const o=p.get(e.pointerId);if(!o)return;if(p.size===1){cam.yaw-=(e.clientX-o[0])*.008;cam.pit=Math.max(-1.5,Math.min(1.5,cam.pit+(e.clientY-o[1])*.008))}p.set(e.pointerId,[e.clientX,e.clientY]);if(p.size===2){const[a,b]=[...p.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)cam.d=Math.max(.2,Math.min(6,cam.d*gap/d));gap=d}draw()};cv.onpointerup=cv.onpointercancel=e=>{p.delete(e.pointerId);gap=0};cv.addEventListener('wheel',e=>{e.preventDefault();cam.d=Math.max(.2,Math.min(6,cam.d*Math.exp(e.deltaY*.0012)));draw()},{passive:false});new ResizeObserver(draw).observe(cv)}}})();
+scene.start&&scene.start();
+get('/api/info').then(i=>{info=i;build()}).catch(e=>{$('#left').append(E('p',{className:'bad'},e.message))});
+</script>
+</body>
+</html>

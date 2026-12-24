@@ -1,0 +1,3 @@
+SPARTA, hard spheres. Loads of the last average (surf.17000.dat), in SI units:
+stress in Pa, heat into the wall in W/m^2, along the surface elements.
+Command line: -var n 4.247e20 -var xlo -0.36 -var xhi 0.76 -var yhi 0.6 -var nx 140 -var ny 75 -var lev 5 -var r2 0.45 -var r3 0.29 -var r4 0.205 -var r5 0.166 -var fnum 1.3e14 -var dt1 1.5e-7 -var trans 7000 -var dt2 7e-8 -var samp 1000 -var total 12000 (stopped after 10000 to 11000 steps of averages)
