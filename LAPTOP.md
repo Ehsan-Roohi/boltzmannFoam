@@ -59,6 +59,8 @@ In the terminal:
     boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500
     boltzmannRun naca2412 --mach 2 --kn 0.05 --alpha 10 --method Shakhov
     boltzmannRun mybody.stl --unit mm --mach 8 --density 1e-5 --wall 400
+    boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500 --method VariableHardSphere
+    boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500 --accuracy 1
     boltzmannRun --help
 
 Both make the mesh, choose the velocity grid, run the solver and write a folder `results` with
@@ -77,7 +79,7 @@ With Docker, start a shell in the folder with the case and load `/opt/boltzmannF
 | choice | what is there |
 |---|---|
 | bodies | 7 solids, 6 plane shapes, every four-digit NACA aerofoil, any closed STL file, any closed line of x y points |
-| methods | `HardSphere` and `CarlemanHardSphere` (full Boltzmann integral), `Shakhov`, `EllipsoidalBGK`, `BGK` (models), `NoBinaryCollision` (free molecules) |
+| methods | `HardSphere`, `VariableHardSphere` and `CarlemanHardSphere` (full Boltzmann integral), `Shakhov`, `EllipsoidalBGK`, `BGK` (models), `NoBinaryCollision` (free molecules) |
 | gas | Ar, He, Ne, Kr, Xe; N2 and air as gases without rotation |
 | walls | one temperature, diffuse or partly specular (`--accommodation`) |
 | flow | from the side of x, any speed, any angle of attack |
@@ -85,6 +87,16 @@ With Docker, start a shell in the folder with the case and load `/opt/boltzmannF
 The page and `boltzmannRun` are for flow around a body. Flow inside channels, several walls at
 different temperatures, unsteady runs and everything else that `boltzmannFoam` can do need a
 case of their own; start from `tutorials/`.
+
+Which method? `VariableHardSphere` has the viscosity of the gas (for argon it goes with the power
+0.81 of the temperature) in the full Boltzmann integral: take it to compare with measurements or
+with DSMC, which mostly uses variable hard spheres too. `HardSphere` has the power 0.5; in a hot
+shock layer that is far too little viscosity. `Shakhov` is many times faster and takes the
+same viscosity with `--omega 0.81`: good for trying things out, and at low Knudsen numbers for the result.
+
+`--accuracy 1` repeats the run on finer and finer meshes until the numerical error of drag, lift
+and heat is below 1 %, and prints them with that error. The table that it writes is what a
+paper needs to show that a result does not depend on the grid.
 
 ## How good, how long
 

@@ -14,7 +14,6 @@ Description
     message per neighbour.
 \*---------------------------------------------------------------------------*/
 
-#include "leastSquaresVectors.H"
 #include "meshWavePatchDistMethod.H"
 #include "processorFvPatch.H"
 #include "cyclicFvPatch.H"
@@ -61,6 +60,7 @@ void Foam::BoltzmannCloud<ParcelType>::moveBin
     const scalar rDeltaT
 )
 {
+    collideBin(b);
     residualBin
     (
         b,
@@ -151,9 +151,9 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
 
     if (second && !own1)
     {
-        const leastSquaresVectors& ls = leastSquaresVectors::New(mesh_);
-        const surfaceVectorField& pV = ls.pVectors();
-        const surfaceVectorField& nV = ls.nVectors();
+        if (!lsP_.valid()) setGradientVectors();
+        const surfaceVectorField& pV = lsP_();
+        const surfaceVectorField& nV = lsN_();
 
         std::fill(grad_.begin(), grad_.end(), real(0));
 
@@ -198,6 +198,42 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
                 }
             }
         }
+
+        // What leaves through an uncoupled face is extrapolated from the cell
+        // and says nothing about the gradient. Its last value is taken out
+        // again and replaced by the one that the other neighbours give: with
+        // e = a.g + (a.p) e, a from the cell to the face, e = a.g/(1 - a.p).
+        // Left in, it follows its own extrapolation, slowly.
+        forAll(bm, patchi)
+        {
+            if (bStart_[patchi] < 0) continue;
+            const labelUList& fc = bm[patchi].faceCells();
+            const vectorField& p = pV.boundaryField()[patchi];
+            const vectorField& S = Sf.boundaryField()[patchi];
+            const vectorField& X = Cf.boundaryField()[patchi];
+
+            forAll(fc, i)
+            {
+                const real* __restrict__ fP = cell(fc[i]);
+                const real* __restrict__ fN = bnd(bStart_[patchi] + i);
+                real* __restrict__ g = grd(fc[i]);
+                const vector to(X[i] - C[fc[i]]);
+                const scalar own = to & p[i];
+                const vec pi(p[i]), a(to), s(S[i]);
+                const real w = real(own);
+                const real m = real(own < 0.999 ? 1/(1 - own) : 0);
+
+                #pragma omp simd
+                for (label k = 0; k < nk; ++k)
+                {
+                    const real phi = s.x*cx[k] + s.y*cy[k] + s.z*cz[k];
+                    const real old = fN[k] - fP[k];
+                    const real e = a.x*g[k] + a.y*g[nk + k] + a.z*g[2*nk + k];
+                    const real d = phi > 0 ? (e - w*old)*m - old : real(0);
+                    g[k] += pi.x*d; g[nk + k] += pi.y*d; g[2*nk + k] += pi.z*d;
+                }
+            }
+        }
     }
 
 
@@ -206,8 +242,8 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
     for (label c = 0; c < nC; ++c)
     {
         const real* __restrict__ f = cell(c);
-        const real* __restrict__ G = gain_.cdata() + c*nK + k0;
-        const real* __restrict__ nu = nu_.cdata() + c*nK + k0;
+        const real* __restrict__ G = ofBin(gain_, c, k0, nk);
+        const real* __restrict__ nu = ofBin(nu_, c, k0, nk);
         real* __restrict__ r = res(c);
         const real v = V[c];
 
@@ -465,6 +501,89 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
         }
     }
     if (corrected_) jumpFluxes(b);
+}
+
+
+template<class ParcelType>
+void Foam::BoltzmannCloud<ParcelType>::setGradientVectors()
+{
+    // The weights are those of leastSquaresVectors: area/distance^2, times the
+    // share of the other cell. That class puts an uncoupled face at the foot of
+    // the normal from the cell centre. In a cell that is not above the middle of
+    // its wall face, as at a sharp edge where layers of cells run out, the value
+    // at the face centre then turns the gradient, and the gradient the value.
+    lsP_.reset
+    (
+        new surfaceVectorField
+        (
+            IOobject
+            (
+                "gradientP", mesh_.time().timeName(), mesh_,
+                IOobject::NO_READ, IOobject::NO_WRITE, false
+            ),
+            mesh_,
+            dimensionedVector("zero", dimless/dimLength, Zero)
+        )
+    );
+    lsN_.reset(new surfaceVectorField("gradientN", lsP_()));
+    surfaceVectorField& P = lsP_();
+    surfaceVectorField& N = lsN_();
+
+    const labelUList& own = mesh_.owner();
+    const labelUList& nei = mesh_.neighbour();
+    const vectorField& C = mesh_.C().primitiveField();
+    const surfaceScalarField& w = mesh_.weights();
+    const surfaceScalarField& A = mesh_.magSf();
+    const fvBoundaryMesh& bm = mesh_.boundary();
+
+    auto toFace = [&](const label patchi) -> tmp<vectorField>
+    {
+        if (bm[patchi].coupled()) return bm[patchi].delta();
+        return bm[patchi].Cf() - vectorField(C, bm[patchi].faceCells());
+    };
+
+    symmTensorField dd(mesh_.nCells(), Zero);
+    forAll(own, i)
+    {
+        const vector d(C[nei[i]] - C[own[i]]);
+        const symmTensor t((A[i]/magSqr(d))*sqr(d));
+        dd[own[i]] += (1 - w[i])*t;
+        dd[nei[i]] += w[i]*t;
+    }
+    forAll(bm, patchi)
+    {
+        const vectorField d(toFace(patchi));
+        const scalarField& a = A.boundaryField()[patchi];
+        const scalarField& wp = w.boundaryField()[patchi];
+        const labelUList& fc = bm[patchi].faceCells();
+        forAll(d, i)
+        {
+            const scalar share = bm[patchi].coupled() ? 1 - wp[i] : 1;
+            dd[fc[i]] += (share*a[i]/magSqr(d[i]))*sqr(d[i]);
+        }
+    }
+
+    const symmTensorField I(inv(dd));
+    forAll(own, i)
+    {
+        const vector d(C[nei[i]] - C[own[i]]);
+        const scalar t = A[i]/magSqr(d);
+        P[i] = (1 - w[i])*t*(I[own[i]] & d);
+        N[i] = -w[i]*t*(I[nei[i]] & d);
+    }
+    forAll(bm, patchi)
+    {
+        const vectorField d(toFace(patchi));
+        const scalarField& a = A.boundaryField()[patchi];
+        const scalarField& wp = w.boundaryField()[patchi];
+        const labelUList& fc = bm[patchi].faceCells();
+        vectorField& p = P.boundaryFieldRef()[patchi];
+        forAll(d, i)
+        {
+            const scalar share = bm[patchi].coupled() ? 1 - wp[i] : 1;
+            p[i] = (share*a[i]/magSqr(d[i]))*(I[fc[i]] & d[i]);
+        }
+    }
 }
 
 
@@ -825,7 +944,7 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
 
         for (const label c : order_[b])
         {
-            const real* __restrict__ nu = nu_.cdata() + c*nK + k0;
+            const real* __restrict__ nu = ofBin(nu_, c, k0, nk);
             const real* __restrict__ r = res(c);
             real* __restrict__ d = df_.data() + std::size_t(c)*nk;
             const real v = V[c];
@@ -883,7 +1002,6 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
     // 1 - relaxation*beta: a value below one is needed where beta comes close
     // to 2.
 
-    const real relax = relax_;
     const bool keep = steady_;
 
 
@@ -893,6 +1011,7 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
         real* __restrict__ d = df_.data() + std::size_t(c)*nk;
         const real floor =
             -1e-6*rho_[c]/(::pow(theta_[c], 1.5)*grid_->f0());
+        const real relax = damp_.size() ? relax_*damp_[c] : relax_;
 
         #pragma omp simd
         for (label k = 0; k < nk; ++k)
@@ -914,8 +1033,8 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
             // conservation, because the gain lags behind the loss. With a
             // centred step the collision term itself is extrapolated in time
             // and no longer exactly conservative for f.
-            const real* __restrict__ nu = nu_.cdata() + c*nK + k0;
-            const real* __restrict__ G = gain_.cdata() + c*nK + k0;
+            const real* __restrict__ nu = ofBin(nu_, c, k0, nk);
+            const real* __restrict__ G = ofBin(gain_, c, k0, nk);
             const bool centred = centred_;
             scalar m0 = 0, mx = 0, my = 0, mz = 0, me = 0;
 

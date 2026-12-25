@@ -108,10 +108,36 @@ private:
         //- Largest relative invariant defect before the correction
         mutable scalar rawDefect_, cellDefect_;
 
-        mutable realList work_;
+        mutable realList work_, workG_, workNu_;
 
 
 protected:
+
+        //- Whether the correction is one of the loss frequency
+        bool weighted() const
+        {
+            return
+                projection_ == collisionProjection::weighted
+             || projection_ == collisionProjection::none;
+        }
+
+        //- collide() of a pointwise() model
+        void gainLossOf
+        (
+            const real* f,
+            const gasState& s,
+            real* G,
+            real* nu
+        ) const
+        {
+            const VelocityGrid<real>& grid = owner_.velocityGrid();
+            FixedList<real, 1536> g;
+            cellTerm t;
+            describe(f, s, t);
+            grid.maxwellianFactors(t.S, g.data());
+            gainAt(t, g.cdata(), 0, grid.size(), G);
+            std::fill(nu, nu + grid.size(), real(t.v));
+        }
 
         //- What the last call of conserve() has done
         mutable collisionRecord last_;
@@ -223,6 +249,9 @@ public:
         //- Viscosity at theta = R T
         scalar mu(const scalar theta) const;
 
+        //- Temperature that the diameter of the molecules belongs to
+        scalar Tref() const { return Tref_; }
+
 
     // Member Functions
 
@@ -280,6 +309,57 @@ public:
         (
             const real* f,
             const gasState& s,
+            real* G,
+            real* nu
+        ) const;
+
+        //- Whether describe() and gainAt() say all about the collision term.
+        //  Its two arrays over all cells and nodes need not be kept then.
+        virtual bool pointwise() const { return false; }
+
+        //- Moments of f that gain and loss depend on; pointwise() models
+        virtual void describe
+        (
+            const real* f,
+            const gasState& s,
+            cellTerm& t
+        ) const
+        {
+            NotImplemented;
+        }
+
+        //- Gain at the n nodes from k0 on, before the correction; g holds the
+        //  factors of the Maxwellian of the gas; pointwise() models
+        virtual void gainAt
+        (
+            const cellTerm& t,
+            const real* g,
+            const label k0,
+            const label n,
+            real* G
+        ) const
+        {
+            NotImplemented;
+        }
+
+        //- collide() in two steps: all that depends on the whole of f first,
+        //  with g the factors of the Maxwellians of t.S and t.W (6 x nodes()
+        //  numbers), then gain and loss of any group of nodes. The numbers are
+        //  those of collide().
+        void prepare
+        (
+            const real* f,
+            const gasState& s,
+            cellTerm& t,
+            real* g
+        ) const;
+        void collideAt
+        (
+            const real* f,
+            const cellTerm& t,
+            const real* g,
+            const label k0,
+            const label n,
             real* G,
             real* nu
         ) const;

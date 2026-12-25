@@ -298,6 +298,46 @@ def open_edges(solids):
     return min(count(triangles(solids)), sum(count(t) for _, t in solids))
 
 
+def leading(body, flow, angle=60.):
+    """sharp edges, below `angle` degrees inside, that point against the stream: corner points of a
+    plane line, or edges of a surface as pairs of points"""
+    flow = np.asarray(flow, float)/np.linalg.norm(flow)
+    if isinstance(body, np.ndarray) and body.ndim == 2 and body.shape[1] == 2:
+        x = body[:-1] if np.allclose(body[0], body[-1]) else body
+        a, b = np.roll(x, 1, 0) - x, np.roll(x, -1, 0) - x
+        a, b = a/np.linalg.norm(a, axis=1)[:, None], b/np.linalg.norm(b, axis=1)[:, None]
+        area = .5*(x[:, 0]*np.roll(x[:, 1], -1) - np.roll(x[:, 0], -1)*x[:, 1]).sum()
+        turn = (b[:, 0]*a[:, 1] - b[:, 1]*a[:, 0])*np.sign(area)       # above 0 where the corner sticks out
+        ok = ((a*b).sum(1) > np.cos(np.radians(angle))) & (turn > 0) & ((a + b) @ flow > .5*np.linalg.norm(a + b, axis=1))
+        return [tuple(p) for p in x[ok]]
+    t = triangles(body)
+    size = np.ptp(t.reshape(-1, 3), axis=0).max()
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    s = np.linalg.norm(n, axis=1)
+    t, n = t[s > 1e-12*size**2], (n/np.maximum(s, 1e-300)[:, None])[s > 1e-12*size**2]
+    k = np.round(t.reshape(-1, 3)/(size*1e-6)).astype(np.int64)
+    _, first, i = np.unique(k, axis=0, return_index=True, return_inverse=True)
+    i, X = i.reshape(-1, 3), t.reshape(-1, 3)[first]
+    known, out = {}, []
+    for f, (p, q, r) in enumerate(i):
+        for a, b, c in ((p, q, r), (q, r, p), (r, p, q)):
+            e = (min(a, b), max(a, b))
+            if e not in known:
+                known[e] = (f, c)
+                continue
+            g, d = known[e]
+            m = (X[a] + X[b])/2
+            u, v = X[c] - m, X[d] - m
+            l = (X[b] - X[a])/max(np.linalg.norm(X[b] - X[a]), 1e-300)
+            u, v = u - (u @ l)*l, v - (v @ l)*l
+            u, v = u/max(np.linalg.norm(u), 1e-300), v/max(np.linalg.norm(v), 1e-300)
+            w = u + v
+            # sharp, sticking out of the body, and met by the stream
+            if u @ v > np.cos(np.radians(angle)) and (n[f] + n[g]) @ w < 0 and w @ flow > .3*np.linalg.norm(w):
+                out.append((tuple(X[a]), tuple(X[b])))
+    return out
+
+
 def symmetric(body, axis):
     """whether the mirror image in x_axis = 0 is the body itself, judged by the integrals of
     odd functions up to the third degree over the surface"""

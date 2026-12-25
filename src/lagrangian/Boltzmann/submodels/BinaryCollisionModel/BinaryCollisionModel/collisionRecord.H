@@ -72,6 +72,25 @@ struct collisionRecord
     }
 };
 
+
+//- What a relaxation model needs to know of a cell to give its gain and its
+//  loss frequency at any node
+struct cellTerm
+{
+    //- State of the gas, and the one of the weight of the correction
+    gasState S, W;
+
+    //- Loss frequency and factor of the gain
+    scalar v, a;
+
+    //- Heat flux (Shakhov), inverse of the tensor (ellipsoidal BGK)
+    vector q;
+    symmTensor B;
+
+    //- Change of the loss frequency that restores the collision invariants
+    scalar L[5];
+};
+
 } // End namespace Foam
 
 #endif

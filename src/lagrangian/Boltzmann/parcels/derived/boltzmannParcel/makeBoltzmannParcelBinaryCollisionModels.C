@@ -23,6 +23,7 @@ Description
 #include "EllipsoidalBGK.H"
 #include "Shakhov.H"
 #include "HardSphere.H"
+#include "VariableHardSphere.H"
 #include "CarlemanHardSphere.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -39,6 +40,7 @@ namespace Foam
     makeBinaryCollisionModelType(EllipsoidalBGK, CloudType);
     makeBinaryCollisionModelType(Shakhov, CloudType);
     makeBinaryCollisionModelType(HardSphere, CloudType);
+    makeBinaryCollisionModelType(VariableHardSphere, CloudType);
     makeBinaryCollisionModelType(CarlemanHardSphere, CloudType);
 }
 

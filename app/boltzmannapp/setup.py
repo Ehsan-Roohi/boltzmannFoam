@@ -9,20 +9,23 @@ from . import shapes
 
 KB = 1.380649e-23
 
-# mass [kg], diameter [m]
+# mass [kg]; diameter [m] and exponent of the viscosity as variable hard spheres at 273 K, after
+# G. A. Bird, Molecular Gas Dynamics and the Direct Simulation of Gas Flows, 1994, appendix A
 GAS = {
-    'Ar': (6.63e-26, 4.17e-10), 'He': (6.65e-27, 2.33e-10), 'Ne': (3.35e-26, 2.77e-10),
-    'Kr': (1.39e-25, 4.76e-10), 'Xe': (2.18e-25, 5.74e-10),
-    'N2': (4.65e-26, 4.17e-10), 'air': (4.81e-26, 4.19e-10)}
+    'Ar': (6.63e-26, 4.17e-10, .81), 'He': (6.65e-27, 2.33e-10, .66), 'Ne': (3.35e-26, 2.77e-10, .66),
+    'Kr': (1.39e-25, 4.76e-10, .80), 'Xe': (2.18e-25, 5.74e-10, .85),
+    'N2': (4.65e-26, 4.17e-10, .74), 'air': (4.81e-26, 4.19e-10, .77)}
 MONATOMIC = ('Ar', 'He', 'Ne', 'Kr', 'Xe')
 
 METHODS = {
-    'HardSphere': 'full Boltzmann integral, fast spectral method',
+    'HardSphere': 'full Boltzmann integral for hard spheres, fast spectral method',
+    'VariableHardSphere': 'the same with the viscosity law of the gas, or that of --omega',
     'CarlemanHardSphere': 'full Boltzmann integral, discrete velocities',
     'Shakhov': 'relaxation model with the right heat conduction',
     'EllipsoidalBGK': 'relaxation model with the right heat conduction',
     'BGK': 'simplest relaxation model',
     'NoBinaryCollision': 'no collisions, free-molecular flow'}
+FULL = ('HardSphere', 'VariableHardSphere', 'CarlemanHardSphere')
 
 QUALITY = {
     # cells over the thickness and at most over the length of the body (space, plane);
@@ -33,7 +36,8 @@ QUALITY = {
 
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
                 kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', accommodation=1.,
-                symmetry='auto', steps=300)
+                symmetry='auto', steps=300, omega=None, tref=None, diameter=None, start=None,
+                refine=None, velocities=None, still=None)
 
 
 def header(name, cls='dictionary'):
@@ -67,7 +71,13 @@ class Problem:
             raise ValueError('method "%s" is not one of %s' % (p['method'], ', '.join(METHODS)))
         if p['quality'] not in QUALITY:
             raise ValueError('quality is fast, normal or fine')
-        self.Q = QUALITY[p['quality']]
+        self.Q = dict(QUALITY[p['quality']])
+        if p['still']:                          # loads that have to stand still within a smaller share
+            k = min(1., float(p['still'])/self.Q['steady'])
+            self.Q['steady'] *= k
+            self.Q['tol'] *= k
+        # factors by which cells are smaller, and velocity nodes closer, than those of the quality
+        self.refine, self.dense = float(p['refine'] or 1), float(p['velocities'] or 1)
         self.dim, body = shapes.get(str(p['shape']))
         self.name = re.sub(r'\W+', '_', os.path.splitext(os.path.basename(str(p['shape'])))[0]) or 'body'
 
@@ -87,8 +97,16 @@ class Problem:
         self.skin = shapes.skin(self.body)
         self.open = 0 if self.dim == 2 else shapes.open_edges(self.body)
 
-        # gas
-        self.m, self.d = GAS[p['gas']]
+        # gas; with an exponent omega other than 0.5 the viscosity of variable hard spheres,
+        # whose diameter belongs to the temperature tref
+        self.m, self.d, w = GAS[p['gas']]
+        self.d = float(p['diameter'] or self.d)
+        self.omega = float(p['omega'] or (w if p['method'] == 'VariableHardSphere' else .5))
+        self.Tref = float(p['tref'] or 273.)
+        if not .5 <= self.omega <= 1:
+            raise ValueError('the exponent omega of the viscosity lies between 0.5 (hard spheres) and 1 (Maxwell molecules)')
+        if self.omega != .5 and p['method'] in ('HardSphere', 'CarlemanHardSphere'):
+            raise ValueError('%s is the collision integral of hard spheres, omega 0.5. For another viscosity take VariableHardSphere, or a relaxation model such as Shakhov' % p['method'])
         self.R = KB/self.m
         self.T, self.Tw = float(p['temperature']), float(p['wall'])
         self.a = math.sqrt(5/3*self.R*self.T)
@@ -96,7 +114,7 @@ class Problem:
         self.M = self.U/self.a
         if self.U <= 0:
             raise ValueError('the free stream needs a speed')
-        sig = math.sqrt(2)*math.pi*self.d**2
+        sig = math.sqrt(2)*math.pi*self.d**2*(self.Tref/self.T)**(self.omega - .5)
         self.n = p['density']/self.m if p['density'] else 1/(sig*p['kn']*self.lref)
         self.rho = self.n*self.m
         self.lam = 1/(sig*self.n)
@@ -119,9 +137,10 @@ class Problem:
         self.part = .5**len(cut)
         self.area = shapes.frontal(self.body, self.dirn[:self.dim])
         self.finer = 0          # steps by which the background mesh is made finer
+        self.sharp = 2 if self.dim == 2 else 1      # halvings of the cells at sharp leading edges
         self.wide = 1.          # factor on the cells to stay within the budget
         self._mesh()
-        while self.guess() > self.Q['budget'][3 - self.dim] and self.wide < 4:
+        while self.guess() > self.Q['budget'][3 - self.dim]*self.refine**self.dim and self.wide < 4:
             self.wide *= 1.08
             self._mesh()
         self._velocities()
@@ -131,7 +150,7 @@ class Problem:
     def _mesh(self):
         i = 0 if self.dim == 3 else 2
         n, most = self.Q['cells'][i:i + 2]
-        h = max(self.thick/n, self.L/most)*self.wide
+        h = max(self.thick/n, self.L/most)*self.wide/self.refine
         # diameter of the circle, or height in the plane, with the area of the shadow
         D = max(self.area if self.dim == 2 else math.sqrt(4*self.area/math.pi), .05*self.L)
         self.D = D
@@ -142,11 +161,11 @@ class Problem:
             up = min(2*off + .3*D + 10*lam, self.Q['room']*D)
             side = min(1.5*off + .5*D + 10*lam, self.Q['room']*D) + .15*self.L
             down = min((.7 if M > 4 else 1.5)*D + 3*lam, 3*D)
-            coarse = min(self.Q['lam']*lam, D/2.5)
+            coarse = min(self.Q['lam']*lam, D/2.5)/self.refine
         else:
             up = side = self.Q['far']*D
             down = 1.3*up
-            coarse = .45*D
+            coarse = .45*D/self.refine
         k = int(min(max(round(math.log2(max(coarse, h)/h)), 0), 6)) - self.finer
         k = max(k, 1 if M > 1.2 and self.input['quality'] == 'fast' else 0)
         self.h, self.h0, self.level = h, h*2**k, k
@@ -200,6 +219,7 @@ class Problem:
         self.centre = self.U/8*self.dirn
         r = (self.Q['radius'] + 1.*iso)*hot
         r = max(r, self.U*7/8 + 3.6*c(self.T))
+        r *= 1 + .15*min(self.dense - 1, 1)
         self.radius = r
         cold = c(min(self.Tw, self.T) if self.M < 1.5 else self.Tw)
         self.spacing = min((self.Q['spacing'] - .15*iso)*cold, r/6)
@@ -208,6 +228,7 @@ class Problem:
             # temperature: too many molecules drift sideways to the wall (streams of a few
             # kelvin, as in hypersonic wind tunnels)
             self.spacing = min(self.spacing, 2*c(self.T))
+        self.spacing /= self.dense
         self.nodes = int(4*math.pi/3*(r/self.spacing)**3*(.5 if self.dim == 2 else 1))
         if self.input['method'] == 'CarlemanHardSphere':
             s = self.spacing
@@ -222,10 +243,30 @@ class Problem:
     def cost(self, cells, cores=1):
         """rough time [s] and memory [GB]"""
         u = cells*self.nodes/1e6
-        w = {'HardSphere': 35., 'CarlemanHardSphere': 45., 'NoBinaryCollision': 2.5}.get(self.input['method'], 8.)
-        return w*u/(cores**.85), 16e-3*u + .3*max(1, cores/4)
+        w = {'HardSphere': 35., 'VariableHardSphere': 45., 'CarlemanHardSphere': 45., 'NoBinaryCollision': 2.5}.get(self.input['method'], 8.)
+        g = 13e-3 if self.input['method'] in FULL else 6e-3
+        return w*u/(cores**.85), g*u + .3*max(1, cores/4)
 
     # files -----------------------------------------------------------------------
+
+    def _edges(self, case):
+        """finer cells along the sharp edges that the stream meets first
+
+        The heat flux of a sharp leading edge changes over a mean free path, and the layers of
+        thin cells run out there."""
+        if self.M <= 1.2 or not self.sharp:
+            return ''
+        e = shapes.leading(self.body, self.dirn[:self.dim])
+        if self.dim == 2:
+            e = [((x, y, -self.h0), (x, y, 2*self.h0)) for x, y in e]
+        if not len(e):
+            return ''
+        pts = [q for s in e for q in s]
+        open(os.path.join(case, 'constant/triSurface/leading.eMesh'), 'w').write(
+            header('leading.eMesh', 'featureEdgeMesh') + '%d\n(\n%s\n)\n\n%d\n(\n%s\n)\n' % (
+                len(pts), '\n'.join(vec(q) for q in pts), len(e), '\n'.join('(%d %d)' % (2*i, 2*i + 1) for i in range(len(e)))))
+        k = self.level + self.sharp
+        return '{ file "leading.eMesh"; levels ((%s %d)); } ' % (num(4*self.h/2**self.sharp), k)
 
     def write(self, case):
         for d in ('0', 'system', 'constant/triSurface'):
@@ -265,7 +306,7 @@ class Problem:
         w('system/snappyHexMeshDict', header('snappyHexMeshDict') + SNAPPY % dict(
             regions='\n'.join('            %s { name %s; }' % (n, n) for n in self.walls), level=k,
             near='body { mode distance; levels ((%s %d)); }' % (num(.35*self.D), max(k - 1, 1)) if near else '',
-            between=self.Q['between'], at=vec(at), add='true' if self.layers else 'false',
+            between=self.Q['between'], at=vec(at), edges=self._edges(case), add='true' if self.layers else 'false',
             layers=' '.join('%s { nSurfaceLayers %d; }' % (n, self.layers) for n in self.walls) if self.layers else ''))
         w('system/controlDict', header('controlDict') + CONTROL % int(self.input['steps']))
         w('system/fvSchemes', header('fvSchemes') + ''.join('%s { default %s; }\n' % (a, b) for a, b in (
@@ -285,15 +326,18 @@ class Problem:
 
         I = self.input
         ball = 'type ball; centre %s; radius %s; spacing %s;' % (vec(self.centre), num(self.radius), num(self.spacing))
-        coeffs = 'HardSphereCoeffs\n{\n    angularRule     %d;\n    equilibriumTolerance %s;\n}\n' % (self.Q['rule'], num(self.Q['eq']))
+        coeffs = '%sCoeffs\n{\n%s    angularRule     %d;\n    equilibriumTolerance %s;\n}\n' % (
+            *(('VariableHardSphere', '    Tref            %s;\n' % num(self.Tref)) if I['method'] == 'VariableHardSphere' else ('HardSphere', '')), self.Q['rule'], num(self.Q['eq']))
         if I['method'] == 'CarlemanHardSphere':
             coeffs += '\nCarlemanHardSphereCoeffs\n{\n    velocityGrid { type lattice; nodes %d; spacing %s; shift %s; }\n}\n' % (self.lattice[0], num(self.lattice[1]), num(self.lattice[2]))
+        if I['method'] in ('Shakhov', 'EllipsoidalBGK', 'BGK'):
+            coeffs += '\n%sCoeffs\n{\n    Tref            %s;\n}\n' % (I['method'], num(self.Tref))
         acc = float(I['accommodation'])
         wall = 'WallInteractionModel            MaxwellianThermal;\n' if acc >= 1 else 'WallInteractionModel            MixedDiffuseSpecular;\n\nMixedDiffuseSpecularCoeffs\n{\n    diffuseFraction %s;\n}\n' % num(acc)
         tol = self.Q['tol']*min(1, self.M)
         w('constant/boltzmannProperties', header('boltzmannProperties') + PROPERTIES % dict(
             title='%s: %s at Mach %.3g, mean free path %.3g m, Knudsen number %.3g' % (self.name, I['gas'], self.M, self.lam, self.kn),
-            ball=ball, wall=wall, method=I['method'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), tol=num(tol), sur=num(.25*tol)))
+            ball=ball, wall=wall, method=I['method'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), omega=num(self.omega), tol=num(tol), sur=num(.25*tol)))
         return self
 
 
@@ -319,7 +363,8 @@ PROPERTIES = '''// %(title)s
 velocityGrid { %(ball)s }
 
 %(wall)s
-// HardSphere | CarlemanHardSphere | Shakhov | EllipsoidalBGK | BGK | NoBinaryCollision
+// HardSphere | VariableHardSphere | CarlemanHardSphere | Shakhov | EllipsoidalBGK | BGK |
+// NoBinaryCollision
 BinaryCollisionModel            %(method)s;
 
 %(coeffs)s
@@ -339,7 +384,7 @@ moleculeProperties
         mass                            %(m)s;
         diameter                        %(d)s;
         internalDegreesOfFreedom        0;
-        omega                           0.5;
+        omega                           %(omega)s;
     }
 }
 
@@ -377,7 +422,7 @@ castellatedMeshControls
     minRefinementCells  0;
     maxLoadUnbalance    0.1;
     nCellsBetweenLevels %(between)d;
-    features            ( { file "body.eMesh"; level %(level)d; } );
+    features            ( { file "body.eMesh"; level %(level)d; } %(edges)s);
     refinementSurfaces  { body { level (%(level)d %(level)d); patchInfo { type wall; } } }
     resolveFeatureAngle 30;
     refinementRegions   { %(near)s }

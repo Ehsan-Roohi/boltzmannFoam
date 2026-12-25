@@ -18,6 +18,19 @@
     phi(l.e)  = R^2 [2 sinc(z) - sinc^2(z/2)],  z = pi R (l.e)/L ,
     psi(l;e)  = 2 pi R^2 J1(z)/z,               z = pi R |l - (l.e)e|/L .
 
+  Other molecules. Bt becomes a function of x and y. For variable hard spheres,
+  whose cross-section goes with g^(-2 s) and which scatter evenly in all
+  directions, it is Bt (x^2 + y^2)^(-s), since g^2 = x^2 + y^2. The method wants
+  products of a function of x and one of y:
+
+    one term        c (2 |x| |y|)^(-s), after L. Wu et al., J. Comput. Phys. 250,
+                    27-52, 2013. The frequency of the collisions is exact for
+                    every g, the scattering goes with (sin theta)^(-s).
+    several terms   sum_j c_j exp(-b_j x^2) exp(-b_j y^2), a fit of the even
+                    scattering; costs as many times more.
+
+  phi and psi are then integrals with these functions, read off a table.
+
   Two velocity grids are allowed: f, G and nu live on Nv^3 nodes, the
   collision sums use N <= Nv Fourier modes per direction. G and nu are
   integrals over the collision partner and stay smooth where f jumps, so the
@@ -38,6 +51,7 @@
 
 #include "angularRule.H"
 #include "fftwTraits.H"
+#include "radialIntegral.H"
 #include <array>
 #include <complex>
 #include <vector>
@@ -77,16 +91,23 @@ private:
 
     const int Nv_, N_, Nh_;                     // Nh = N/2 + 1
     const double L_, R_, Bt_;
-    angularRule rule_;
+    const angularRule rule_;
+    bool mirrored_;                             // images were left out
 
     std::array<bool,3> even_;                   // f is even in this component
-    std::vector<double> weight_;                // of the directions evaluated
+    std::vector<double> weight_;                // of the products evaluated
     std::vector<Real> phi_, psi_;               // [p][mode]
     std::vector<Real> beta_;                    // beta(m,m)
     std::vector<Real> beta3_;                   // the same with g^2 in it
     std::vector<std::complex<Real>> shift_;     // phase between the two grids
 
     static int wrap(const int i, const int n) { return i <= n/2 ? i : i - n; }
+
+    void setShift();
+
+    //- phi, psi and beta for a cross-section that goes with g^(-2 s); slot has
+    //  the place of each direction of the rule among those evaluated, or -2
+    void setKernel(const double s, const int terms, const std::vector<int>& slot);
 
 public:
 
@@ -98,7 +119,9 @@ public:
         const double R,             // truncation of |x| and |y|
         const double Bt,            // kernel constant d^2/m
         const angularRule& rule,
-        const std::array<bool,3>& even = {{false, false, false}}
+        const std::array<bool,3>& even = {{false, false, false}},
+        const double s = 0,         // cross-section ~ g^(-2 s), 0 to 1/2
+        const int terms = 1         // of the kernel, see above
     );
 
     //- Gain and loss frequency on the Nv^3 cube.
@@ -127,7 +150,7 @@ public:
         double C[3]
     ) const;
 
-    //- Directions of the rule, and those that are evaluated
+    //- Directions of the rule, and the products that are evaluated
     std::size_t nDirections() const { return rule_.size(); }
     std::size_t nEvaluated() const { return weight_.size(); }
 };

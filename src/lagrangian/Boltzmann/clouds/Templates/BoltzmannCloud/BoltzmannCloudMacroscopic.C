@@ -479,6 +479,7 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
             Foam::sqrt(sqr(e[1]) + sqr(e[2]) + sqr(e[3]))/0.5
         );
         share[c] = s > 1 ? 1/s : 1;
+        if (damp_.size()) share[c] *= damp_[c];
         innerSize_ = max(innerSize_, s);
     }
     reduce(innerSize_, maxOp<scalar>());

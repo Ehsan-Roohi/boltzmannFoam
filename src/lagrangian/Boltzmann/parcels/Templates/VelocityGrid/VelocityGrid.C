@@ -157,7 +157,21 @@ Foam::VelocityGrid<Real>::VelocityGrid
         }
     }
     starts.append(n);
-    binStart_ = starts;
+
+    // Blocks of not too many nodes: what a sweep needs of a cell stays in the
+    // fast memory, and the work arrays over all cells hold one block only
+    const label most = max(size.blockNodes, label(16));
+    DynamicList<label> cuts;
+    for (label b = 0; b + 1 < starts.size(); ++b)
+    {
+        const label m = starts[b + 1] - starts[b], parts = (m + most - 1)/most;
+        for (label p = 0; p < parts; ++p)
+        {
+            cuts.append(starts[b] + label(int64_t(m)*p/parts));
+        }
+    }
+    cuts.append(n);
+    binStart_ = cuts;
 
     binDir_.setSize(binStart_.size() - 1);
     forAll(binDir_, b)
@@ -482,19 +496,44 @@ void Foam::VelocityGrid<Real>::maxwellian
     Real* __restrict__ M
 ) const
 {
-    const label n = size();
+    // separable on the cube: 3 Nv exponentials for any number of nodes
+    FixedList<Real, 1536> g;
+    maxwellianFactors(s, g.data());
+    maxwellian(s, g.cdata(), 0, size(), M);
+}
+
+
+template<class Real>
+void Foam::VelocityGrid<Real>::maxwellianFactors
+(
+    const gasState& s,
+    Real* __restrict__ g
+) const
+{
+    axisWeights(0, s.U.x(), s.theta, g);
+    axisWeights(1, s.U.y(), s.theta, g + Nv_);
+    axisWeights(2, s.U.z(), s.theta, g + 2*Nv_);
+}
+
+
+template<class Real>
+void Foam::VelocityGrid<Real>::maxwellian
+(
+    const gasState& s,
+    const Real* __restrict__ g,
+    const label k0,
+    const label n,
+    Real* __restrict__ M
+) const
+{
     const Real norm =
         s.rho/(pow(constant::mathematical::twoPi*s.theta, 1.5)*f0_);
-
-    // separable on the cube: 3 Nv exponentials for any number of nodes
-    FixedList<Real, 512> gx, gy, gz;
-    axisWeights(0, s.U.x(), s.theta, gx.data());
-    axisWeights(1, s.U.y(), s.theta, gy.data());
-    axisWeights(2, s.U.z(), s.theta, gz.data());
-
-    const label* __restrict__ ix = ix_.cdata();
-    const label* __restrict__ iy = iy_.cdata();
-    const label* __restrict__ iz = iz_.cdata();
+    const Real* __restrict__ gx = g;
+    const Real* __restrict__ gy = g + Nv_;
+    const Real* __restrict__ gz = g + 2*Nv_;
+    const label* __restrict__ ix = ix_.cdata() + k0;
+    const label* __restrict__ iy = iy_.cdata() + k0;
+    const label* __restrict__ iz = iz_.cdata() + k0;
 
     #pragma omp simd
     for (label k = 0; k < n; ++k) M[k] = norm*gx[ix[k]]*gy[iy[k]]*gz[iz[k]];

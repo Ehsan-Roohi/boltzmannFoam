@@ -39,15 +39,36 @@ void Foam::BGK<CloudType>::gainLoss
     typename CloudType::real* nu
 ) const
 {
-    const VelocityGrid<typename CloudType::real>& grid =
-        this->owner().velocityGrid();
+    this->gainLossOf(f, s, G, nu);
+}
 
-    gain(s, vector::zero, G);
-    std::fill
-    (
-        nu, nu + grid.size(),
-        typename CloudType::real(s.rho*s.theta/this->mu(s.theta))
-    );
+
+template<class CloudType>
+void Foam::BGK<CloudType>::describe
+(
+    const typename CloudType::real*,
+    const gasState& s,
+    cellTerm& t
+) const
+{
+    t.S = s;
+    t.v = s.rho*s.theta/this->mu(s.theta);
+}
+
+
+template<class CloudType>
+void Foam::BGK<CloudType>::gainAt
+(
+    const cellTerm& t,
+    const typename CloudType::real* g,
+    const label k0,
+    const label n,
+    typename CloudType::real* G
+) const
+{
+    gasState e(t.S);
+    e.rho *= t.S.rho*t.S.theta/this->mu(t.S.theta);
+    this->owner().velocityGrid().maxwellian(e, g, k0, n, G);
 }
 
 

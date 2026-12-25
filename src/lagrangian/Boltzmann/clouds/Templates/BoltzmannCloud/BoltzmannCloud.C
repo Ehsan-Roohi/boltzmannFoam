@@ -290,7 +290,9 @@ void Foam::BoltzmannCloud<ParcelType>::setVelocityGrid()
     size.halfWidth = 1.65*size.radius;
     dict.readIfPresent("halfWidth", size.halfWidth);
 
-    size.refineBins = dict.getOrDefault<Switch>("refineBins", false);
+    size.refineBins =
+        dict.getOrDefault<Switch>("refineBins", mesh_.nGeometricD() == 3);
+    size.blockNodes = dict.getOrDefault<label>("blockNodes", 512);
     const word fluxes(dict.getOrDefault<word>("oneSidedFluxes", "corrected"));
     if (fluxes != "plain" && fluxes != "corrected")
     {
@@ -353,8 +355,7 @@ void Foam::BoltzmannCloud<ParcelType>::setVelocityGrid()
        *grid_->size();
     Info<< "    " << returnReduce(mesh_.nCells(), sumOp<label>())
         << " cells x " << grid_->size() << " parcels = " << nDof
-        << " unknowns, about " << 4.3*sizeof(real)*nDof/pow3(1024.0)
-        << " GB in all" << endl;
+        << " unknowns" << endl;
 }
 
 
@@ -545,8 +546,18 @@ void Foam::BoltzmannCloud<ParcelType>::setGeometry()
             << exit(FatalError);
     }
     f_.setSize(nC*nk);
-    gain_.setSize(nC*nk);
-    nu_.setSize(nC*nk);
+
+    // Relaxation models and free flight: gain and loss of one bin at a time
+    binwise_ =
+        steady_ && !surrogateModel_.valid()
+     && (!binaryCollision().active() || binaryCollision().pointwise());
+    gain_.setSize(nC*(binwise_ ? std::size_t(nkMax_) : nk));
+    nu_.setSize(gain_.size());
+    if (binwise_ && binaryCollision().active())
+    {
+        terms_.setSize(nC);
+        factors_.setSize(std::size_t(6)*grid_->nodes()*nC);
+    }
     fb_.setSize(nBnd_*nk, real(0));
 
     const bool gradients =
@@ -558,6 +569,15 @@ void Foam::BoltzmannCloud<ParcelType>::setGeometry()
     halo_.setSize(nHalo_*nkMax_);
     haloFace_.setSize(nHalo_*nkMax_);
     sendFace_.setSize(nHalo_*nkMax_);
+
+    const scalar bytes =
+        sizeof(real)
+       *(
+            scalar(f_.size()) + gain_.size() + nu_.size() + fb_.size()
+          + grad_.size() + res_.size() + df_.size() + 3.0*halo_.size()
+        );
+    Info<< "    arrays of the parcels: "
+        << returnReduce(bytes, sumOp<scalar>())/1e9 << " GB in all" << endl;
 }
 
 
@@ -796,6 +816,14 @@ void Foam::BoltzmannCloud<ParcelType>::collisions()
     {
         const std::size_t p = std::size_t(c)*nk;
         const real* f = f_.cdata() + p;
+        if (binwise_)
+        {
+            prepareCollisions(c);
+            collisionDefect_[c] = binaryCollision().cellDefect();
+            collisionModes_[c] = binaryCollision().cellModes();
+            ++nCells;
+            continue;
+        }
         real* __restrict__ G = gain_.data() + p;
         real* nu = nu_.data() + p;
         const gasState s(state(c));
@@ -879,6 +907,38 @@ void Foam::BoltzmannCloud<ParcelType>::collisions()
             << " before the correction";
     }
     Info<< endl;
+}
+
+
+template<class ParcelType>
+void Foam::BoltzmannCloud<ParcelType>::prepareCollisions(const label c)
+{
+    binaryCollision().prepare
+    (
+        f_.cdata() + std::size_t(c)*grid_->size(),
+        state(c),
+        terms_[c],
+        factors_.data() + std::size_t(6)*grid_->nodes()*c
+    );
+}
+
+
+template<class ParcelType>
+void Foam::BoltzmannCloud<ParcelType>::collideBin(const label b)
+{
+    if (!binwise_ || !binaryCollision().active()) return;
+
+    const std::size_t nK = grid_->size(), nF = 6*grid_->nodes();
+    const label k0 = grid_->binStart(b);
+    const std::size_t nk = grid_->binStart(b + 1) - k0;
+    forAll(terms_, c)
+    {
+        binaryCollision().collideAt
+        (
+            f_.cdata() + c*nK + k0, terms_[c], factors_.cdata() + c*nF, k0, nk,
+            gain_.data() + c*nk, nu_.data() + c*nk
+        );
+    }
 }
 
 
@@ -1084,8 +1144,21 @@ void Foam::BoltzmannCloud<ParcelType>::calculateFields()
     const label nk = grid_->size();
     const scalar m = constProps_[0].mass();
 
+    // boltzmannInitialise stores one distribution function for all cells
+    const bool one = mesh_.nCells() > 1 && f_.size() == nk;
+
     forAll(rho_, c)
     {
+        if (one && c > 0)
+        {
+            rhoM_[c] = rhoM_[0];
+            rhoN_[c] = rhoN_[0];
+            momentum_[c] = momentum_[0];
+            linearKE_[c] = linearKE_[0];
+            stress_[c] = stress_[0];
+            heatFlux_[c] = heatFlux_[0];
+            continue;
+        }
         const gasMoments g(grid_->moments(f_.cdata() + std::size_t(c)*nk));
         rhoM_[c] = g.s.rho;
         rhoN_[c] = g.s.rho/m;
@@ -1422,6 +1495,13 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     nkMax_(0)
 {
     mirrorBeta_ = 0;
+    binwise_ = false;
+    if (steady_ && solution_.getOrDefault<Switch>("cellDamping", true))
+    {
+        damp_.setSize(mesh_.nCells(), 1.0);
+        lastChange_.setSize(5*mesh_.nCells(), 0.0);
+        swings_.setSize(mesh_.nCells(), 0);
+    }
     #if defined(__SSE2__)
     // Numbers below the range of the phase-space precision count as zero;
     // denormal arithmetic is slow (flush to zero, denormals are zero)
@@ -1502,13 +1582,21 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
         (
             "surrogate",
             // The Carleman kernel is cheap on the lattices that it is used on
-            binaryCollision().type() == "HardSphere" ? "Shakhov" : "none"
+            binaryCollision().type() == "HardSphere"
+         || binaryCollision().type() == "VariableHardSphere"
+          ? "Shakhov" : "none"
         )
     );
     if (steady_ && surrogate != "none" && binaryCollision().active())
     {
         dictionary d(particleProperties_);
         d.set("surrogate", surrogate);
+
+        // Same viscosity as that of the full integral
+        const word name(surrogate + "Coeffs");
+        dictionary coeffs(d.subOrEmptyDict(name));
+        if (!coeffs.found("Tref")) coeffs.set("Tref", binaryCollision().Tref());
+        d.set(name, coeffs);
         surrogateModel_ =
             BinaryCollisionModel<BoltzmannCloud<ParcelType>>::New
             (
@@ -1597,7 +1685,6 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     setVelocityGrid();
 
     const label nk = grid_->size();
-    f_.setSize(std::size_t(mesh_.nCells())*nk);
 
     // A sum of Maxwellians about the start velocity instead of one:
     //     beams ( (share (ux uy uz) temperature) ... );
@@ -1605,6 +1692,15 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     List<beam> beams;
     if (boltzmannInitialiseDict.readIfPresent("beams", beams))
     {
+        if (scalar(mesh_.nCells())*nk > scalar(labelMax))
+        {
+            FatalErrorInFunction
+                << mesh_.nCells() << " cells x " << nk << " parcels exceed the "
+                << "address range of 32-bit labels on one process." << nl
+                << "Run boltzmannInitialise -parallel on more processes."
+                << exit(FatalError);
+        }
+        f_.setSize(std::size_t(mesh_.nCells())*nk);
         realList M(nk);
         forAll(rho_, c)
         {
@@ -1623,12 +1719,11 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
         writeResults();
         Info<< "    start from " << beams.size() << " beams" << endl;
     }
-    else
+    else if (mesh_.nCells())
     {
-        forAll(rho_, c)
-        {
-            grid_->maxwellian(state(c), f_.data() + std::size_t(c)*nk);
-        }
+        // The same state everywhere: one function does for a mesh of any size
+        f_.setSize(nk);
+        grid_->maxwellian(state(0), f_.data());
     }
 
     // Fields of the start state
@@ -1693,6 +1788,37 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
         dp = max(dp, p);
         const scalar m = max(r, max(u, p));
         if (m > most.first()) most = Tuple2<scalar, point>(m, mesh_.C()[c]);
+
+        if (damp_.size())
+        {
+            // A cell whose change has turned round three times without getting
+            // smaller would swing for ever: it takes less of the next ones
+            const vector dm(rho_[c]*U_[c] - rhoOld[c]*UOld[c]);
+            const scalar q = Foam::sqrt(s.theta);
+            const scalar now[5] =
+            {
+                (rho_[c] - rhoOld[c])/s.rho,
+                dm.x()/(s.rho*q), dm.y()/(s.rho*q), dm.z()/(s.rho*q),
+                (rho_[c]*theta_[c] - rhoOld[c]*thetaOld[c])/(s.rho*s.theta)
+            };
+            scalar* before = lastChange_.data() + 5*c;
+            scalar nn = 0, nb = 0, bb = 0;
+            for (label i = 0; i < 5; ++i)
+            {
+                nn += now[i]*now[i];
+                nb += now[i]*before[i];
+                bb += before[i]*before[i];
+                before[i] = now[i];
+            }
+            if (restarted_ || nIter_ > startUpwind_)
+            {
+                const bool turned =
+                    nb < -0.5*Foam::sqrt(nn*bb) && nn > 0.36*bb;
+                swings_[c] = turned ? swings_[c] + 1 : 0;
+                if (swings_[c] > 2) damp_[c] = max(0.6*damp_[c], 0.2);
+                else if (nb > 0) damp_[c] = min(1.1*damp_[c], 1.0);
+            }
+        }
     }
     reduce(dr, maxOp<scalar>());
     reduce(du, maxOp<scalar>());

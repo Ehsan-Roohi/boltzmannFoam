@@ -14,6 +14,7 @@ License
 
 #include "HardSphere.H"
 #include "labelPair.H"
+#include "quickMath.H"
 #include "DynamicList.H"
 #include <algorithm>
 #include <cmath>
@@ -56,8 +57,10 @@ Foam::HardSphere<CloudType>::operatorFor(const label N) const
             new fsm
             (
                 grid.nodes(), N, grid.halfWidth(), cutoff_,
-                sqr(cP.d())/cP.mass()*grid.f0(), rule(this->coeffDict()),
-                {{grid.even(0), grid.even(1), grid.even(2)}}
+                sqr(cP.d())/cP.mass()*grid.f0()*kernel_,
+                rule(this->coeffDict()),
+                {{grid.even(0), grid.even(1), grid.even(2)}},
+                soft_, terms_
             )
         );
         l.ws.reset(new typename fsm::workspace(grid.nodes(), N));
@@ -426,7 +429,9 @@ bool Foam::HardSphere<CloudType>::exactMoments
     {
         const typename CloudType::parcelType::constantProperties& cP =
             this->owner().constProps(0);
-        const scalar sigma = cP.sigmaT()/cP.mass()*b->rho*unit;
+        const scalar sigma =
+            cP.sigmaT()/cP.mass()*kernel_*b->rho*std::pow(unit, 1 - 2*soft_);
+        const float soft = -soft_;
         const scalar aB = std::sqrt(b->theta)*u1;
         const vector B(u1*(b->U - U));
         const scalar p5 = std::sqrt(5.0), p3 = std::sqrt(5.0/3.0);
@@ -459,7 +464,8 @@ bool Foam::HardSphere<CloudType>::exactMoments
                 const scalar ay = u1*(y[k] - U.y()), gy = ay - vy;
                 const scalar az = u1*(z[k] - U.z()), gz = az - vz;
                 const scalar g2 = gx*gx + gy*gy + gz*gz;
-                const scalar q = scalar(r[k])*std::sqrt(g2);
+                const scalar q = scalar(r[k])*std::sqrt(g2)
+                   *quickMath::exp(soft*quickMath::ln(float(g2) + 1e-12f));
                 const scalar hx = 0.5*(ax + vx), hy = 0.5*(ay + vy);
                 const scalar hz = 0.5*(az + vz), s = gx*hx + gy*hy + gz*hz;
                 sxx += q*gx*gx; syy += q*gy*gy; szz += q*gz*gz;
@@ -605,7 +611,14 @@ void Foam::HardSphere<CloudType>::addBeamGain
     const label stride[3] = {Nv*Nv, Nv, 1};
     const vector O(grid.centre());
     const scalar mid = grid.halfWidth()/h - 0.5;    // index of the centre
-    const scalar C = 2*cP.sigmaT()/cP.mass()*b.rho/M_PI*h*h;
+    // (g^2)^(-soft_) with g^2 in units of h^2, thermal motion of the beam added
+    const scalar C =
+        2*cP.sigmaT()/cP.mass()*kernel_*b.rho/M_PI*h*h*std::pow(h, -2*soft_);
+    const float soft = -soft_;
+    const scalar warm = 3*b.theta/(h*h) + 1e-6;
+    std::vector<float> buffer(2*Nv + 32);
+    float* __restrict__ weight = buffer.data();
+    float* __restrict__ few = weight + Nv + 16;
 
     for (label k = 0; k < n; ++k)
     {
@@ -647,6 +660,64 @@ void Foam::HardSphere<CloudType>::addBeamGain
             const float t0 = v0 - s2*mid + mid, ts = s2;
             const real* __restrict__ row = r + a*S1;
             float part = 0;
+            if (soft_ > 0)
+            {
+                // Weight (g^2)^(-soft_) of the nodes, g^2 = A + B (j - jm)^2
+                // along the row; from every fourth node where it is smooth
+                const label nj = b1 - b0 + 1;
+                const scalar B = 1 + s2*s2;
+                const scalar jm = (mid + i2 + s2*(mid + i0 - t0))/B;
+                const scalar A =
+                    sqr(u - i1) + sqr(p/h) + warm
+                  + sqr(jm - mid - i2) + sqr(t0 + s2*jm - mid - i0);
+                const float fa = A, fb = B, x0 = b0 - jm;
+                if (A < 48)
+                {
+                    #pragma omp simd
+                    for (label i = 0; i < nj; ++i)
+                    {
+                        const float x = x0 + i;
+                        weight[i] =
+                            quickMath::exp(soft*quickMath::ln(fa + fb*x*x));
+                    }
+                }
+                else
+                {
+                    const label m = (nj + 7)/8;
+                    #pragma omp simd
+                    for (label i = 0; i <= 2*m; ++i)
+                    {
+                        const float x = x0 + 4*i;
+                        few[i] =
+                            quickMath::exp(soft*quickMath::ln(fa + fb*x*x));
+                    }
+                    for (label q = 0; q < m; ++q)
+                    {
+                        const float w0 = few[2*q], d0 = few[2*q + 1] - w0;
+                        const float e0 =
+                            0.5f*(few[2*q + 2] - 2*few[2*q + 1] + w0);
+                        #pragma omp simd
+                        for (label i = 0; i < 8; ++i)
+                        {
+                            const float t = 0.25f*i;
+                            weight[8*q + i] = w0 + t*(d0 + (t - 1)*e0);
+                        }
+                    }
+                }
+                #pragma omp simd reduction(+:part)
+                for (label i = 0; i < nj; ++i)
+                {
+                    const label j = b0 + i;
+                    const float w = t0 + ts*j;
+                    const label g = label(w);
+                    const float f1 = w - g;
+                    const real* __restrict__ cell = row + j*S2 + g*S;
+                    part += weight[i]
+                       *((1 - f1)*float(cell[0]) + f1*float(cell[S]));
+                }
+                sum += part;
+                continue;
+            }
             #pragma omp simd reduction(+:part)
             for (label j = b0; j <= b1; ++j)
             {
@@ -770,6 +841,28 @@ void Foam::HardSphere<CloudType>::beamGainLoss
 
 
 template<class CloudType>
+void Foam::HardSphere<CloudType>::setMeanPower()
+{
+    // <|v - u|^a> = Gamma(3/2 + a/2)/Gamma(3/2) 1F1(-a/2; 3/2; -t^2), and
+    // 1F1(-a/2; 3/2; -x) = exp(-x) 1F1(3/2 + a/2; 3/2; x) with positive terms
+    const scalar a = 1 - 2*soft_;
+    const scalar c = std::tgamma(1.5 + 0.5*a)/std::tgamma(1.5);
+    meanPower_.setSize(label(8/speedStep) + 2);
+    forAll(meanPower_, i)
+    {
+        const scalar x = sqr(i*speedStep);
+        scalar term = 1, sum = 1;
+        for (label k = 0; k < 400 && term > 1e-12*sum; ++k)
+        {
+            term *= (1.5 + 0.5*a + k)*x/((1.5 + k)*(k + 1));
+            sum += term;
+        }
+        meanPower_[i] = c*std::exp(-x)*sum;
+    }
+}
+
+
+template<class CloudType>
 void Foam::HardSphere<CloudType>::frequencyWith
 (
     const beam& b,
@@ -787,6 +880,28 @@ void Foam::HardSphere<CloudType>::frequencyWith
         b.rho*this->owner().constProps(0).sigmaT()
        /this->owner().constProps(0).mass()*std::sqrt(2*b.theta/M_PI);
     const scalar rootPi = std::sqrt(M_PI);
+
+    if (soft_ > 0)
+    {
+        const scalar a = 1 - 2*soft_;
+        const scalar cv =
+            b.rho*this->owner().constProps(0).sigmaT()*kernel_
+           /this->owner().constProps(0).mass()*std::pow(2*b.theta, 0.5*a);
+        const label last = meanPower_.size() - 2;
+        for (label k = 0; k < n; ++k)
+        {
+            const scalar t = std::sqrt
+            (
+                e2*(sqr(x[k] - bx) + sqr(y[k] - by) + sqr(z[k] - bz))
+            );
+            const scalar u = t/speedStep;
+            const label i = u;
+            nu[k] =
+                i > last ? cv*std::pow(t, a)*(1 + a*(a + 1)/(4*t*t))
+              : cv*(meanPower_[i] + (u - i)*(meanPower_[i + 1] - meanPower_[i]));
+        }
+        return;
+    }
 
     // Mean relative speed of a Maxwellian and a molecule of speed t
     for (label k = 0; k < n; ++k)
@@ -1142,10 +1257,11 @@ template<class CloudType>
 Foam::HardSphere<CloudType>::HardSphere
 (
     const dictionary& dict,
-    CloudType& cloud
+    CloudType& cloud,
+    const word& type
 )
 :
-    BinaryCollisionModel<CloudType>(dict, cloud, typeName),
+    BinaryCollisionModel<CloudType>(dict, cloud, type),
     modeSpacing_
     (
         this->coeffDict().template getOrDefault<scalar>("modeSpacing", 0.65)
@@ -1179,6 +1295,17 @@ Foam::HardSphere<CloudType>::HardSphere
     (
         this->coeffDict().template getOrDefault<Switch>("exactMoments", true)
     ),
+    soft_(type == typeName ? 0 : cloud.constProps(0).omega() - 0.5),
+    kernel_
+    (
+        // Bird's diameter d belongs to the temperature Tref
+        std::pow(4*cloud.constProps(0).R()*this->Tref(), soft_)
+       /std::tgamma(2 - soft_)
+    ),
+    terms_
+    (
+        this->coeffDict().template getOrDefault<label>("kernelTerms", 1)
+    ),
     blockWidth_(0),
     lastModes_(0),
     lastNoise_(0),
@@ -1199,12 +1326,22 @@ Foam::HardSphere<CloudType>::HardSphere
             << "HardSphere, the fast spectral method, needs a velocityGrid of "
             << "type ball" << exit(FatalIOError);
     }
-    if (mag(cloud.constProps(0).omega() - 0.5) > 1e-9)
+    const scalar omega = cloud.constProps(0).omega();
+    if (type == typeName && mag(omega - 0.5) > 1e-9)
     {
         FatalIOErrorInFunction(dict)
             << "hard spheres have the viscosity index omega 0.5; the molecule "
-            << "has " << cloud.constProps(0).omega() << exit(FatalIOError);
+            << "has " << omega << ", for which there is VariableHardSphere"
+            << exit(FatalIOError);
     }
+    if (omega < 0.5 || omega > 1)
+    {
+        FatalIOErrorInFunction(dict)
+            << "the viscosity index omega lies between 0.5, hard spheres, and "
+            << "1, Maxwell molecules; the molecule has " << omega
+            << exit(FatalIOError);
+    }
+    if (soft_ > 0) setMeanPower();
 
     // Sizes with fast transforms, up to the nodes of the velocity grid
     label N = 0;
@@ -1256,6 +1393,13 @@ Foam::HardSphere<CloudType>::HardSphere
         << ", cutoff " << cutoff_ << " m/s, Lebedev or product rule with "
         << label(rule(this->coeffDict()).size())
         << " directions on the half sphere" << endl;
+    if (soft_ > 0)
+    {
+        Info<< "    variable hard spheres: omega " << omega << ", diameter "
+            << cloud.constProps(0).d() << " m at " << this->Tref() << " K, "
+            << terms_ << (terms_ > 1 ? " terms" : " term") << " of the kernel"
+            << endl;
+    }
 }
 
 

@@ -145,7 +145,7 @@ class Job(threading.Thread):
         st = []
         for x in (s.steps[since:] if s else []):
             F = [sum(v[i] for v in x['loads'].values()) for i in range(4)]
-            st.append([x['step'], x['change'], sum(F[i]*p.dirn[i] for i in range(3))/q, F[3]/q/p.U, 0 if x.get('term', '').startswith('Shakhov') and p.input['method'] in ('HardSphere', 'CarlemanHardSphere') else 1, x['time']])
+            st.append([x['step'], x['change'], sum(F[i]*p.dirn[i] for i in range(3))/q, F[3]/q/p.U, 0 if x.get('term', '').startswith('Shakhov') and p.input['method'] in setup.FULL else 1, x['time']])
         return dict(id=self.name_, state=self.state, text=self.text, error=self.error, steps=st, total=len(s.steps) if s else 0,
                     tolerance=p.Q['tol']*min(1, p.M), folder=self.case, seconds=time.time() - self.t0, most=int(p.input['steps']))
 

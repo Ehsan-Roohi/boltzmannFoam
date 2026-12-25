@@ -37,31 +37,60 @@ void Foam::EllipsoidalBGK<CloudType>::gainLoss
 (
     const typename CloudType::real* f,
     const gasState& s,
-    typename CloudType::real* __restrict__ G,
+    typename CloudType::real* G,
     typename CloudType::real* nu
 ) const
 {
-    typedef typename CloudType::real real;
-    const VelocityGrid<real>& grid = this->owner().velocityGrid();
-    const label n = grid.size();
+    this->gainLossOf(f, s, G, nu);
+}
 
+
+template<class CloudType>
+void Foam::EllipsoidalBGK<CloudType>::describe
+(
+    const typename CloudType::real* f,
+    const gasState& s,
+    cellTerm& t
+) const
+{
+    const VelocityGrid<typename CloudType::real>& grid =
+        this->owner().velocityGrid();
     const scalar Pr = 2.0/3.0;
     const symmTensor A
     (
         s.theta/Pr*symmTensor::I
       + (1 - 1/Pr)/s.rho*grid.moments(f).P
     );
-    const symmTensor B(inv(A));
-    const scalar v = Pr*s.rho*s.theta/this->mu(s.theta);
-    const real amp =
-        v*s.rho
+    t.S = s;
+    t.B = inv(A);
+    t.v = Pr*s.rho*s.theta/this->mu(s.theta);
+    t.a =
+        t.v*s.rho
        /(
             Foam::sqrt(pow3(constant::mathematical::twoPi)*det(A))*grid.f0()
         );
+}
 
-    const real* __restrict__ x = grid.rx().cdata();
-    const real* __restrict__ y = grid.ry().cdata();
-    const real* __restrict__ z = grid.rz().cdata();
+
+template<class CloudType>
+void Foam::EllipsoidalBGK<CloudType>::gainAt
+(
+    const cellTerm& t,
+    const typename CloudType::real*,
+    const label k0,
+    const label n,
+    typename CloudType::real* __restrict__ G
+) const
+{
+    typedef typename CloudType::real real;
+    const VelocityGrid<real>& grid = this->owner().velocityGrid();
+    const gasState& s = t.S;
+    const symmTensor& B = t.B;
+    const real amp = t.a;
+
+    const real* __restrict__ x = grid.rx().cdata() + k0;
+    const real* __restrict__ y = grid.ry().cdata() + k0;
+    const real* __restrict__ z = grid.rz().cdata() + k0;
     const real ux = s.U.x(), uy = s.U.y(), uz = s.U.z();
     const real bxx = B.xx(), byy = B.yy(), bzz = B.zz();
     const real bxy = 2*B.xy(), bxz = 2*B.xz(), byz = 2*B.yz();
@@ -77,7 +106,6 @@ void Foam::EllipsoidalBGK<CloudType>::gainLoss
             )
         );
     }
-    std::fill(nu, nu + n, real(v));
 }
 
 

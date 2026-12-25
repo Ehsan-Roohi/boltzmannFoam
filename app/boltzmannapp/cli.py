@@ -25,6 +25,9 @@ def parser():
     p.add_argument('--method', choices=list(setup.METHODS), help='[%s]' % D['method'])
     p.add_argument('--quality', choices=list(setup.QUALITY), help='[%s]' % D['quality'])
     p.add_argument('--gas', choices=list(setup.GAS), help='[Ar]')
+    p.add_argument('--omega', type=float, help='exponent of the viscosity, mu ~ T^omega, for VariableHardSphere [that of the gas, 0.81 for argon] and the relaxation models [0.5, hard spheres]')
+    p.add_argument('--diameter', type=float, help='diameter of the molecules in m, at the temperature --tref if omega is not 0.5 [that of the gas]')
+    p.add_argument('--tref', type=float, help='temperature in K that the diameter belongs to [273]')
     p.add_argument('--temperature', type=float, help='of the free stream in K [%g]' % D['temperature'])
     p.add_argument('--wall', type=float, help='temperature of the wall in K [%g]' % D['wall'])
     p.add_argument('--accommodation', type=float, help='share of the molecules that the wall reflects diffusely [1]')
@@ -32,6 +35,8 @@ def parser():
     p.add_argument('--unit', choices=('m', 'cm', 'mm', 'in'), help='unit of the file, if --length is not given [m]')
     p.add_argument('--lref', type=float, help='length of the Knudsen number in m [largest extent]')
     p.add_argument('--symmetry', choices=('auto', 'none', 'y', 'z', 'yz'), help='planes of symmetry to use [auto]')
+    p.add_argument('--start', help='folder of an earlier run of this body, on a coarser mesh or in a similar flow, to start from')
+    p.add_argument('--accuracy', type=float, metavar='PERCENT', help='repeat the run on finer and finer meshes until the numerical error of drag, lift and heat is below so many per cent, and print the loads with that error')
     p.add_argument('--steps', type=int, help='steps at most [%d]' % D['steps'])
     p.add_argument('--cores', type=int, help='processor cores [all, here %d]' % run.cores())
     p.add_argument('--case', help='folder of the run [./<shape>_<method>]')
@@ -47,13 +52,17 @@ UNIT['in'] = .0254
 
 def problem(a):
     """Problem of the arguments; a dictionary of entries, None where nothing is given"""
+    return setup.Problem(**arguments(a))
+
+
+def arguments(a):
     k = {n: a.get(n) for n in setup.DEFAULTS}
     if k['length'] is None and os.path.isfile(str(k['shape'])):
         dim, b = shapes.get(k['shape'])
         import numpy as np
         x = b if dim == 2 else shapes.triangles(b).reshape(-1, 3)
         k['length'] = float(np.ptp(x, axis=0).max()*UNIT[a.get('unit') or 'm'])
-    return setup.Problem(**k)
+    return k
 
 
 def prepare(p, case, say=print):
@@ -77,6 +86,12 @@ def main(argv=None):
         say('%s: Mach %.3g (%.0f m/s), mean free path %.3g m, Knudsen number %.3g, %s' % (p.name, p.M, p.U, p.lam, p.kn, p.input['method']))
         if p.cut:
             say('symmetric about %s: %s of the flow is computed' % (' and '.join('xyz'[c] + ' = 0' for c in p.cut), {1: 'one half', 2: 'a quarter'}[len(p.cut)]))
+        if a['accuracy']:
+            from . import accuracy
+            t, last = accuracy.study({**arguments(a), 'cores': a['cores']}, case, a['accuracy']/100, prepare, follow, say)
+            say('\n' + t)
+            say('pictures and tables of the last run: %s' % os.path.join(last, 'results'))
+            return 0
         n = prepare(p, case, say)
         k = max(1, min(a['cores'] or run.cores(), n//300 + 1))
         s, g = p.cost(n, k)
@@ -87,6 +102,8 @@ def main(argv=None):
             say('the case is in %s; boltzmannInitialise and boltzmannFoam run it' % case)
             return 0
         run.tool(case, 'boltzmannInitialise')
+        if a['start']:
+            run.start(case, a['start'], say)
         r = run.Solver(case, k, p)
         try:
             follow(p, r, say)

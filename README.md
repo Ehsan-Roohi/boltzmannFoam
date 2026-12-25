@@ -4,14 +4,14 @@ Rarefied gas flow around bodies of any shape, from the Boltzmann equation itself
 
 ![The page boltzmannStudio with a satellite at Mach 3.8](docs/boltzmannStudio.png)
 
-boltzmannFoam is a deterministic solver of the Boltzmann equation for hard spheres on arbitrary
-three-dimensional OpenFOAM meshes. It is organised like dsmcFoam: a case gives the geometry and
+boltzmannFoam is a deterministic solver of the Boltzmann equation for hard spheres and variable hard
+spheres on arbitrary three-dimensional OpenFOAM meshes. It is organised like dsmcFoam: a case gives the geometry and
 the mesh, the patch types, the molecule and the free stream, and the solver returns the same
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
 cell, so there is no statistical noise and nothing to average. It runs on the processor; no
 graphics card is needed.
 
-Version 0.11, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
+Version 0.12, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
 the AI assistants Claude and Codex.
 
 ## Start
@@ -42,11 +42,12 @@ docker run --rm -p 127.0.0.1:8765:8765 -v "$HOME/boltzmannRuns:/root/boltzmannRu
 and open <http://localhost:8765>.
 
 [LAPTOP.md](LAPTOP.md) has every step, says what has been tried and what not, and how good the
-automatic grids are. Six methods can be chosen for the same body:
+automatic grids are. Seven methods can be chosen for the same body:
 
 | `BinaryCollisionModel` | collisions |
 |---|---|
 | `HardSphere` | full Boltzmann integral, fast spectral method |
+| `VariableHardSphere` | the same for a viscosity that goes with a power of the temperature, as most DSMC programs have it |
 | `CarlemanHardSphere` | full Boltzmann integral, pairs of discrete velocities |
 | `Shakhov`, `EllipsoidalBGK`, `BGK` | relaxation models |
 | `NoBinaryCollision` | none, free-molecular flow |
@@ -62,7 +63,7 @@ What follows is for those who set up their own cases, or change the code.
 | start | dsmcInitialise, system/dsmcInitialiseDict | boltzmannInitialise, system/boltzmannInitialiseDict |
 | boundary data | boundaryT, boundaryU | the same, and optionally boundaryRhoN |
 | solver | dsmcFoam | boltzmannFoam |
-| collisions | BinaryCollisionModel | BinaryCollisionModel: HardSphere, CarlemanHardSphere, Shakhov, EllipsoidalBGK, BGK, NoBinaryCollision |
+| collisions | BinaryCollisionModel | BinaryCollisionModel: HardSphere, VariableHardSphere, CarlemanHardSphere, Shakhov, EllipsoidalBGK, BGK, NoBinaryCollision |
 | walls | WallInteractionModel | MaxwellianThermal, SpecularReflection, MixedDiffuseSpecular; other models on single patches with patchWallInteractionModels |
 | inflow | InflowBoundaryModel FreeStream | the same, face by face if wanted |
 | openings with a pressure | dsmcFoam+: dsmcWangPressureInlet and others | InflowBoundaryModel SubsonicPressure |
@@ -71,8 +72,10 @@ What follows is for those who set up their own cases, or change the code.
 
 ## Build
 
-Written and tested with OpenFOAM v1912 (ESI) only. Needs its headers, FFTW 3 (single and
-double precision) and a C++14 compiler. `./install.sh --compile` does all of it on Ubuntu 24.04.
+Written and tested with OpenFOAM v1912 (ESI). It compiles with v2412 too, where one run, the wedge of
+`docs/wedge_tip.md`, gave the same loads within 0.002 %. Needs the headers of OpenFOAM, FFTW 3
+(single and double precision) and a C++14 compiler. `./install.sh --compile` does all of it on
+Ubuntu 24.04.
 
 ```sh
 source /path/to/OpenFOAM/etc/bashrc
@@ -205,6 +208,12 @@ headers `BoltzmannCloud.H`, `VelocityGrid.H` and `HardSphere.H`.
   number of Fourier modes is chosen cell by cell from the local temperature and
   raised where the discrete operator misses the collision invariants. Mass,
   momentum and energy are then restored exactly.
+- **Other molecules, VariableHardSphere.** The cross-section falls with a power of the
+  relative speed, as in dsmcFoam with `VariableHardSphere`; diameter, `omega` and `Tref`
+  mean the same. The kernel of the spectral method becomes a product of powers (Wu et al.,
+  J. Comput. Phys. 250 (2013) 27), with the exact frequency of the collisions at every
+  relative speed; stress and heat flux of the scattered molecules are set to those of even
+  scattering, as for hard spheres. A gain costs the same.
 - **Collisions, CarlemanHardSphere.** Pairs of nodes collide into pairs of nodes on
   the lattice, over planes normal to 13 lines (`elasticHS.hpp`).
 - **Moments of the gain (HardSphere).** The scattered molecules get exactly the mass,
@@ -225,7 +234,7 @@ headers `BoltzmannCloud.H`, `VelocityGrid.H` and `HardSphere.H`.
 ## Results
 
 <!-- results -->
-All runs with hard spheres. Loads as numbers: `results/loads.csv`; figures, logs and
+All runs with hard spheres where nothing else is said. Loads as numbers: `results/loads.csv`; figures, logs and
 the input of the references: `results/`.
 
 ### The six cases of the paper
@@ -314,6 +323,28 @@ Set-up, results and what is not possible: `tutorials/discreteMethods/boltzmannFo
 | plate at Mach 20, 13 K | drag, heat | -0.4, -0.1 % from DSMC |
 | channel, pressure ratio 3, delta_m = 0.03 to 1.6 | mass flow | 0 to +0.7 % from the paper |
 
+### Argon with the viscosity law of variable hard spheres
+
+Wedge of 10 degrees half angle and circular cylinder at Mach 10, Kn 0.25, viscosity with the power 0.734 of
+the temperature, `boltzmannRun`. The reference is a DSMC with the same molecule (SPARTA). More on it, and the
+six cases of A. J. Lofthouse's thesis: `docs/wedge_tip.md`.
+
+| `BinaryCollisionModel` | wedge: drag | heat | cylinder: drag | heat |
+|---|---|---|---|---|
+| `VariableHardSphere`, quality normal | -0.7 % | 0.0 % | -0.1 % | +0.5 % |
+| `VariableHardSphere`, `--accuracy 1` | -0.5 % | +0.2 % | +0.1 % | +0.5 % |
+| `Shakhov`, same viscosity | +3.1 % | +4.0 % | +1.1 % | +1.5 % |
+| `EllipsoidalBGK`, same viscosity | +5.8 % | +7.7 % | | |
+| `HardSphere` | -17.4 % | -19.5 % | | |
+
+The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
+takes that away, drag and heat of a cylinder at Mach 3 and Kn 0.5 change by 0.05 and 0.02 %.
+
+### Capsule at Mach 8, Kn 0.00275
+
+`tutorials/discreteMethods/boltzmannFoam/orionCapsule`: 112 320 cells with 6 704 velocity nodes on two
+cores, three meshes, beside a run of another group with 1.3e11 unknowns.
+
 ### Both kernels on case B
 
 100 x 60 cells of 10 mm, `scheme limitedLinear`. The reference is dsmcFoam with the
@@ -350,17 +381,18 @@ heat.
 
 ## Limits
 
-- One gas of monatomic hard spheres. No mixtures, internal energy or reactions,
-  and no other intermolecular potentials in the full integral.
-- Built and tested with OpenFOAM v1912 only, on CPUs.
+- One monatomic gas. No mixtures, internal energy or reactions. The full integral is there
+  for hard spheres and variable hard spheres, not for other potentials.
+- Tested with OpenFOAM v1912, on CPUs; with v2412 only one run.
 - Oblique specular walls keep the fluxes exactly but the shape of f only
   approximately. The one-sided fluxes at oblique walls that are partly specular are
   not corrected. Coupled patches: processor and translational cyclic.
-- One velocity grid for the whole domain. Memory is about 4 x 4 bytes for each
-  cell and node, and the cost grows with the third power of the ratio of the
-  highest to the lowest thermal speed.
+- One velocity grid for the whole domain. Memory is about 13 bytes for each cell
+  and node with the full collision integral and 6 with a relaxation model, and the
+  cost grows with the third power of the ratio of the highest to the lowest
+  thermal speed.
 - Where the free stream is colder than the nodes can resolve, collisions inside
-  the beam follow the Shakhov model with the hard-sphere viscosity.
+  the beam follow the Shakhov model with the viscosity of the gas.
 - A standing shock wave in an open domain needs `acceleration none`.
 - The scheme does not turn into a Navier-Stokes scheme at small Knudsen number.
 

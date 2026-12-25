@@ -63,7 +63,10 @@ Description
                                     // sqrt(R T)
         halfWidth   1650;           // of the cube, at least; default: 1.65
                                     // times the radius
-        refineBins  no;             // split octants by the dominant component
+        refineBins  yes;            // split octants by the dominant component;
+                                    // default: yes in three dimensions, no in
+                                    // a plane
+        blockNodes  512;            // nodes of a bin at most
         oneSidedFluxes corrected;   // default; or plain
     }
 
@@ -134,6 +137,7 @@ struct velocityGridSize
     vector centre;
     scalar radius, spacing, halfWidth;
     bool refineBins;
+    label blockNodes;           // nodes of a bin at most
     label nodes;                // per direction of a lattice, 0 for a ball
 };
 
@@ -313,6 +317,19 @@ public:
             //  spacing of a ball resolves the thermal speed, corrected in a
             //  colder gas and on a lattice.
             void maxwellian(const gasState& s, Real* M) const;
+
+            //- Its factors on the three axes, 3 nodes() numbers
+            void maxwellianFactors(const gasState& s, Real* g) const;
+
+            //- The same Maxwellian from them on the n stored nodes from k0 on
+            void maxwellian
+            (
+                const gasState& s,
+                const Real* g,
+                const label k0,
+                const label n,
+                Real* M
+            ) const;
 
             //- The same on the nodes of one direction bin, without the factor
             //  rho/(2 pi theta)^1.5/f0: exp(-|c - U|^2/(2 theta))

@@ -1,0 +1,6 @@
+SPARTA, wedge of 10 degrees half angle, Mach 10, 1.127e-6 kg/m3, half of the flow. vhs: Lofthouse's variable
+hard spheres; hs: hard spheres. Run with: spa_mpi -in in.w
+Three averages over 3000 steps each; force and heat are twice the sums over the surface elements.
+        drag (N/m)          heat (W/m)
+vhs     1.7096 +- 0.0005    1932.7 +- 0.3
+hs      1.4189 +- 0.0008    1550.5 +- 1.3

@@ -17,7 +17,10 @@ Class
 Description
     Full Boltzmann collision integral for hard spheres, evaluated with the fast
     spectral method (fastSpectralHardSphere.H). The kernel constant d^2/m comes
-    from the diameter and mass of the molecule; omega must be 0.5.
+    from the diameter and mass of the molecule; omega must be 0.5. For molecules
+    whose viscosity goes with another power of the temperature there is
+    VariableHardSphere, which uses this class with a cross-section
+    pi d^2 kernel_ g^(-2 soft_).
 
     \verbatim
     HardSphereCoeffs                    // all optional
@@ -155,6 +158,16 @@ class HardSphere
         const scalar modeSpacing_, cutoff_, eqTol_, defectTol_, beamLimit_;
         const bool exact_;
 
+        //- The total cross-section is pi d^2 kernel_ g^(-2 soft_), soft_ =
+        //  omega - 1/2. Zero and 1 for hard spheres.
+        const scalar soft_, kernel_;
+        const label terms_;
+
+        //- <|v - u|^(1 - 2 soft_)> over a Maxwellian of the molecules u at rest
+        //  with unit 2 theta, for speeds v in steps of speedStep
+        scalarList meanPower_;
+        static constexpr scalar speedStep = 0.02;
+
         //- Scratch arrays: cube, and stored nodes
         mutable realList Gc_, nuc_, GM_, nuM_, M_, r_, out_;
         //- Blocks of nodes for the ripples of the gain
@@ -262,6 +275,9 @@ class HardSphere
             const bool relaxed
         ) const;
 
+        //- Table meanPower_
+        void setMeanPower();
+
         //- Collision frequency of a molecule in the gas of the beam alone
         void frequencyWith(const beam& b, real* nu) const;
 
@@ -360,11 +376,12 @@ public:
 
     // Constructors
 
-        //- Construct from dictionary
+        //- Construct from dictionary; type is that of a derived model
         HardSphere
         (
             const dictionary& dict,
-            CloudType& cloud
+            CloudType& cloud,
+            const word& type = typeName
         );
 
 
@@ -386,17 +403,17 @@ public:
             return true;
         }
 
-        // First-Sonine matrix elements; mu is the full hard-sphere viscosity,
-        // 1.016034 times its first approximation
+        // First-Sonine matrix elements; mu is the full viscosity, 1.016034 times
+        // its first approximation for hard spheres, see constantProperties::muRef
 
         virtual scalar stressRate() const
         {
-            return 1.016034;
+            return 1 + 0.016034*sqr(1 - 2*soft_);
         }
 
         virtual scalar heatRate() const
         {
-            return 1.016034*2.0/3.0;
+            return 2.0/3.0*stressRate();
         }
 
         //- Modes per direction in the last cell; negative with a beam

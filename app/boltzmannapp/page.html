@@ -124,8 +124,8 @@ rocket:'<path d="M3 16C9 12 13 12.4 16 12.4H33L38 6H43V26H38L33 19.6H16C13 19.6 
 cylinder:'<circle cx="24" cy="16" r="11" fill="none" stroke-width="3" style="stroke:currentColor"/>',square:'<path d="M14 6H34V26H14Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',wedge:'<path d="M6 16L42 8V24Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',plate:'<path d="M4 16H44" stroke-width="3.4" style="stroke:currentColor"/>',
 diamond:'<path d="M4 16L24 10L44 16L24 22Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',naca0012:'<path d="M4 16C6 9 16 9.6 24 11C32 12.6 40 15 45 16C40 17 32 19.4 24 21C16 22.4 6 23 4 16Z" fill="none" stroke-width="3" style="stroke:currentColor"/>'};
 const NAME={rod:'flat nose',cylinder:'cylinder',naca0012:'NACA 0012'};
-const WAY={HardSphere:['Fast spectral','The full collision integral. The reference of the six.'],CarlemanHardSphere:['Discrete velocities','The full collision integral by Carleman’s planes. For small Mach numbers.'],
-Shakhov:['Shakhov','Model with the right viscosity and heat conduction.'],EllipsoidalBGK:['Ellipsoidal BGK','The same, by another road.'],BGK:['BGK','The simplest model. Heat conduction is a third too low.'],NoBinaryCollision:['Free molecules','Right when the mean free path is much longer than the body.']};
+const WAY={HardSphere:['Hard spheres','The full collision integral by the fast spectral method.'],VariableHardSphere:['Real viscosity','The same for molecules with the viscosity law of the gas.'],CarlemanHardSphere:['Hard spheres, discrete velocities','The full integral by Carleman’s planes. For small Mach numbers.'],
+Shakhov:['Shakhov','Model with the viscosity of hard spheres and the right heat conduction.'],EllipsoidalBGK:['Ellipsoidal BGK','The same, by another road.'],BGK:['BGK','The simplest model. Heat conduction is a third too low.'],NoBinaryCollision:['Free molecules','Right when the mean free path is much longer than the body.']};
 const NUM=[['mach','Mach number',.1,20,'log',5],['kn','Knudsen number',.005,100,'log',.2],['alpha','Angle of attack, degrees',-60,60,'lin',0]];
 const QT={fast:'A first look, made for a laptop.',normal:'Finer cells and velocities. Five to ten times the time.',fine:'To check the other two, mostly for plane bodies. Ten times longer once more, and more memory.'};
 
@@ -141,7 +141,7 @@ function build(){
   for(const g of info.gases)$('#gas').append(E('option',{},g));
   for(const k of['gas','temperature','wall','length']){S[k]=info.defaults[k];$('#'+k).value=S[k];$('#'+k).oninput=()=>{const v=$('#'+k).value;S[k]=k==='gas'?v:parseFloat(v)||S[k];ask()}}
   const w=$('#ways'),add=(t,l)=>{w.append(E('h3',{style:'margin-top:9px'},t));for(const k of l){const r=E('input',{type:'radio',name:'m',value:k,checked:k===S.method});r.onchange=()=>{S.method=k;ask()};const s=E('span',{},WAY[k][0],E('span',{},WAY[k][1]));w.append(E('label',{className:'way'},r,s))}};
-  add('Boltzmann equation',['HardSphere','CarlemanHardSphere']);add('Relaxation models, about four times faster',['Shakhov','EllipsoidalBGK','BGK']);add('No collisions',['NoBinaryCollision']);w.firstChild.style.marginTop=0;
+  add('Boltzmann equation',['HardSphere','VariableHardSphere','CarlemanHardSphere']);add('Relaxation models, about four times faster',['Shakhov','EllipsoidalBGK','BGK']);add('No collisions',['NoBinaryCollision']);w.firstChild.style.marginTop=0;
   for(const q of['fast','normal','fine']){const r=E('input',{type:'radio',name:'q',value:q,checked:q===S.quality});r.onchange=()=>{S.quality=q;$('#qtext').textContent=QT[q];ask()};$('#quality').append(E('label',{},r,q[0].toUpperCase()+q.slice(1)))}
   $('#qtext').textContent=QT[S.quality];$('#cores').value=info.cores;$('#cores').oninput=()=>ask();
   $('#unit').onchange=()=>{S.unit=$('#unit').value;ask()};

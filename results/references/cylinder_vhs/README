@@ -1,0 +1,4 @@
+SPARTA, cylinder of 0.3048 m, Mach 10, 1.127e-6 kg/m3, half of the flow, Lofthouse's variable hard spheres.
+spa_mpi -in in.D -var n 1.69985e19 -var xlo -1.5 -var xhi 1.5 -var yhi 1.8 -var nx 150 -var ny 90 -var lev 3 -var r2 0.6 -var r3 0.3 -var fnum 1.0e14 -var dt1 1.5e-6 -var trans 3000 -var dt2 1e-6 -var samp 1000 -var total 9000
+Nine averages over 1000 steps each: drag 2.0616 +- 0.0019 N/m, heat 1715.5 +- 2.3 W/m, heating of the
+stagnation point, mean to 5 degrees, 5.80 +- 0.03 kW/m2.

@@ -59,6 +59,11 @@ void Foam::BoltzmannCloud<ParcelType>::auditResidual()
             const std::size_t p = std::size_t(c)*nK;
             const real* f = f_.cdata() + p;
             const gasState s(state(c));
+            if (binwise_)
+            {
+                prepareCollisions(c);
+                continue;
+            }
             if (two) binaryCollision().expect(record_[c]);
             binaryCollision().collide(f, s, gain_.data() + p, nu_.data() + p);
             if (two)
@@ -74,13 +79,18 @@ void Foam::BoltzmannCloud<ParcelType>::auditResidual()
     // Molecules that leave the gas, those that come back, and with both of them
     // the residual
     updateJumps();
-    for (label b = 0; b < grid_->nBins(); ++b) residualBin(b, final);
+    for (label b = 0; b < grid_->nBins(); ++b)
+    {
+        collideBin(b);
+        residualBin(b, final);
+    }
     wallInteractions();
     updateJumps();
 
     scalarField scaled(rho_.size(), 0.0), raw(rho_.size(), 0.0);
     for (label b = 0; b < grid_->nBins(); ++b)
     {
+        collideBin(b);
         residualBin(b, final);
 
         const label k0 = grid_->binStart(b), nk = grid_->binStart(b + 1) - k0;
@@ -92,7 +102,7 @@ void Foam::BoltzmannCloud<ParcelType>::auditResidual()
 
         forAll(rho_, c)
         {
-            const real* __restrict__ nu = nu_.cdata() + std::size_t(c)*nK + k0;
+            const real* __restrict__ nu = ofBin(nu_, c, k0, nk);
             const real* __restrict__ r = res_.cdata() + std::size_t(c)*nk;
             const scalar v = mesh_.V()[c];
             for (label k = 0; k < nk; ++k) D[k] = v*nu[k];

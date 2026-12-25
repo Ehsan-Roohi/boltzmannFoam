@@ -367,6 +367,82 @@ void Foam::BinaryCollisionModel<CloudType>::collide
 
 
 template<class CloudType>
+void Foam::BinaryCollisionModel<CloudType>::prepare
+(
+    const real* f,
+    const gasState& s,
+    cellTerm& t,
+    real* g
+) const
+{
+    const VelocityGrid<real>& grid = owner_.velocityGrid();
+    const label n = grid.size();
+    workG_.setSize(n);
+    workNu_.setSize(n);
+
+    describe(f, s, t);
+    t.W = wide(s);
+    grid.maxwellianFactors(t.S, g);
+    grid.maxwellianFactors(t.W, g + 3*grid.nodes());
+
+    gainAt(t, g, 0, n, workG_.data());
+    std::fill(workNu_.begin(), workNu_.end(), real(t.v));
+    conserve(f, s, workG_.data(), workNu_.data());
+    std::copy(last_.L, last_.L + 5, t.L);
+}
+
+
+template<class CloudType>
+void Foam::BinaryCollisionModel<CloudType>::collideAt
+(
+    const real* __restrict__ f,
+    const cellTerm& t,
+    const real* g0,
+    const label k0,
+    const label n,
+    real* __restrict__ G,
+    real* __restrict__ nu
+) const
+{
+    const VelocityGrid<real>& grid = owner_.velocityGrid();
+    gainAt(t, g0, k0, n, G);
+
+    #pragma omp simd
+    for (label k = 0; k < n; ++k) G[k] = G[k] > 0 ? G[k] : 0;
+
+    if (projection_ == collisionProjection::none)
+    {
+        std::fill(nu, nu + n, real(t.v));
+        return;
+    }
+
+    // As in conserve()
+    real* __restrict__ W = work_.data();
+    grid.maxwellian(t.W, g0 + 3*grid.nodes(), k0, n, W);
+
+    const scalar* __restrict__ x = grid.cx().cdata() + k0;
+    const scalar* __restrict__ y = grid.cy().cdata() + k0;
+    const scalar* __restrict__ z = grid.cz().cdata() + k0;
+    const scalar s = 1/std::sqrt(t.W.theta);
+    const scalar ux = t.W.U.x(), uy = t.W.U.y(), uz = t.W.U.z();
+    const scalar L0 = t.L[0], L1 = t.L[1], L2 = t.L[2], L3 = t.L[3];
+    const scalar L4 = t.L[4], v = real(t.v);
+
+    #pragma omp simd
+    for (label k = 0; k < n; ++k)
+    {
+        const real g = f[k] > 0 ? f[k] : 0;
+        const real w = W[k]*(g/(g + W[k] + real(1e-36)));
+        const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
+        const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
+        const scalar p = L0 + L1*a + L2*b + L3*c + L4*e;
+        const scalar m = v + p*w/(scalar(g) + 1e-36);
+        nu[k] = m > 0.1*v ? m : 0.1*v;
+    }
+}
+
+
+template<class CloudType>
 void Foam::BinaryCollisionModel<CloudType>::audit
 (
     const gasState& s,

@@ -40,15 +40,21 @@ void Foam::Shakhov<CloudType>::gainLoss
     typename CloudType::real* nu
 ) const
 {
-    const VelocityGrid<typename CloudType::real>& grid =
-        this->owner().velocityGrid();
+    this->gainLossOf(f, s, G, nu);
+}
 
-    gain(s, grid.heatFlux(f, s), G);
-    std::fill
-    (
-        nu, nu + grid.size(),
-        typename CloudType::real(s.rho*s.theta/this->mu(s.theta))
-    );
+
+template<class CloudType>
+void Foam::Shakhov<CloudType>::describe
+(
+    const typename CloudType::real* f,
+    const gasState& s,
+    cellTerm& t
+) const
+{
+    t.S = s;
+    t.q = this->owner().velocityGrid().heatFlux(f, s);
+    t.v = s.rho*s.theta/this->mu(s.theta);
 }
 
 
@@ -62,11 +68,33 @@ void Foam::Shakhov<CloudType>::gain
 {
     typedef typename CloudType::real real;
     const VelocityGrid<real>& grid = this->owner().velocityGrid();
+    FixedList<real, 1536> g;
+    cellTerm t;
+    t.S = s;
+    t.q = q;
+    grid.maxwellianFactors(s, g.data());
+    gainAt(t, g.cdata(), 0, grid.size(), G);
+}
 
-    const label n = grid.size();
-    const real* __restrict__ x = grid.rx().cdata();
-    const real* __restrict__ y = grid.ry().cdata();
-    const real* __restrict__ z = grid.rz().cdata();
+
+template<class CloudType>
+void Foam::Shakhov<CloudType>::gainAt
+(
+    const cellTerm& t,
+    const typename CloudType::real* g0,
+    const label k0,
+    const label n,
+    typename CloudType::real* __restrict__ G
+) const
+{
+    typedef typename CloudType::real real;
+    const VelocityGrid<real>& grid = this->owner().velocityGrid();
+    const gasState& s = t.S;
+    const vector& q = t.q;
+
+    const real* __restrict__ x = grid.rx().cdata() + k0;
+    const real* __restrict__ y = grid.ry().cdata() + k0;
+    const real* __restrict__ z = grid.rz().cdata() + k0;
     const real ux = s.U.x(), uy = s.U.y(), uz = s.U.z();
 
     const scalar p = s.rho*s.theta;
@@ -76,7 +104,7 @@ void Foam::Shakhov<CloudType>::gain
 
     gasState e(s);
     e.rho *= p/this->mu(s.theta);
-    grid.maxwellian(e, G);
+    grid.maxwellian(e, g0, k0, n, G);
 
     #pragma omp simd
     for (label k = 0; k < n; ++k)

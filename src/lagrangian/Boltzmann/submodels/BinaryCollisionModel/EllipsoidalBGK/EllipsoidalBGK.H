@@ -83,6 +83,27 @@ public:
             typename CloudType::real* nu
         ) const;
 
+        virtual bool pointwise() const
+        {
+            return this->weighted();
+        }
+
+        virtual void describe
+        (
+            const typename CloudType::real* f,
+            const gasState& s,
+            cellTerm& t
+        ) const;
+
+        virtual void gainAt
+        (
+            const cellTerm& t,
+            const typename CloudType::real* g,
+            const label k0,
+            const label n,
+            typename CloudType::real* G
+        ) const;
+
         //- Flag to indicate whether model activates collision model
         virtual bool active() const
         {

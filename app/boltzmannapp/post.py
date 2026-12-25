@@ -14,7 +14,7 @@ KB = 1.380649e-23
 
 def _body(path):
     t = open(path).read()
-    t = t[t.index('// *'):]
+    t = t[t.index('}', t.index('FoamFile')) + 1:]       # behind the header
     return t[t.index('(') + 1:t.rindex(')')]
 
 
@@ -37,6 +37,10 @@ class Mesh:
             g = lambda k: int(re.search(k + r'\s+(\d+)', m.group(2)).group(1))
             self.patches[m.group(1)] = (g('startFace'), g('nFaces'))
         self.cells = max(self.own.max(), self.nei.max() if len(self.nei) else 0) + 1
+        self.measure()
+
+    def measure(self):
+        """areas and centres of the faces, volumes and centres of the cells"""
         P = self.pts[self.flat]
         i = np.repeat(np.arange(len(self.count)), self.count)
         mean = np.add.reduceat(P, self.start[:-1])/self.count[:, None]
@@ -138,7 +142,7 @@ def summary(problem, parts, tot, solver=None, cells=None):
     per = '' if problem.dim == 3 else ' per metre of depth'
     s = ['boltzmannFoam: %s' % problem.name, '']
     a = lambda k, v: s.append('%-26s %s' % (k, v))
-    a('gas', '%s as hard spheres' % I['gas'])
+    a('gas', '%s as hard spheres' % I['gas'] if problem.omega == .5 else '%s, viscosity ~ T^%g' % (I['gas'], problem.omega))
     a('method', '%s, %s' % (I['method'], problem_method(I['method'])))
     a('Mach number', '%.4g   (%.5g m/s, %.4g K)' % (problem.M, problem.U, problem.T))
     a('Knudsen number', '%.4g   (mean free path %.4g m, length %.4g m)' % (problem.kn, problem.lam, problem.lref))

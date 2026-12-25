@@ -73,6 +73,12 @@ Description
     by a fifth for accelerationPatience steps; "acceleration none" does without
     it from the start.
 
+    Single cells can swing between two states, next to an outflow or where layers
+    of thin cells run out. A cell whose change of density, momentum and pressure
+    has turned round three times in a row without shrinking takes a smaller part
+    of its changes, and more again once they shrink ("cellDamping no" leaves that
+    out).
+
     A run with a full collision integral ends only if an independent check
     agrees: for an f that is not changed, the collision integral is evaluated in
     every cell and the residual of the whole equation must be below the tolerance
@@ -89,6 +95,8 @@ Description
                                         // limitedLinear, see muscl.hpp
         acceleration    macroscopic;    // none | kinetic
         accelerationPatience 25;        // 0: keep it in any case
+        cellDamping     yes;            // for cells that swing to and fro
+        startUpwind     10;             // steps of first order at the start
         surrogate       Shakhov;        // or none
         audit           yes;            // residual check before the end
         auditTolerance  1e-5;           // default: tolerance
@@ -125,6 +133,7 @@ SourceFiles
 #include "fvMesh.H"
 #include "volFields.H"
 #include "surfaceFields.H"
+#include "PstreamCombineReduceOps.H"
 #include "muscl.hpp"
 #include "mirror.hpp"
 #include <map>
@@ -257,9 +266,17 @@ private:
             caseScales scales_;
             autoPtr<VelocityGrid<real>> grid_;
 
-            //- Distribution function, gain and loss frequency,
-            //  [cell*nParcels + parcel]
-            realList f_, gain_, nu_;
+            //- Distribution function, [cell*nParcels + parcel]
+            realList f_;
+
+            //- Gain and loss frequency. The full collision integral gives them
+            //  for all parcels of a cell at once: [cell*nParcels + parcel]. Of a
+            //  relaxation model only those of the direction bin that is being
+            //  moved are there, [cell*nBin + k], made from terms_.
+            realList gain_, nu_;
+            bool binwise_;
+            List<cellTerm> terms_;
+            realList factors_;
 
             //- Collision term of the last time step (centred time steps)
             realList gainOld_, nuOld_;
@@ -416,6 +433,17 @@ private:
             label nkMax_;
             realList grad_, res_, df_, halo_, haloFace_, sendFace_;
 
+            //- Least-squares vectors of the gradient, owner and neighbour
+            autoPtr<surfaceVectorField> lsP_, lsN_;
+
+            //- Share of its changes that a cell takes in a steady run, less
+            //  than 1 where they have been going back and forth, the last
+            //  change of density, momentum and pressure, and how many times in
+            //  a row it has turned round
+            scalarField damp_;
+            scalarField lastChange_;
+            labelList swings_;
+
         // Corrected one-sided fluxes, see VelocityJumps.H
 
             bool corrected_;
@@ -477,6 +505,29 @@ private:
         //- Collision term of all cells
         void collisions();
 
+        //- The part of a relaxation model that needs the whole f of a cell, and
+        //  its gain and loss frequency in all cells for one bin of directions
+        void prepareCollisions(const label celli);
+        void collideBin(const label b);
+
+        //- Gain or loss frequency of a cell in the bin of nk parcels from k0 on
+        const real* ofBin
+        (
+            const realList& a,
+            const label celli,
+            const label k0,
+            const label nk
+        ) const
+        {
+            return
+                a.cdata()
+              + (
+                    binwise_
+                  ? std::size_t(celli)*nk
+                  : std::size_t(celli)*grid_->size() + k0
+                );
+        }
+
         //- Move the molecules and let them interact with the walls
         void move();
 
@@ -486,6 +537,7 @@ private:
         //- Collisions minus transport for one bin, with faces of the chosen
         //  scheme or upwind ones, into res_; sets the outgoing face values
         void residualBin(const label b, const bool second);
+        void setGradientVectors();
 
         //- What the jumps of f at walls add to it, for corrected one-sided
         //  fluxes, these jumps of the present f, and the planes they lie on

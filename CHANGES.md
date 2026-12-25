@@ -1,5 +1,45 @@
 # Changes
 
+## 0.12
+
+- New collision model `VariableHardSphere`: the full Boltzmann integral for molecules whose
+  viscosity goes with a power of the temperature, with the names of dsmcFoam (`omega`, `diameter`,
+  `VariableHardSphereCoeffs { Tref }`). Until now only the relaxation models could have another
+  viscosity than hard spheres. Wedge at Mach 10 and Kn 0.25 against a DSMC with the same
+  molecule: drag -0.7 %, heat 0.0 %; Shakhov with the same viscosity +3.1 and +4.0 %. Cylinder:
+  -0.1 and +0.5 %; Shakhov +1.1 and +1.5 %.
+- Sharp edges. The gradient in a cell next to a wall used the foot of the normal from the
+  centre of the cell in place of the centre of the wall face, as `leastSquares` of OpenFOAM
+  does. The two differ where layers of cells run out at a sharp edge: the value extrapolated
+  to the wall then turned the gradient, and the gradient that value. At the tip of a wedge of
+  10 degrees half angle (Mach 10, Kn 0.25) the first wall cell got 16 % too much heat, the
+  second 8 % too little, and the run took 96 steps. Now they lie on one smooth curve and it
+  takes 22. Drag and heat of the whole body change by less than 0.1 % (`docs/wedge_tip.md`).
+- What the walls and openings let out no longer enters the gradient that it was
+  extrapolated with.
+- A cell whose state swings to and fro from step to step without coming to rest takes a
+  smaller part of its changes (`cellDamping`, default yes). On two meshes of the wedge with small
+  cells at the tip the run does not end within 200 steps without it, and in 25 with it.
+- Relaxation models and free molecules store no gain and loss terms: these are formed for the
+  velocities that are being moved, in blocks of 512 (`blockNodes`). About 6 bytes for each cell
+  and node instead of 13 to 16, and a step is some 10 % shorter. Three-dimensional runs use 24
+  groups of directions (`refineBins`).
+- `boltzmannRun`: `--omega`, `--diameter` and `--tref` set the viscosity of variable hard
+  spheres for the relaxation models; `--start` takes the state of an earlier run, on another
+  mesh or in a similar flow; cells at sharp leading edges are halved twice more in plane flows
+  and once more in three dimensions.
+- `boltzmannRun`: the points of the wall are moved exactly onto the body after snappyHexMesh,
+  which leaves them beside it by up to a fiftieth of a cell. Single faces were tilted by several
+  degrees, and pressure, shear stress and heat flux went up and down from face to face.
+- `boltzmannRun --accuracy 1` repeats a run on finer and finer meshes, each started from the last
+  one, until the numerical error of drag, lift and heat is below 1 %, and prints them with that error.
+- `boltzmannRun`: where only half of a body is computed, the force across the plane of
+  symmetry no longer has to stand still before the run ends; the other half takes it away.
+- `boltzmannInitialise` keeps one distribution function instead of one for each cell. Before, it
+  needed as much memory as the solver, on one processor, and stopped above 2^31 unknowns.
+- The sources compile with OpenFOAM v2412 as well.
+- New tutorial `orionCapsule`: capsule at Mach 8 and Knudsen number 0.00275.
+
 ## 0.11
 
 - New inflow model `SubsonicPressure`: openings with a given pressure, and a temperature

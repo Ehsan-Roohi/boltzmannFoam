@@ -59,10 +59,13 @@ fastSpectralHardSphere<Real>::fastSpectralHardSphere
     const double R,
     const double Bt,
     const angularRule& rule,
-    const std::array<bool,3>& even
+    const std::array<bool,3>& even,
+    const double s,
+    const int terms
 )
 :
-    Nv_(Nv), N_(N), Nh_(N/2 + 1), L_(L), R_(R), Bt_(Bt), rule_(rule), even_(even)
+    Nv_(Nv), N_(N), Nh_(N/2 + 1), L_(L), R_(R), Bt_(Bt), rule_(rule),
+    mirrored_(false), even_(even)
 {
     if (N < 4 || N % 2 || Nv % 2 || N > Nv)
     {
@@ -109,6 +112,14 @@ fastSpectralHardSphere<Real>::fastSpectralHardSphere
             seen.push_back(key);
             weight_.push_back(rule_.w[p]);
         }
+    }
+
+    mirrored_ = weight_.size() < M;
+
+    if (s > 0)
+    {
+        setKernel(s, terms, slot);
+        return;
     }
 
     phi_.assign(weight_.size()*nc, 0);
@@ -178,14 +189,103 @@ fastSpectralHardSphere<Real>::fastSpectralHardSphere
 
     std::copy(beta.begin(), beta.end(), beta_.begin());
     std::copy(beta3.begin(), beta3.end(), beta3_.begin());
+    setShift();
+}
 
+
+template<class Real>
+void fastSpectralHardSphere<Real>::setShift()
+{
     // exp[i pi k (1/N - 1/Nv)]: the half-cell offsets of the two grids differ
+    const double pi = std::acos(-1.0);
     shift_.resize(N_);
     for (int i = 0; i < N_; ++i)
     {
         const double a = pi*wrap(i, N_)*(1.0/N_ - 1.0/Nv_);
         shift_[i] = std::complex<Real>(std::cos(a), std::sin(a));
     }
+}
+
+
+template<class Real>
+void fastSpectralHardSphere<Real>::setKernel
+(
+    const double s,
+    const int terms,
+    const std::vector<int>& slot
+)
+{
+    const double pi = std::acos(-1.0);
+    const std::size_t nc = std::size_t(N_)*N_*Nh_, M = rule_.size();
+    const std::size_t nDir = weight_.size();
+
+    // The kernel (x^2 + y^2)^(-s) as a sum of c w(x) w(y), x and y in units of R
+    std::vector<double> c, b;
+    if (terms <= 1)
+    {
+        // Mean of (sin theta)^(-s) over all directions
+        const double mean =
+            0.5*std::sqrt(pi)*std::tgamma(1 - 0.5*s)/std::tgamma(1.5 - 0.5*s);
+        c.assign(1, std::pow(2.0, -s)/mean);
+        b.assign(1, 0.0);
+    }
+    else
+    {
+        const double h = 2*L_/N_/R_;
+        gaussianSum(s, terms, 0.1*h*h, 2.0, c, b);
+    }
+
+    const int J = c.size();
+    const std::vector<double> w0(weight_);
+    weight_.resize(J*nDir);
+    phi_.assign(J*nDir*nc, 0);
+    psi_.assign(J*nDir*nc, 0);
+    std::vector<double> beta(nc, 0.0), beta3(nc, 0.0);
+
+    const double R2 = R_*R_, unit = std::pow(R_, -2*s);
+    const double most = pi*R_/L_*std::sqrt(3.0)*0.5*N_ + 1;
+
+    for (int j = 0; j < J; ++j)
+    {
+        const double a = J == 1 ? 1 - s : 1;
+        const radialIntegral one(a, b[j], most), three(a + 2, b[j], most);
+        const double cj = c[j]*unit;
+        for (std::size_t q = 0; q < nDir; ++q) weight_[j*nDir + q] = w0[q]*cj;
+
+        for (std::size_t p = 0; p < M; ++p)
+        {
+            const auto& e = rule_.e[p];
+            Real* ph = slot[p] >= 0 ? &phi_[(j*nDir + slot[p])*nc] : nullptr;
+            Real* ps = slot[p] >= 0 ? &psi_[(j*nDir + slot[p])*nc] : nullptr;
+
+            for (int i1 = 0; i1 < N_; ++i1)
+            for (int i2 = 0; i2 < N_; ++i2)
+            for (int i3 = 0; i3 < Nh_; ++i3)
+            {
+                const int kx = wrap(i1, N_), ky = wrap(i2, N_), kz = i3;
+                if (kx == N_/2 || ky == N_/2 || kz == N_/2) continue;
+
+                const double le = kx*e[0] + ky*e[1] + kz*e[2];
+                const double l2 = double(kx*kx + ky*ky + kz*kz);
+                const double lp = std::sqrt(std::max(0.0, l2 - le*le));
+                const double z1 = pi*R_*std::abs(le)/L_, z2 = pi*R_*lp/L_;
+
+                const double A = 2*R2*one.cosine(z1);
+                const double B = 2*pi*R2*one.bessel(z2);
+                const std::size_t m = (std::size_t(i1)*N_ + i2)*Nh_ + i3;
+                if (ph) { ph[m] = A; ps[m] = B; }
+
+                const double w = Bt_*rule_.w[p]*cj;
+                beta[m] += w*A*B;
+                beta3[m] +=
+                    w*R2*2*R2*(three.cosine(z1)*B + A*pi*three.bessel(z2));
+            }
+        }
+    }
+
+    beta_.assign(beta.begin(), beta.end());
+    beta3_.assign(beta3.begin(), beta3.end());
+    setShift();
 }
 
 
@@ -276,7 +376,7 @@ void fastSpectralHardSphere<Real>::evaluate
     const std::size_t step[3] = {std::size_t(N_)*N_, std::size_t(N_), 1};
     for (int d = 0; d < 3; ++d)
     {
-        if (!even_[d] || weight_.size() == rule_.size()) continue;
+        if (!even_[d] || !mirrored_) continue;
         const int e1 = (d + 1) % 3, e2 = (d + 2) % 3;
         for (int i = 0; i < N_; ++i)
         for (int j = 0; j < N_; ++j)

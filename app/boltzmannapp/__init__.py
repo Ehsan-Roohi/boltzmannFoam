@@ -1,2 +1,2 @@
 """Set-up, run and pictures for boltzmannFoam: from a shape and a few numbers to loads."""
-__version__ = '0.11'
+__version__ = '0.12'
