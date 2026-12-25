@@ -1,0 +1,27 @@
+# blind test 2: re-entry capsule, 20 degrees, Mach 6, Kn 0.2, argon as hard spheres; half of it, y > 0
+seed            30977
+dimension       3
+global          gridcut 0.0 nrho 6.47192e18 fnum 6.0e13
+boundary        o ro o
+create_box      -1.5 1.7 0.0 1.7 -1.7 1.7
+region          a sphere 0.35 0 0.05 1.0
+region          b block -0.28 0.36 INF 0.64 -0.66 0.66
+create_grid     40 21 42 levels 3 region 2 a 2 2 2 region 3 b 2 2 2
+species         ar.species Ar
+mixture         gas Ar nrho 6.47192e18 vstream 1485.4712 0 540.6636 temp 200.0
+read_surf       capsule.surf clip
+surf_collide    1 diffuse 300.0 1.0
+surf_modify     all collide 1
+collide         vss gas ar.vss
+collide_modify  nearcp yes 16 vremax 0 no
+fix             in emit/face gas xlo xhi yhi zlo zhi
+create_particles gas n 0
+timestep        5.0e-6
+compute         s surf all all n fx fy fz etot
+stats           200
+stats_style     step cpu np nattempt ncoll
+run             1300
+fix             s ave/surf all 1 500 500 c_s[*] ave running
+run             2000
+dump            s surf all 500 capsule.*.surfdat id v1x v1y v1z v2x v2y v2z v3x v3y v3z f_s[*]
+run             500

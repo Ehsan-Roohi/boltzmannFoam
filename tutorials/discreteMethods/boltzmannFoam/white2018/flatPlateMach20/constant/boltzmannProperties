@@ -1,0 +1,29 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object boltzmannProperties;
+}
+
+// Plate of 100 x 5 mm at Mach 20 (C. White et al., Comput. Phys. Commun. 224, 2018, section 5.3),
+// monatomic hard spheres with the mass and the reference diameter of nitrogen
+
+velocityGrid { type ball; centre (500 0 0); radius 2350.0; spacing 125.00; }
+
+WallInteractionModel            MaxwellianThermal;
+BinaryCollisionModel            HardSphere;
+InflowBoundaryModel             FreeStream;
+FreeStreamCoeffs { numberDensities { N2 3.716e20; } }
+HardSphereCoeffs { angularRule 26; equilibriumTolerance 1e-3; }
+
+typeIdList                      (N2);
+moleculeProperties
+{
+    N2 { mass 4.65e-26; diameter 4.17e-10; internalDegreesOfFreedom 0; omega 0.5; }
+}
+
+solution
+{
+    steady yes; tolerance 0.3; surrogateTolerance 0.5; acceleration none; fullInterval 6; surrogateStart 100;
+}

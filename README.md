@@ -11,7 +11,7 @@ fields. Instead of simulated molecules it solves for the velocity distribution f
 cell, so there is no statistical noise and nothing to average. It runs on the processor; no
 graphics card is needed.
 
-Version 0.10, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
+Version 0.11, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
 the AI assistants Claude and Codex.
 
 ## Start
@@ -65,6 +65,7 @@ What follows is for those who set up their own cases, or change the code.
 | collisions | BinaryCollisionModel | BinaryCollisionModel: HardSphere, CarlemanHardSphere, Shakhov, EllipsoidalBGK, BGK, NoBinaryCollision |
 | walls | WallInteractionModel | MaxwellianThermal, SpecularReflection, MixedDiffuseSpecular; other models on single patches with patchWallInteractionModels |
 | inflow | InflowBoundaryModel FreeStream | the same, face by face if wanted |
+| openings with a pressure | dsmcFoam+: dsmcWangPressureInlet and others | InflowBoundaryModel SubsonicPressure |
 | fields | rhoN, rhoM, momentum, linearKE, q, fD | the same, and stress and heatFlux in the gas |
 | post-processing | dsmcFieldsCalc | boltzmannFieldsCalc |
 
@@ -298,6 +299,20 @@ case F was stopped by hand: its tolerance was 1e-2 and a pair of cells stayed at
 has 2e-2, which that run met at step 119 at the latest. Cases A to E ran before the last change
 of the kernel, which concerns only cells that keep switching their treatment
 (`CHANGES.md`).
+
+### The cases of the dsmcFoam+ paper
+
+White, Borg, Scanlon, Longshaw, John, Emerson and Reese, Comput. Phys. Commun. 224 (2018) 22.
+Set-up, results and what is not possible: `tutorials/discreteMethods/boltzmannFoam/white2018`.
+
+| case | load | difference |
+|---|---|---|
+| argon in a cube | temperature after 1000 steps | 4e-6 K, exact |
+| collision rate, 3000 to 20000 K | rate | within 0.0003 %, exact |
+| cylinder without collisions, S = 0.4 to 3 | drag | within 0.04 %, exact |
+| cylinder, Kn 50, S = 1 and 3 | drag | -0.2, -0.3 % from DSMC |
+| plate at Mach 20, 13 K | drag, heat | -0.4, -0.1 % from DSMC |
+| channel, pressure ratio 3, delta_m = 0.03 to 1.6 | mass flow | 0 to +0.7 % from the paper |
 
 ### Both kernels on case B
 

@@ -1,0 +1,27 @@
+# blind test 1: NACA 0012, 15 degrees, Mach 4, Kn 0.05, argon as hard spheres
+seed            71221
+dimension       2
+global          gridcut 0.0 nrho 2.58877e19 fnum 2.3e14
+boundary        o o p
+create_box      -1.2 2.4 -1.5 1.5 -0.5 0.5
+region          a block -0.3 1.3 -0.45 0.35 INF INF
+create_grid     180 150 1 levels 2 region 2 a 2 2 1
+species         ar.species Ar
+mixture         gas Ar nrho 2.58877e19 vstream 1017.950 272.759 0 temp 200.0
+read_surf       naca.surf
+surf_collide    1 diffuse 300.0 1.0
+surf_modify     all collide 1
+collide         vss gas ar.vss
+collide_modify  nearcp yes 16 vremax 0 no
+fix             in emit/face gas all
+create_particles gas n 0
+timestep        4.0e-6
+compute         s surf all all n fx fy etot
+stats           250
+stats_style     step cpu np nattempt ncoll
+run             2500
+fix             s ave/surf all 1 500 500 c_s[*] ave running
+stats           500
+run             2500
+dump            s surf all 500 naca.*.surfdat id v1x v1y v2x v2y f_s[*]
+run             500

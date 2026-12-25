@@ -67,8 +67,11 @@ Description
     both below the tolerance.
 
     A standing shock wave has no fixed place in an open domain. The accelerated
-    iteration moves it by a small amount in every step and does not end; such a
-    case needs "acceleration none".
+    iteration can move it by a small amount in every step and does not end. The
+    same happens at the edge of the shock layer of a body in a very cold stream.
+    So the acceleration is switched off when the change in a step has not fallen
+    by a fifth for accelerationPatience steps; "acceleration none" does without
+    it from the start.
 
     A run with a full collision integral ends only if an independent check
     agrees: for an f that is not changed, the collision integral is evaluated in
@@ -85,6 +88,7 @@ Description
         scheme          vanAlbada;      // upwind | linearUpwind | vanLeer |
                                         // limitedLinear, see muscl.hpp
         acceleration    macroscopic;    // none | kinetic
+        accelerationPatience 25;        // 0: keep it in any case
         surrogate       Shakhov;        // or none
         audit           yes;            // residual check before the end
         auditTolerance  1e-5;           // default: tolerance
@@ -344,6 +348,9 @@ private:
 
             // Acceleration
             steadyAcceleration acceleration_;
+            const label patience_;          // steps without progress before
+            scalar changeBest_;             // the acceleration is given up
+            label bestAt_;
             const label nInner_;
             const scalar innerTol_, macroCFL_;
 
@@ -364,7 +371,7 @@ private:
             //- Largest change in any step so far
             scalar changeMax_;
 
-            bool full_;
+            bool full_, fullSeen_;
 
             //- Change of f in each cell since its last full evaluation, summed
             //  over the steps, and the largest one that was left without
@@ -644,6 +651,10 @@ public:
 
                 //- Patches with inflow
                 inline const labelList& inflowPatches() const;
+
+                //- Density, velocity and R T of the gas in a cell after the
+                //  last step
+                gasState gas(const label celli) const { return state(celli); }
 
                 //- Distribution function on a boundary face
                 inline real* boundaryF(const label patchi, const label facei);

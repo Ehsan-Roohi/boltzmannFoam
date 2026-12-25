@@ -1,0 +1,15 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1                       # Run from this directory
+# Points of figure 14 of the paper. The rarefaction parameter of the paper rests on the mean free
+# path of variable hard spheres, which for nitrogen (omega 0.74) is 0.81 times that of hard spheres
+# with the same viscosity: delta_m = 0.79 here is 0.98 there. A few minutes to a quarter of an hour
+# for each point on one core.
+for delta in ${*:-0.0988 0.791 4.94}
+do
+    c=delta_$delta
+    python3 makeCase.py $c $delta
+    blockMesh -case $c > $c/log.blockMesh 2>&1
+    boltzmannInitialise -case $c > $c/log.boltzmannInitialise 2>&1
+    boltzmannFoam -case $c > $c/log.boltzmannFoam 2>&1
+    python3 massFlow.py $c
+done

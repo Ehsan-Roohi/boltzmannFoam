@@ -223,12 +223,13 @@ template<class CloudType>
 void Foam::BinaryCollisionModel<CloudType>::conserve
 (
     const real* __restrict__ f,
-    const gasState& S,
+    const gasState& gas,
     real* __restrict__ G,
     real* __restrict__ nu
 ) const
 {
     const VelocityGrid<real>& grid = owner_.velocityGrid();
+    const gasState S(wide(gas));
     const label n = grid.size();
     const scalar* __restrict__ x = grid.cx().cdata();
     const scalar* __restrict__ y = grid.cy().cdata();

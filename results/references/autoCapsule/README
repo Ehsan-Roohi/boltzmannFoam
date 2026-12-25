@@ -1,0 +1,5 @@
+SPARTA, hard spheres: capsule at 20 degrees, Mach 6, Kn 0.2, 200 K, wall 300 K; half of it (y > 0).
+Compared with `boltzmannRun capsule --mach 6 --kn 0.2 --alpha 20` after the automatic settings had been fixed.
+              C_D     C_L     C_H
+SPARTA        1.6497 -0.2906  0.4424
+quality fast  1.6556 -0.2834  0.4538

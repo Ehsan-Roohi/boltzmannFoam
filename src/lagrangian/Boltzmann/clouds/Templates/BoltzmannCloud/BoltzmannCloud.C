@@ -1388,6 +1388,9 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
             solution_.getOrDefault<word>("acceleration", "macroscopic")
         ]
     ),
+    patience_(solution_.getOrDefault<label>("accelerationPatience", 25)),
+    changeBest_(GREAT),
+    bestAt_(0),
     nInner_(solution_.getOrDefault<label>("innerIterations", 60)),
     innerTol_(solution_.getOrDefault<scalar>("innerTolerance", 0.05)),
     macroCFL_(solution_.getOrDefault<scalar>("macroCFL", 1000)),
@@ -1400,6 +1403,7 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     changeFull_(GREAT),
     changeMax_(0),
     full_(false),
+    fullSeen_(false),
     driftLeft_(0),
     change_(GREAT),
     negative_(0),
@@ -1704,6 +1708,28 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
     }
     if (full_) changeFull_ = change_;
     balanceMass();
+
+    // Give up an acceleration that keeps the flow from settling. The first
+    // full evaluation starts a new count: the flow changes once more.
+    if (acceleration_ != steadyAcceleration::none && patience_ > 0)
+    {
+        const bool fresh = nIter_ <= startUpwind_ || (full_ && !fullSeen_);
+        fullSeen_ = fullSeen_ || full_;
+        if (fresh || change_ < 0.8*changeBest_)
+        {
+            changeBest_ = fresh ? GREAT : change_;
+            bestAt_ = nIter_;
+        }
+        else if (nIter_ - bestAt_ >= patience_)
+        {
+            acceleration_ = steadyAcceleration::none;
+            innerCount_ = 0;
+            dfMom_.clear();
+            lag_.clear();
+            Info<< "    The change has not fallen for " << patience_
+                << " steps: going on without the acceleration" << endl;
+        }
+    }
 
     if (acceleration_ != steadyAcceleration::none)
     {

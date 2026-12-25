@@ -203,6 +203,11 @@ class Problem:
         self.radius = r
         cold = c(min(self.Tw, self.T) if self.M < 1.5 else self.Tw)
         self.spacing = min((self.Q['spacing'] - .15*iso)*cold, r/6)
+        if self.M >= 1.5:
+            # nodes further apart than two thermal speeds of the free stream do not hold its
+            # temperature: too many molecules drift sideways to the wall (streams of a few
+            # kelvin, as in hypersonic wind tunnels)
+            self.spacing = min(self.spacing, 2*c(self.T))
         self.nodes = int(4*math.pi/3*(r/self.spacing)**3*(.5 if self.dim == 2 else 1))
         if self.input['method'] == 'CarlemanHardSphere':
             s = self.spacing

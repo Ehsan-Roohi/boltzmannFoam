@@ -1,0 +1,10 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1                       # Run from this directory
+. $WM_PROJECT_DIR/bin/tools/RunFunctions     # Tutorial run functions
+
+# Plate of 100 x 5 mm in a stream of 1503 m/s and 13.32 K, upper half; the geometry is that of the
+# tutorial hypersonicFlatPlate of dsmcFoam+. The stream is so cold that its thermal speed is only
+# 63 m/s: the velocity nodes have to be 125 m/s apart or less, whatever the warm wall allows.
+runApplication blockMesh
+runApplication boltzmannInitialise
+runApplication $(getApplication)

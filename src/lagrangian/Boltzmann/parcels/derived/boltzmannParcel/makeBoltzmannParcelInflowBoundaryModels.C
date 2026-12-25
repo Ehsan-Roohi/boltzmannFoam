@@ -20,6 +20,7 @@ Description
 #include "BoltzmannCloud.H"
 #include "FreeStream.H"
 #include "NoInflow.H"
+#include "SubsonicPressure.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -32,6 +33,7 @@ namespace Foam
     // Add instances of inflow boundary model to the table
     makeInflowBoundaryModelType(FreeStream, CloudType);
     makeInflowBoundaryModelType(NoInflow, CloudType);
+    makeInflowBoundaryModelType(SubsonicPressure, CloudType);
 }
 
 

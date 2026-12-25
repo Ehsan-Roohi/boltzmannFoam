@@ -1,0 +1,17 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object boltzmannProperties;
+}
+
+// Argon at rest in a cube of 0.6 m with specular walls (C. White et al., Comput. Phys. Commun. 224, 2018, section 4)
+velocityGrid { type ball; centre (0 0 0); radius 1400; spacing 160; }
+WallInteractionModel SpecularReflection;
+BinaryCollisionModel HardSphere;
+InflowBoundaryModel NoInflow;
+typeIdList (Ar);
+moleculeProperties { Ar { mass 66.3e-27; diameter 4.17e-10; internalDegreesOfFreedom 0; omega 0.5; } }
+HardSphereCoeffs { equilibriumTolerance 0; }
+solution { steady no; timeScheme CrankNicolson; }

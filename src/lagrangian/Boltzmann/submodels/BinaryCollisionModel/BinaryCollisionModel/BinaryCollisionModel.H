@@ -137,6 +137,17 @@ protected:
             scalar* d
         ) const;
 
+        //- State for the weight of corrections of the invariants. In a gas
+        //  much colder than the grid only two nodes in each direction carry a
+        //  Maxwellian; energy is then no invariant of its own beside mass and
+        //  the correction could grow without limit
+        gasState wide(const gasState& s) const
+        {
+            gasState w(s);
+            w.theta = max(s.theta, sqr(0.9*owner_.velocityGrid().spacing()));
+            return w;
+        }
+
         //- Coefficients L of psi = (1, C, |C|^2/2 - 3/2), scaled with the
         //  thermal speed, with sum w W psi (L.psi) = d
         bool solveWeights

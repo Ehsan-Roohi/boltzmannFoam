@@ -1,0 +1,15 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1
+# Drag of a cylinder at Knudsen number 50 and molecular speed ratios of 0.4 to 3. The wall has
+# the stagnation temperature. Needs boltzmannRun (install.sh); about 5 minutes on one core.
+for S in 0.4 0.6 0.8 1.0 1.4 1.8 2.2 2.6 3.0
+do
+    set -- $(python3 -c "import math; R = 1.380649e-23/6.63e-26; T = 273.; S = $S
+print('%.6f %.6f' % (S*math.sqrt(2*R*T), T*(1 + .4*S*S)))")
+    for method in NoBinaryCollision HardSphere
+    do
+        boltzmannRun cylinder --speed $1 --kn 50 --temperature 273 --wall $2 --quality normal \
+            --method $method --cores 1 --yes --case S${S}_$method > log.S${S}_$method 2>&1
+    done
+done
+python3 compare.py

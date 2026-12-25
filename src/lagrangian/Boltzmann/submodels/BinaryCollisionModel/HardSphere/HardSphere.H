@@ -297,6 +297,10 @@ class HardSphere
             const label modes
         ) const;
 
+        //- Give a gain the mass, momentum and energy of the molecules out that
+        //  the loss removes. False if that cannot be done
+        bool matchGain(const gasState& s, const real* out, real* G) const;
+
         //- Add the share of a model of the gain in terms of these moments
         void addModelGain
         (

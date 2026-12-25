@@ -1308,6 +1308,61 @@ void Foam::HardSphere<CloudType>::remember
 
 
 template<class CloudType>
+bool Foam::HardSphere<CloudType>::matchGain
+(
+    const gasState& s,
+    const real* __restrict__ out,
+    real* __restrict__ G
+) const
+{
+    const VelocityGrid<real>& grid = this->owner().velocityGrid();
+    const label n = grid.size();
+    const scalar* __restrict__ x = grid.cx().cdata();
+    const scalar* __restrict__ y = grid.cy().cdata();
+    const scalar* __restrict__ z = grid.cz().cdata();
+    const scalar w = grid.w(), sb = 1/std::sqrt(s.theta);
+    const scalar ux = s.U.x(), uy = s.U.y(), uz = s.U.z();
+
+    #pragma omp simd
+    for (label k = 0; k < n; ++k) G[k] = G[k] > 0 ? G[k] : 0;
+
+    // G is multiplied with a polynomial. An amount that is added would have to
+    // be cut off again where G is small, and did not converge.
+    for (label pass = 0; pass < 12; ++pass)
+    {
+        scalar d0 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0, gross = 0;
+        #pragma omp simd reduction(+:d0,d1,d2,d3,d4,gross)
+        for (label k = 0; k < n; ++k)
+        {
+            const scalar g = scalar(G[k]) - scalar(out[k]);
+            const scalar a = sb*(x[k]-ux), b = sb*(y[k]-uy), c = sb*(z[k]-uz);
+            gross += out[k];
+            d0 += g; d1 += g*a; d2 += g*b; d3 += g*c;
+            d4 += g*(0.5*(a*a + b*b + c*c) - 1.5);
+        }
+        scalar d[5] = {w*d0, w*d1, w*d2, w*d3, w*d4}, L[5], big = 0;
+        for (label e = 0; e < 3; ++e) if (grid.even(e)) d[e + 1] = 0;
+        for (const scalar q : d) big = max(big, mag(q));
+        if (!(gross > 0)) return false;
+        if (big < 1e-5*w*gross) return true;
+        if (!this->solveWeights(G, s, d, L)) return false;
+
+        #pragma omp simd
+        for (label k = 0; k < n; ++k)
+        {
+            const scalar a = sb*(x[k]-ux), b = sb*(y[k]-uy), c = sb*(z[k]-uz);
+            const scalar p =
+                1 - L[0] - L[1]*a - L[2]*b - L[3]*c
+              - L[4]*(0.5*(a*a + b*b + c*c) - 1.5);
+            G[k] *= p > 0 ? p : 0;
+        }
+        if (pass == 11 && big > 1e-2*w*gross) return false;
+    }
+    return true;
+}
+
+
+template<class CloudType>
 bool Foam::HardSphere<CloudType>::follow
 (
     const real* __restrict__ f,
@@ -1353,6 +1408,18 @@ bool Foam::HardSphere<CloudType>::follow
         }
     }
 
+    // A beam sits on a few nodes. Its own collisions are taken out of the last
+    // gain and put back at the end, so that the corrections in between act on
+    // the other molecules only
+    if (r.modes < 0)
+    {
+        grid.maxwellian(r.beam, M);
+        shakhovForm(r.beam, M, r.qBeam, G, 1, -1);
+
+        #pragma omp simd
+        for (label k = 0; k < n; ++k) G[k] = G[k] > 0 ? G[k] : 0;
+    }
+
     // The last gain, and the change of its model since
     const gasMoments now(lost(f, nu, r.modes));
     addModelGain(now, 1, G);
@@ -1361,8 +1428,14 @@ bool Foam::HardSphere<CloudType>::follow
 
     if (r.modes < 0)
     {
-        grid.maxwellian(r.beam, M);
-        shakhovForm(r.beam, M, r.qBeam, G, 1, -1);
+        // r_ holds the molecules that the loss removes
+        if (!matchGain(s, r_.cdata(), G))
+        {
+            expect(r);
+            this->collide(f, s, G, nu);
+            remember(f, s, nu, r);
+            return true;
+        }
 
         r.beam.rho = peak_.rho;
         r.beam.U = peak_.U;
@@ -1370,6 +1443,8 @@ bool Foam::HardSphere<CloudType>::follow
         grid.maxwellian(r.beam, M);
         r.qBeam = beamHeatFlux(peak_, M);
         shakhovForm(r.beam, M, r.qBeam, G, 1, 1);
+        this->conserve(f, s, G, nu);
+        return false;
     }
 
     #pragma omp simd
@@ -1377,17 +1452,18 @@ bool Foam::HardSphere<CloudType>::follow
 
     // The rest that is missing in mass, momentum and energy. The gain stays
     // positive: what is cut off is made up for in the next pass.
-    const scalar q = 1/std::sqrt(s.theta);
+    const gasState w(this->wide(s));
+    const scalar q = 1/std::sqrt(w.theta);
     const scalar ux = s.U.x(), uy = s.U.y(), uz = s.U.z();
-    grid.maxwellian(s, W);
+    grid.maxwellian(w, W);
     #pragma omp simd
     for (label k = 0; k < n; ++k) W[k] *= nu[k];
 
     for (label pass = 0; pass < 6; ++pass)
     {
         scalar d[5], L[5];
-        if (this->invariantDefect(f, s, G, nu, d) < 1e-6) return false;
-        if (!this->solveWeights(W, s, d, L)) break;
+        if (this->invariantDefect(f, w, G, nu, d) < 1e-6) return false;
+        if (!this->solveWeights(W, w, d, L)) break;
 
         #pragma omp simd
         for (label k = 0; k < n; ++k)

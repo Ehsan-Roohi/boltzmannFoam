@@ -1,0 +1,11 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class dictionary;
+    object boltzmannInitialiseDict;
+}
+
+numberDensities { N2 3.716e20; }
+temperature 13.32;
+velocity (1503 0 0);

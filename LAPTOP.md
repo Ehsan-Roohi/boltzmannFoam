@@ -104,6 +104,12 @@ loads. The times are for one core of a 2.1 GHz server processor.
 | the same, the side | HardSphere | fast | | | +0.6 % | +1.3 % |
 | sphere, Mach 5, free molecules, exact | NoBinaryCollision | fast | 5246 x 6133 | 1 min | -0.8 % | -0.8 % |
 | | NoBinaryCollision | normal | 5986 x 12672 | 1 min | -0.4 % | -0.3 % |
+| NACA 0012 at 15 degrees, Mach 4, Kn 0.05 | HardSphere | fast | 2387 x 1790 | 3 min | +0.5 % | +0.3 % |
+| | HardSphere | normal | 4239 x 3706 | 9 min | +0.7 % | +0.2 % |
+| capsule at 20 degrees, Mach 6, Kn 0.2 | HardSphere | fast | 3662 x 9829 | 20 min | +0.4 % | +2.6 % |
+
+The last two bodies were compared for the first time after all settings had been fixed. Their lift
+differs by +0.4 % (normal: +1.4 %) and -2.5 %.
 
 So "fast" is good to a few percent where the mean free path is not much shorter than a tenth
 of the body. Below that the shock layer in front of a blunt nose gets too few cells and its heat

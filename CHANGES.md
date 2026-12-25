@@ -1,5 +1,27 @@
 # Changes
 
+## 0.11
+
+- New inflow model `SubsonicPressure`: openings with a given pressure, and a temperature
+  where gas is let in, for flows driven by a pressure difference (`SubsonicPressure.H`).
+- The acceleration of the steady iteration is given up when the change in a step has not
+  fallen by a fifth for 25 steps (`accelerationPatience`). It kept the edge of the shock
+  layer of a plate at Mach 20 in motion without end.
+- `HardSphere`: between two evaluations the collisions inside a cold beam are kept apart
+  from the others when the last gain is brought up to date, and the rest gets its mass,
+  momentum and energy back by a factor instead of an amount that is added (`matchGain`).
+  Before, amounts had to be cut off at zero where the gain is small. In a stream much
+  colder than the spacing of the nodes that did not converge, single cells of the stream
+  jumped, and drag and heat of a plate at Mach 20 swung by 7 % before they settled. In
+  the converged solution this step adds nothing, before and now.
+- The weight that restores the collision invariants is never narrower than the nodes can
+  resolve (`BinaryCollisionModel::wide`).
+- `boltzmannRun`: the velocity nodes are never further apart than two thermal speeds of the
+  free stream. For streams of a few kelvin, as in hypersonic wind tunnels, the spacing
+  followed the warm wall alone; too many molecules drifted sideways to the body and the run
+  could end with a negative temperature.
+- Tutorials `white2018`: the cases of the dsmcFoam+ paper.
+
 ## 0.10
 
 - `install.sh`: installs for one user, with programs that are ready for Ubuntu 24.04 on

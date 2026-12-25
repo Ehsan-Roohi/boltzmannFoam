@@ -1,0 +1,17 @@
+FoamFile
+{
+    version 2.0;
+    format ascii;
+    class volVectorField;
+    object boundaryU;
+}
+
+dimensions [0 1 -1 0 0 0 0];
+internalField uniform (1503 0 0);
+boundaryField
+{
+    plate { type fixedValue; value uniform (0 0 0); }
+    inlet { type fixedValue; value uniform (1503 0 0); }
+    symmetry { type symmetryPlane; }
+    frontAndBack { type empty; }
+}

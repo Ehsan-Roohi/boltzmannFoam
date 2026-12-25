@@ -1,0 +1,12 @@
+delta_m_paper,gas_in_delta_m,delta_hard_spheres,Q_boltzmannFoam,Q_dsmcFoamPlus_interpolated_from_figure,difference_percent
+0.03045,nitrogen,0.0247,1.9633,1.955,+0.4
+0.1221,nitrogen,0.0989,1.7710,1.760,+0.7
+0.407,nitrogen,0.3295,1.5699,1.570,+0.0
+0.9765,nitrogen,0.7906,1.5129,1.504,+0.6
+1.6252,nitrogen,1.3158,1.5498,1.543,+0.4
+3.06,nitrogen,2.4774,1.7221,1.702,+1.2
+6.102,nitrogen,4.9402,2.1912,2.116,+3.5
+12.17,nitrogen,9.8530,3.2100,2.960,+8.4
+3.06,argon,2.3185,1.6951,1.702,-0.4
+6.102,argon,4.6234,2.1283,2.116,+0.6
+12.17,argon,9.2211,3.0781,2.960,+4.0

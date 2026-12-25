@@ -1,0 +1,6 @@
+SPARTA, hard spheres: NACA 0012 at 15 degrees, Mach 4, Kn 0.05, 200 K, wall 300 K.
+Compared with `boltzmannRun naca0012 --mach 4 --kn 0.05 --alpha 15` after the automatic settings had been fixed.
+              C_D     C_L     C_H
+SPARTA        1.4286  1.1835  0.4600
+quality fast  1.4353  1.1881  0.4613
+       normal 1.4389  1.1998  0.4609
