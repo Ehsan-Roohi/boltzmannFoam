@@ -1,4 +1,5 @@
 # shell scripts must keep their line ends, also when the repository is cloned on Windows
 * text=auto eol=lf
 *.png binary
+*.gz binary
 programs/** binary

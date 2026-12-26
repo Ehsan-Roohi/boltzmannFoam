@@ -13,7 +13,8 @@ KB = 1.380649e-23
 # OpenFOAM files -----------------------------------------------------------------
 
 def _body(path):
-    t = open(path).read()
+    with open(path) as stream:
+        t = stream.read()
     t = t[t.index('}', t.index('FoamFile')) + 1:]       # behind the header
     return t[t.index('(') + 1:t.rindex(')')]
 
@@ -70,7 +71,8 @@ class Mesh:
 
 
 def field(path, n):
-    t = open(path).read()
+    with open(path) as stream:
+        t = stream.read()
     t = t[t.index('internalField') + 13:t.index('boundaryField')].strip()
     if t.startswith('uniform'):
         v = _numbers(t[7:].rstrip(' ;\n'))

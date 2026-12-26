@@ -3,5 +3,8 @@
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+if sys.argv[1:2] == ["cavity-d1"]:
+    from boltzmannapp.cavity_d1.cli import main
+    sys.exit(main(sys.argv[2:]))
 from boltzmannapp.cli import main
 sys.exit(main())

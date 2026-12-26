@@ -8,11 +8,15 @@ boltzmannFoam is a deterministic solver of the Boltzmann equation for hard spher
 spheres on arbitrary three-dimensional OpenFOAM meshes. It is organised like dsmcFoam: a case gives the geometry and
 the mesh, the patch types, the molecule and the free stream, and the solver returns the same
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
-cell, so there is no statistical noise and nothing to average. It runs on the processor; no
-graphics card is needed.
+cell, so there is no statistical noise and nothing to average. The native OpenFOAM solver runs on the CPU.
 
-Version 0.12.1, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
+Version 0.13, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
 the AI assistants Claude and Codex.
+
+**New in 0.13** — [D1 lid-driven cavity](docs/cavity-d1.md). The optional command
+`boltzmannRun cavity-d1` solves a fixed two-dimensional hard-sphere benchmark on an NVIDIA GPU.
+You can also [download the computed fields](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.13)
+and check them on a CPU. The native solver, its Ubuntu binaries and its general mesh support are unchanged.
 
 The installer updates the library and all three programs together. It selects a tested
 double-precision build on Ubuntu 24.04 or compiles the source. See
@@ -26,11 +30,11 @@ large local changes in a stricter convergence study. Grid independence remains o
 ## Start
 
 On Ubuntu 24.04 or WSL, install the tagged release. After downloading the
-[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.12.1.zip)
+[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.13.zip)
 you can instead run `bash install.sh` from the extracted folder.
 
 ```sh
-git clone --branch v0.12.1 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git
+git clone --branch v0.13 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git
 cd boltzmannFoam
 ./install.sh
 ```

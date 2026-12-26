@@ -15,6 +15,7 @@ def parser():
     names += '\n\nexamples:\n  boltzmannRun sphere --mach 5 --kn 0.2\n  boltzmannRun naca2412 --mach 2 --kn 0.05 --alpha 10 --method Shakhov\n  boltzmannRun mybody.stl --unit mm --mach 8 --density 1e-5 --wall 400 --quality normal\n'
     p = argparse.ArgumentParser(prog='boltzmannRun', formatter_class=argparse.RawDescriptionHelpFormatter,
                                 description='Rarefied gas flow around a body, by the Boltzmann equation. The flow goes in the direction of x.', epilog=names)
+    p.epilog += '\nexperimental CUDA benchmark:\n  boltzmannRun cavity-d1 --help\n'
     D = setup.DEFAULTS
     p.add_argument('shape', help='a name from the list below, an STL file, or a text file with the x y points of a plane body')
     p.add_argument('--mach', type=float, help='Mach number of the free stream [%g]' % D['mach'])

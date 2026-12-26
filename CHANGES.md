@@ -1,5 +1,15 @@
 # Changes
 
+## 0.13
+
+- Added the optional `boltzmannRun cavity-d1` CUDA application for the square hard-sphere
+  cavity. It uses a spherical velocity rule, characteristic transport, a conservative gain
+  correction and a two-history iteration in double precision.
+- Added CPU verification of stored fields, a display mesh for ParaView, physical wall fluxes
+  and a restart option. See [D1 inputs, tests and limitations](docs/cavity-d1.md).
+- Preserved the native solver and Ubuntu binaries from v0.12.1. The Python field reader
+  now closes mesh and field streams as soon as it has read them.
+
 ## After v0.12.1: results and texts, the program is the same
 
 - The six cases of Scanlon et al. have been repeated with 0.12.1: tables in `README.md`; settings, histories, wall
