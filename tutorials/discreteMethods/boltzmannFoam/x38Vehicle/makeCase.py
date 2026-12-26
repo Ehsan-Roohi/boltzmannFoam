@@ -9,7 +9,7 @@ gas-kinetic scheme (BGK-Shakhov): argon, 56 K, 1115.31 m/s, wall at 300 K, varia
 at 273 K and the power 0.81. Their Knudsen numbers 0.00275 to 2.75 are those of the hard-sphere formula with the
 length 0.28 m, so the density is 1.11e-4 kg/m3 * 0.00275/Kn. Drag is given with 0.012 m2 for half of the body.
 
-The papers print no coordinates. The body here is made from the three views in figure 9 of Y. Wei, J. Cao, X. Ji
+The papers print no coordinates. The body here is made from the three views in figure 9 of W. Long, Y. Wei
 and K. Xu, arXiv:2310.05182, which have axes in metres: outline from the side (BOTTOM, TOP, FIN) and from above
 (HALF), and the shape of the sections from behind. Its outlines lie on those of the figure within about 1 mm; the
 sections in between are drawn by eye. x to the rear, y to the side, z up, in metres.

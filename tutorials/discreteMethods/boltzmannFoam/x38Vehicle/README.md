@@ -2,7 +2,7 @@
 
 A three-dimensional case with a published DSMC for the same gas: J. Li, D. Jiang, X. Geng and J. Chen,
 Adv. Aerodyn. 3, 10 (2021), https://doi.org/10.1186/s42774-021-00063-0. They solved it with DSMC and with a unified
-gas-kinetic scheme (UGKS). Their numbers are taken from Y. Wei, J. Cao, X. Ji and K. Xu,
+gas-kinetic scheme (UGKS). Their numbers are taken from W. Long, Y. Wei and K. Xu, AIAA J. 62, 1411 (2024),
 [arXiv:2310.05182](https://arxiv.org/abs/2310.05182), who print them beside their own wave-particle scheme (UGKWP): drag in
 table 6, pressure, heat flux and shear stress in the plane of symmetry in figures 19 to 21.
 

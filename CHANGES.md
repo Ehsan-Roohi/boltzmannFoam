@@ -1,5 +1,15 @@
 # Changes
 
+## After v0.12.1: results and texts, the program is the same
+
+- The six cases of Scanlon et al. have been repeated with 0.12.1: tables in `README.md`; settings, histories, wall
+  sums and complete logs in `results/logs-0.12.1`. The heat of case C is 4.1 % from DSMC (12.0 % before), of case D
+  at Kn 0.01 4.8 % (6.0 %), of the side in case F 2.6 % (3.6 %). Case D at Kn 0.01 needed a second start, see
+  `README.md`.
+- Three flows over curved walls with the released source against 0.12.1 before the limit on grazing velocities: the
+  same loads within 0.05 % (`results/logs-0.12.1/limiter.csv`).
+- `x38Vehicle`: the authors of arXiv:2310.05182 are W. Long, Y. Wei and K. Xu; other names stood there.
+
 ## 0.12.1
 
 ### Transport and convergence checks

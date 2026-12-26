@@ -1,0 +1,84 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Case B of Scanlon, Roohi, White, Darbandi and Reese, Comput. Fluids 39 (2010)
+// 2078: hypersonic flow over a flat plate, here with hard spheres of the
+// mass and the diameter of nitrogen.
+
+// Velocity Grid
+// ~~~~~~~~~~~~~
+
+velocityGrid
+{
+    centre          (500 0 0);
+    radius          3300;
+    spacing         270;
+    halfWidth       5445;
+}
+
+
+// Wall Interaction Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+WallInteractionModel            MaxwellianThermal;
+
+
+// Binary Collision Model
+// ~~~~~~~~~~~~~~~~~~~~~~
+
+// HardSphere | Shakhov | EllipsoidalBGK | BGK | NoBinaryCollision
+BinaryCollisionModel            HardSphere;
+
+HardSphereCoeffs
+{
+    equilibriumTolerance 1e-4;
+    cutoff          4200;
+}
+
+
+// Inflow Boundary Model
+// ~~~~~~~~~~~~~~~~~~~~~
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities
+    {
+        N2      1e+20;
+    }
+}
+
+
+// Molecular species
+// ~~~~~~~~~~~~~~~~~
+
+typeIdList                      (N2);
+
+moleculeProperties
+{
+    N2
+    {
+        mass                            4.65e-26;
+        diameter                        4.17e-10;
+        internalDegreesOfFreedom        0;
+        omega                           0.5;
+    }
+}
+
+
+// Solution
+// ~~~~~~~~
+
+solution
+{
+    steady          yes;
+    tolerance       2e-3;
+    fullInterval    6;
+}

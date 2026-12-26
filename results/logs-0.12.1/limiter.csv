@@ -1,0 +1,7 @@
+case,load,unit,0.12.1 before the limit,0.12.1 as released,difference_percent
+sphere; Mach 2; hard spheres; quarter of the space,drag,N,0.018097,0.0181005,+0.019
+sphere; Mach 2; hard spheres; quarter of the space,heat,W,4.09059,4.09259,+0.049
+cylinder; Mach 10; Kn 0.25; VHS argon; half of the space,drag,N,0.0699215,0.0699214,-0.000
+cylinder; Mach 10; Kn 0.25; VHS argon; half of the space,heat,W,62.7167,62.7177,+0.002
+case D; cylinder; Mach 10; Kn 0.25; hard spheres; half of the space; started from the earlier solution,drag,N,0.00958965,0.009588,-0.017
+case D; cylinder; Mach 10; Kn 0.25; hard spheres; half of the space; started from the earlier solution,heat,W,6.74894,6.74665,-0.034

@@ -274,26 +274,26 @@ molecules at all times.
 
 | case | cells x nodes of v | load | boltzmannFoam | DSMC (error of the mean) | difference |
 |---|---|---|---|---|---|
-| B, flat plate | 24000 x 3832 | drag [mN] | 2.909 | 2.886 (0.002) | +0.8 % |
-|  |  | heat [W] | 1.684 | 1.676 (0.003) | +0.4 % |
-| C, plate behind a non-uniform inflow | 4292 x 24520 | drag [uN] | 5.835 | 5.815 (0.008) | +0.3 % |
-|  |  | normal force [uN] | 12.07 | 12.08 (0.01) | -0.1 % |
-|  |  | heat [mW] | 0.1651 | 0.1475 (0.002) | +12.0 % |
-| D, cylinder, Kn 0.25 | 3072 x 30284 | drag [N/m] | 0.9581 | 0.9594 (0.0005) | -0.1 % |
-|  |  | heat [W/m] | 673.4 | 675.9 (0.4) | -0.4 % |
-| D, cylinder, Kn 0.01 | 5760 x 21460 | drag [N/m] | 19.32 | 19.37 (0.01) | -0.3 % |
-|  |  | heat [W/m] | 4027 | 4282 (8) | -6.0 % |
-| E, corner of two walls | 21312 x 8552 | drag of a wall [mN] | 46.35 | 45.77 (0.05) | +1.3 % |
-|  |  | normal force [mN] | 81.86 | 81.46 (0.04) | +0.5 % |
-|  |  | heat [W] | 37.97 | 37.4 (0.04) | +1.5 % |
-| F, flat-nosed cylinder, 3-D mesh of snappyHexMesh | 25326 x 6488 | drag of the nose [mN] | 17.27 | 17.32 (0.01) | -0.3 % |
-|  |  | heat to the nose [W] | 1.888 | 1.87 (0.004) | +1.0 % |
-|  |  | drag of the side [mN] | 2.6 | 2.537 (0.004) | +2.5 % |
-|  |  | heat to the side [W] | 0.9117 | 0.8799 (0.003) | +3.6 % |
+| B, flat plate | 24000 x 3832 | drag [mN] | 2.91 | 2.886 (0.002) | +0.8 % |
+|  |  | heat [W] | 1.683 | 1.676 (0.003) | +0.4 % |
+| C, plate behind a non-uniform inflow | 4292 x 24520 | drag [uN] | 5.837 | 5.815 (0.008) | +0.4 % |
+|  |  | normal force [uN] | 12.09 | 12.08 (0.01) | 0.0 % |
+|  |  | heat [mW] | 0.1535 | 0.1475 (0.002) | +4.1 % |
+| D, cylinder, Kn 0.25, both halves | 3072 x 30284 | drag [N/m] | 1.918 | 1.919 (0.001) | 0.0 % |
+|  |  | heat [W/m] | 1350 | 1352 (0.8) | -0.2 % |
+| D, cylinder, Kn 0.01, both halves | 5760 x 21460 | drag [N/m] | 38.61 | 38.74 (0.02) | -0.3 % |
+|  |  | heat [W/m] | 8156 | 8564 (16) | -4.8 % |
+| E, corner of two walls | 21312 x 8552 | drag of one wall [mN] | 46.41 | 45.77 (0.05) | +1.4 % |
+|  |  | normal force [mN] | 82.12 | 81.46 (0.04) | +0.8 % |
+|  |  | heat [W] | 37.87 | 37.4 (0.04) | +1.2 % |
+| F, flat-nosed cylinder, 3-D mesh of snappyHexMesh | 25326 x 6488 | drag of the nose [mN] | 17.28 | 17.32 (0.01) | -0.3 % |
+|  |  | heat to the nose [W] | 1.89 | 1.87 (0.004) | +1.1 % |
+|  |  | drag of the side [mN] | 2.598 | 2.537 (0.004) | +2.4 % |
+|  |  | heat to the side [W] | 0.9028 | 0.8799 (0.003) | +2.6 % |
 
 - **C, heat.** On this plate the heat is the small difference between the work of the
   shear stress and the conduction away from the wall. It is 4.5 % of the energy that the
-  molecules bring to the plate, so that the difference in the table is 0.5 % of that
+  molecules bring to the plate, so that the difference in the table is 0.2 % of that
   energy. For a plate that is set in motion in the same gas, the analogue in time, runs
   with 88 and 66 m/s are within 3 % in shear stress and 4 % in heat of a DSMC with 22
   million molecules in one dimension (`results/figures/beam.png`). The settings of the
@@ -305,13 +305,15 @@ molecules at all times.
   it gives 19.4. A one-dimensional DSMC with cells of 0.02 mm gives 19.1, and so does
   boltzmannFoam on the mesh of the cylinder. The whole cylinder has not been repeated
   with a finer DSMC.
-- **D at Kn 0.01, end of the run.** It stopped at the limit of 300 steps and not by its
-  criterion: a few cells on the lee side still change by 0.2 of the free-stream pressure
-  from step to step. Over the last 30 steps the drag stayed within 0.04 % and the heat
-  within 0.2 %.
+- **D at Kn 0.01, two parts.** From a uniform gas this case did not become steady with
+  0.12.1 within 300 iterations: mass in and out differed by 5 % or more, and the drag
+  swung by 5 %. Started again from the density, velocity and temperature of that last
+  state, it was steady after 70 iterations, with a mass balance of 2e-5. The start is
+  `run.start` in `app/boltzmannapp/run.py`, the option `--start` of `boltzmannRun`. The
+  table counts both parts. The reason has not been looked for.
 - **D, cell weights.** Earlier references used `global weight cell volume` of SPARTA.
   At Kn 0.25 that raised drag and heat by 2 to 3 %; the runs in the table do without.
-- **F.** The side of the cylinder gets 2.5 % more shear stress and 3.6 % more heat than
+- **F.** The side of the cylinder gets 2.4 % more shear stress and 2.6 % more heat than
   in the DSMC. The cells are 0.3 mm at the nose and the edge and 0.6 mm along the side. For a
   plane flat-nosed body with the same sizes, cells of half the size lower drag and heat
   of the side by 1.5 and 1.3 %, and velocity nodes at 130 instead of 190 m/s by 0.4 and
@@ -319,21 +321,25 @@ molecules at all times.
 - **E.** The mesh has cells of about one mean free path of the free stream, two to three
   at the walls. That raises shear stress and heat a little.
 
-| case | steps | evaluations of the full integral per cell | balance of mass | residual (diagonal) | end of the run | time on one core |
+| case | steps | evaluations of the full integral per cell | balance of mass | residual (diagonal) | end of the run | time on two cores |
 |---|---|---|---|---|---|---|
-| B, flat plate | 52 | 3.5 | 4e-06 | 8.2e-04 | converged | 31 min |
-| C, plate behind a non-uniform inflow | 69 | 6.4 | 1e-05 | 1.2e-02 | converged | 64 min |
-| D, cylinder, Kn 0.25 | 143 | 8.0 | 3e-06 | 1.0e-02 | converged | 87 min |
-| D, cylinder, Kn 0.01 | 300 | 8.6 | 6e-05 | - | limit of 300 steps | 139 min |
-| E, corner of two walls | 48 | 4.6 | 4e-05 | 3.7e-03 | converged | 61 min |
-| F, flat-nosed cylinder | 147 | 5.8 | 6e-08 | 1.6e-02 | stopped by hand | 116 min |
+| B, flat plate | 51 | 3.3 | 5e-06 | 1.0e-03 | converged | 19 min |
+| C, plate behind a non-uniform inflow | 57 | 5.2 | 3e-05 | 5.9e-03 | converged | 24 min |
+| D, cylinder, Kn 0.25 | 65 | 5.4 | 2e-05 | 1.2e-02 | converged | 27 min |
+| D, cylinder, Kn 0.01, two parts | 300 + 80 | 10.5 | 2e-05 | - | loads steady | 72 min |
+| E, corner of two walls | 46 | 4.3 | 2e-05 | 4.6e-03 | converged | 28 min |
+| F, flat-nosed cylinder | 99 | 4.3 | 9e-06 | 1.7e-02 | converged | 46 min |
 
-The residual is the largest one over all cells in units of the loss term. The run of
-case F was stopped by hand: its tolerance was 1e-2 and a pair of cells stayed at
-1.6e-2, with loads that had been steady within 0.05 % for 28 steps. The tutorial now
-has 2e-2, which that run met at step 119 at the latest. Cases A to E ran before the last change
-of the kernel, which concerns only cells that keep switching their treatment
-(`CHANGES.md`).
+The residual is the largest one over all cells in units of the loss term. The time is the computing
+time of each of two processes on a cloud machine (Xeon, 2.3 GHz). Settings, histories and wall sums of
+these runs, with their complete logs: `results/logs-0.12.1`. `results/logs` keeps those of earlier versions.
+
+These runs were made with 0.12.1 before its last change of the transport, the limit on jumps at grazing
+velocities (`docs/wedge-verification.md`). The limit has nothing to act on in case A, which has no
+transport, and in cases B, C and E, whose walls lie along the axes. At curved walls it can act: case D at
+Kn 0.25, started from its earlier solution, and a sphere at Mach 2 and a cylinder of argon at Mach 10, both
+from the start, were repeated with the released source and gave the same drag and heat within 0.05 %
+(`results/logs-0.12.1/limiter.csv`). Case D at Kn 0.01 and case F have not been repeated.
 
 ### The cases of the dsmcFoam+ paper
 
