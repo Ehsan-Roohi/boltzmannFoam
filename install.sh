@@ -1,13 +1,12 @@
 #!/bin/bash
 # Installs boltzmannFoam for one user: ./install.sh [--compile] [--prefix folder] [--no-apt]
 #
-# Build the solver and library together from the supplied source.
-# The distribution installer targets packaged OpenFOAM v1912.
-# --compile is accepted for compatibility.
+# Ubuntu 24.04 with packaged OpenFOAM v1912 uses checked double-precision programs.
+# Other supported distributions and --compile rebuild all programs and the library.
 set -e
 export BOLTZMANN_PRECISION=${BOLTZMANN_PRECISION:-DP}
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PREFIX="$HOME/.local/share/boltzmannFoam"; BIN="$HOME/.local/bin"; COMPILE=yes; APT=yes
+PREFIX="$HOME/.local/share/boltzmannFoam"; BIN="$HOME/.local/bin"; COMPILE=no; APT=yes
 while [ $# -gt 0 ]
 do
     case "$1" in
@@ -53,6 +52,34 @@ mkdir -p "$PREFIX/bin" "$PREFIX/lib" "$BIN"
 ready() { WM_PROJECT_DIR=/usr/share/openfoam LD_LIBRARY_PATH="$PREFIX/lib" "$PREFIX/bin/boltzmannFoam" -help > /dev/null 2>&1; }
 
 say "boltzmannFoam"
+
+if [ "$COMPILE" = no ]; then
+    COMPILE=yes
+    os=$(. /etc/os-release; echo "$ID-$VERSION_ID")
+    if [ "$os" = ubuntu-24.04 ] && [ "$V" = 1912 ] && [ "$BOLTZMANN_PRECISION" = DP ]; then
+        case "$(uname -m)" in
+            x86_64)
+                types=x86_64-generic
+                if grep -qw avx2 /proc/cpuinfo && grep -qw fma /proc/cpuinfo; then
+                    types="x86_64-avx2 $types"
+                fi ;;
+            aarch64) types=aarch64 ;;
+            *) types= ;;
+        esac
+        for kind in $types; do
+            package="$HERE/programs/ubuntu24.04-$kind"
+            [ -f "$package/SHA256SUMS" ] || continue
+            (cd "$package" && sha256sum -c SHA256SUMS) || { echo "Binary checksum failed. Try --compile from a clean checkout."; exit 1; }
+            install -m 755 "$package/bin/"{boltzmannFoam,boltzmannInitialise,boltzmannFieldsCalc} "$PREFIX/bin/"
+            install -m 755 "$package/lib/libBoltzmann.so" "$PREFIX/lib/"
+            if ready; then
+                echo "Installed verified programs for $kind"
+                COMPILE=no
+                break
+            fi
+        done
+    fi
+fi
 
 if [ $COMPILE = yes ]
 then

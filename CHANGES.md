@@ -16,12 +16,12 @@
 
 ### Collision operator and diagnostics
 
-- Mass, momentum and energy: the correction of the collision term now keeps all five sums in every
-  cell, for all collision models. The loss frequency may not fall below a tenth of its value. Up to 0.12
-  a node that reached this limit lost the rest of its correction; now the gain takes it. Only the
-  Shakhov model in strongly disturbed gas gets there: at Mach 10 and Kn 0.25 in 5 % of the cells of a
-  wedge, where up to 1.3 % of what collides was left. Drag and heat of the whole wedge change by
-  0.04 and 0.00 %. Proof, measurements and what holds for higher moments: `docs/conservation.md`.
+- The collision update corrects the sums for mass, the three components of momentum
+  and energy in each cell. In 0.12 the lower bound on loss frequency could leave a
+  part of the correction unapplied. The gain now takes the remainder. In a Mach 10
+  Shakhov wedge test at Kn = 0.25, 5% of cells reached this bound. The change in
+  integrated drag was 0.04%, and the heat change rounded to 0.00%. See
+  [the derivation and measurements](docs/conservation.md).
 - Steps between two full evaluations end with the same correction, always. It used to be left out
   where the defect was below 1e-6, and the log did not show it. Codex found the same by tracing every
   collision call of a wedge.

@@ -1,0 +1,64 @@
+== parts without OpenFOAM
+  ok: checkMuscl
+  ok: checkMirror
+  ok: checkShakhov
+  ok: testFastSpectral
+  ok: testVariableHardSphere
+== mass, momentum and energy of a gas in a periodic box
+  largest of all steps          collision term: before    after |  box: mass      px        py        pz      energy
+  HardSphere                                   6.0e-06   5.7e-17 |        2.8e-14   7.5e-15   5.2e-15   3.8e-15   2.6e-14  ok
+  HardSphere, near equilibrium                 7.2e-07   2.0e-17 |        1.9e-14   1.1e-14   1.1e-15   7.6e-15   2.6e-14  ok
+  HardSphere, two streams                      1.5e-03   2.5e-15 |        1.7e-14   3.8e-14   4.4e-15   2.3e-15   7.9e-15  ok
+  VariableHardSphere                           6.0e-06   5.6e-17 |        1.9e-14   1.1e-14   6.0e-15   1.1e-14   1.7e-14  ok
+  CarlemanHardSphere                           3.7e-16   3.7e-16 |        2.8e-14   1.1e-14   4.6e-15   7.5e-15   1.7e-14  ok
+  Shakhov                                      9.0e-06   1.3e-16 |        2.8e-14   7.6e-15   6.4e-15   7.5e-15   2.6e-14  ok
+  Shakhov, two streams                         4.4e-01   3.7e-14 |        1.9e-14   2.3e-13   7.9e-15   5.3e-15   1.6e-14  ok
+  Shakhov, two streams, keepFluxes             3.8e-02   5.2e-15 |        1.3e-14   1.4e-13   5.8e-15   6.8e-15   2.8e-14  ok
+  EllipsoidalBGK                               6.2e-06   1.8e-16 |        1.9e-14   7.6e-15   8.5e-15   7.6e-15   2.6e-14  ok
+  BGK                                          6.0e-06   1.3e-16 |        1.9e-14   7.6e-15   5.0e-15   7.5e-15   1.7e-14  ok
+== equilibrium in polyhedral cells with oblique specular walls
+  equilibrium_Carleman: 1 steps, mass balance 2.2e-16, residual 3.3e-16 (diagonal)
+  equilibrium_FSM: 12 steps, mass balance 0.0e+00, residual 3.6e-16 (diagonal)
+== Carleman kernel against boltzmannFoam HS 0.7
+  couette_Carleman: 36 steps, mass balance 2.6e-07, residual 2.4e-07 (diagonal)
+  ok: force 1.1e-06, heat 6.1e-04  (limit 0.001)
+  fourier_Carleman: 27 steps, mass balance 2.8e-08, residual 6.7e-07 (diagonal)
+  ok: force 5.9e-07, heat 2.1e-05  (limit 0.0001)
+  tiltedDuct_Carleman: 32 steps, mass balance 1.0e-06, residual 5.9e-06 (diagonal)
+  ok: force 9.3e-07, heat 3.1e-06, mass flow 4.6e-07  (limit 0.0001)
+== spectral kernel against the Carleman kernel on 25^3 nodes
+  tiltedDuct_FSM: 48 steps, mass balance 7.8e-06, residual 3.5e-06 (diagonal)
+  ok: force 2.2e-04, heat 2.9e-03, mass flow 1.2e-04  (limit 0.01)
+== the same with a check of all fluxes, f >= 0 and more evaluations where the run stalls
+  tiltedDuct_options: 48 steps, mass balance 7.8e-06, residual 3.5e-06 (diagonal)
+  ok: force 7.3e-11, heat 3.5e-10, mass flow 1.9e-10  (limit 0.001)
+== one-sided fluxes, free-molecular plate
+  lattice 9^3, plain       0 deg, spacing  470.9 m/s: shear stress -24.173 %, heat flux -23.169 %
+  lattice 13^3, plain      0 deg, spacing  313.9 m/s: shear stress  -9.813 %, heat flux  -9.708 %
+  lattice 17^3, plain      0 deg, spacing  235.4 m/s: shear stress  -5.360 %, heat flux  -5.332 %
+  lattice 33^3, plain      0 deg, spacing  117.7 m/s: shear stress  -1.307 %, heat flux  -1.305 %
+  lattice 9^3, corrected   0 deg, spacing  470.9 m/s: shear stress  -6.704 %, heat flux  -5.141 %
+  lattice 13^3, corrected  0 deg, spacing  313.9 m/s: shear stress  -1.754 %, heat flux  -1.219 %
+  lattice 17^3, corrected  0 deg, spacing  235.4 m/s: shear stress  -0.464 %, heat flux  -0.476 %
+  lattice 10^3, corrected  0 deg, spacing  418.5 m/s: shear stress  +1.425 %, heat flux  +0.882 %
+  lattice 12^3, corrected  0 deg, spacing  342.4 m/s: shear stress  +0.144 %, heat flux  +0.157 %
+  lattice 18^3, corrected  0 deg, spacing  221.6 m/s: shear stress  +0.004 %, heat flux  +0.010 %
+  ball, plain              0 deg, spacing  270.0 m/s: shear stress  +3.685 %, heat flux  +3.665 %
+  ball, plain              0 deg, spacing  200.0 m/s: shear stress  +1.949 %, heat flux  +1.944 %
+  ball, plain              0 deg, spacing  150.0 m/s: shear stress  +1.077 %, heat flux  +1.075 %
+  ball, plain              0 deg, spacing  100.0 m/s: shear stress  +0.472 %, heat flux  +0.472 %
+  ball, corrected          0 deg, spacing  270.0 m/s: shear stress  +0.031 %, heat flux  +0.040 %
+  ball, corrected          0 deg, spacing  200.0 m/s: shear stress  +0.001 %, heat flux  +0.005 %
+  ball, corrected          0 deg, spacing  150.0 m/s: shear stress  -0.002 %, heat flux  -0.001 %
+  ball, corrected          0 deg, spacing  100.0 m/s: shear stress  -0.001 %, heat flux  -0.001 %
+  ball, plain              2 deg, spacing  270.0 m/s: shear stress  +1.977 %, heat flux  +1.951 %
+  ball, plain              5 deg, spacing  270.0 m/s: shear stress  -4.324 %, heat flux  -3.699 %
+  ball, plain             10 deg, spacing  270.0 m/s: shear stress  +2.123 %, heat flux  +2.431 %
+  ball, plain             20 deg, spacing  270.0 m/s: shear stress  +0.414 %, heat flux  +0.522 %
+  ball, plain             45 deg, spacing  270.0 m/s: shear stress  -3.483 %, heat flux  -3.472 %
+  ball, corrected          2 deg, spacing  270.0 m/s: shear stress  +0.190 %, heat flux  +0.158 %
+  ball, corrected          5 deg, spacing  270.0 m/s: shear stress  -0.524 %, heat flux  -0.503 %
+  ball, corrected         10 deg, spacing  270.0 m/s: shear stress  +0.021 %, heat flux  +0.071 %
+  ball, corrected         20 deg, spacing  270.0 m/s: shear stress  +0.018 %, heat flux  +0.068 %
+  ball, corrected         45 deg, spacing  270.0 m/s: shear stress  -0.243 %, heat flux  -0.221 %
+all passed

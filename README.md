@@ -14,8 +14,8 @@ graphics card is needed.
 Version 0.12.1, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
 the AI assistants Claude and Codex.
 
-This package builds from source. Rebuild the solver and its library together to pick up the
-corrections for grazing velocities and cells that fail the residual check. See
+The installer updates the library and all three programs together. It selects a tested
+double-precision build on Ubuntu 24.04 or compiles the source. See
 [the wedge checks](docs/wedge-verification.md) for the inputs, acceptance criteria and limits.
 
 Read the [conservation analysis](docs/conservation.md) and the
@@ -25,12 +25,14 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 ## Start
 
-After extracting the supplied ZIP on Ubuntu 24.04 or WSL, run these commands from its parent directory.
+On Ubuntu 24.04 or WSL, install the tagged release. After downloading the
+[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.12.1.zip)
+you can instead run `bash install.sh` from the extracted folder.
 
 ```sh
-cd boltzmannFoam-0.12.1
-export BOLTZMANN_PRECISION=DP
-./install.sh --compile  # builds the solver using Ubuntu's OpenFOAM package
+git clone --branch v0.12.1 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git
+cd boltzmannFoam
+./install.sh
 ```
 
 Then, in a new terminal:
@@ -81,8 +83,9 @@ What follows is for those who set up their own cases, or change the code.
 
 ## Build
 
-This revision was built with OpenFOAM v2512 (C++17) and FFTW 3. The Ubuntu installer targets
-the v1912 distribution package. For an existing OpenFOAM build, load its environment and make
+Run `./install.sh --compile` to force a rebuild for Ubuntu's packaged OpenFOAM v1912.
+The research tests used OpenFOAM v2512 (C++17) and FFTW 3.
+For an existing OpenFOAM build, load its environment and make
 both precision variants of the FFTW libraries available. The following commands build the
 double-precision solver used for the wedge checks.
 

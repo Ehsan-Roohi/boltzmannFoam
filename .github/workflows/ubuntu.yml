@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   binaries:
+    if: github.event_name == 'workflow_dispatch'
     name: ${{ matrix.arch }} / OpenFOAM v1912
     strategy:
       fail-fast: false
@@ -74,3 +75,44 @@ jobs:
           path: ubuntu24.04-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
           retention-days: 7
+  installation:
+    if: github.event_name == 'push'
+    name: Install packaged programs on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the default installation and the installed collision operator
+        shell: bash
+        run: |
+          bash -n install.sh
+          prefix="$RUNNER_TEMP/installed"
+          ./install.sh --prefix "$prefix" | tee "$RUNNER_TEMP/install.txt"
+          grep -F 'Installed verified programs for' "$RUNNER_TEMP/install.txt"
+          test ! -d "$prefix/build"
+          source "$prefix/env.sh"
+          "$prefix/bin-links/boltzmannRun" --help >/dev/null
+          "$prefix/bin-links/boltzmannStudio" --help >/dev/null
+          python3 tests/conservation.py "$RUNNER_TEMP/box"
+      - name: Check the generic x86-64 fallback without the optimized package
+        if: runner.arch == 'X64'
+        shell: bash
+        run: |
+          pkg="$RUNNER_TEMP/generic"
+          mkdir -p "$pkg/programs"
+          cp -r install.sh app tools "$pkg/"
+          cp -r programs/ubuntu24.04-x86_64-generic "$pkg/programs/"
+          bash "$pkg/install.sh" --no-apt --prefix "$RUNNER_TEMP/fallback" | tee "$RUNNER_TEMP/fallback.txt"
+          grep -F 'Installed verified programs for x86_64-generic' "$RUNNER_TEMP/fallback.txt"
+      - name: Check the container and CLI
+        shell: bash
+        run: |
+          docker build --tag bf-install-test .
+          docker run --rm bf-install-test boltzmannRun --help
+          docker run --rm bf-install-test boltzmannStudio --help

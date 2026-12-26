@@ -14,14 +14,16 @@ much it needs. Inside Windows, Ubuntu gets half of the memory unless it is told 
 restart, open "Ubuntu" from the start menu and choose a name and a password. Then go on as
 under Ubuntu. Files of Windows are in `/mnt/c/Users/<you>/`.
 
-**Ubuntu 24.04.** Extract the supplied ZIP and open its parent directory in a terminal.
+**Ubuntu 24.04.** Clone the release or download the ZIP and open its extracted folder.
 
-    cd boltzmannFoam-0.12.1
-    export BOLTZMANN_PRECISION=DP
-    ./install.sh --compile
+    git clone --branch v0.12.1 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git
+    cd boltzmannFoam
+    bash install.sh
 
-The installer gets OpenFOAM and the build tools from Ubuntu, then compiles the solver.
-It asks for administrator access to install missing packages.
+If you extracted the ZIP, use only the last command. The installer gets OpenFOAM v1912
+from Ubuntu and uses the packaged double-precision programs for x86-64 or ARM64.
+It checks their hashes before installing them. Use `bash install.sh --compile` to rebuild.
+Installing missing system packages requires administrator access.
 
 **Other Linux systems.** The installer expects a distribution package for OpenFOAM v1912.
 For an existing OpenFOAM environment, use the build instructions in README.md.
@@ -34,7 +36,7 @@ For an existing OpenFOAM environment, use the build instructions in README.md.
 and open <http://localhost:8765>.
 
 The source build for the new wedge checks used OpenFOAM v2512 on Linux x86-64.
-The packaged Ubuntu installer, Docker image and ARM build of this revision still need verification.
+The Ubuntu packages target OpenFOAM v1912. See the [release notes](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.12.1) for the platforms tested.
 
 ## Use
 
