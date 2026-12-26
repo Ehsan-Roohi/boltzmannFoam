@@ -41,6 +41,9 @@ def parser():
     p.add_argument('--cores', type=int, help='processor cores [all, here %d]' % run.cores())
     p.add_argument('--case', help='folder of the run [./<shape>_<method>]')
     p.add_argument('--mesh-only', action='store_true', help='stop after the mesh')
+    p.add_argument('--conservative', action='store_true', help='end only when the sums of mass, momentum and energy over all boundaries are closed to 1e-4, never because the loads stand still. Collisions keep all three in any case')
+    p.add_argument('--positive', action='store_true', help='keep the distribution function from falling below zero at every velocity node')
+    p.add_argument('--refresh-stalled', action='store_true', help='for the full integral: evaluate it in every step, and take shorter steps, in cells that do not come to rest')
     p.add_argument('--yes', action='store_true', help='overwrite the folder of an earlier run')
     p.add_argument('--version', action='version', version=__version__)
     return p

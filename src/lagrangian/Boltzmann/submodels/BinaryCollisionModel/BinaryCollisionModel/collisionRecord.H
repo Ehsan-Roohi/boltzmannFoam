@@ -30,6 +30,9 @@ struct collisionRecord
     //- False before the first evaluation
     bool made;
 
+    //- An independent residual check requested the finest collision level
+    bool finest = false;
+
     //- cellModes() of the evaluation, and how far its result was from the
     //  properties of the exact operator
     label modes;

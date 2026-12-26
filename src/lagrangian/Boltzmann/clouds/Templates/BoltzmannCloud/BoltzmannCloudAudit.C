@@ -72,7 +72,7 @@ void Foam::BoltzmannCloud<ParcelType>::auditResidual()
                 drift_[c] = 0;
             }
         }
-        binaryCollision().defect();
+        binaryCollision().clearDefects();
         binaryCollision().evaluations();
     }
 
@@ -130,13 +130,40 @@ void Foam::BoltzmannCloud<ParcelType>::auditResidual()
     }
 
     Tuple2<scalar, point> most(0, point::zero);
+    label retries = 0;
     forAll(scaled, c)
     {
+        if (!std::isfinite(scaled[c]) || !std::isfinite(raw[c]))
+        {
+            FatalErrorInFunction << "Nonfinite residual in cell " << c
+                << exit(FatalError);
+        }
+        // The change in a step is scaled by the free stream. A locally
+        // significant residual can remain even when this change is small.
+        if (auditRefresh_.size() && surrogateModel_.valid() && record_.size())
+        {
+            const bool bad = scaled[c] >= auditTol_ ||
+                (residualTol_ > 0 && raw[c]*referenceLength_ >=
+                    residualTol_*Foam::sqrt(scales_.freeStream.theta));
+            auditRefresh_[c] = bad;
+            if (bad)
+            {
+                ++retries;
+                // A discrete switch between beam and bulk representations
+                // or between levels can persist despite small changes of f.
+                // Keep the finest direct evaluation for subsequent audits.
+                record_[c].finest = true;
+                refreshCap_[c] = max(0.25,0.5*refreshCap_[c]);
+                damp_[c] = min(damp_[c],refreshCap_[c]);
+            }
+        }
         if (scaled[c] > most.first())
         {
             most = Tuple2<scalar, point>(scaled[c], mesh_.C()[c]);
         }
     }
+    reduce(retries, sumOp<label>());
+    if (retries) Info<< "    Cells requiring fresh collisions = " << retries << nl;
     combineReduce(most, maxFirstEqOp<scalar>());
     auditDiagonal_ = most.first();
     auditDensity_ =
@@ -174,6 +201,54 @@ void Foam::BoltzmannCloud<ParcelType>::balanceMass()
     reduce(net, sumOp<scalar>());
     reduce(through, sumOp<scalar>());
     massBalance_ = through > 0 ? 2*mag(net)/through : 0;
+}
+
+
+template<class ParcelType>
+bool Foam::BoltzmannCloud<ParcelType>::fluxesBalanced() const
+{
+    // In a steady flow what comes in goes out, over all faces of the domain:
+    // openings, walls and planes of symmetry. In units of half the sum of the
+    // magnitudes that the faces have, so that the number does not depend on the
+    // size of the domain or of the body.
+    scalar net[2] = {0, 0}, all[3] = {0, 0, 0};
+    vector netP(Zero);
+    scalarField g;
+    forAll(mesh_.boundary(), patchi)
+    {
+        if (bStart_[patchi] < 0) continue;
+        const scalarField& S = mesh_.magSf().boundaryField()[patchi];
+        forAll(S, i)
+        {
+            normalFlux(patchi, i, g);
+            scalar m = 0, e = 0;
+            vector p(Zero);
+            forAll(g, k)
+            {
+                const vector c(grid_->c(k));
+                m += g[k];
+                p += g[k]*c;
+                e += 0.5*g[k]*magSqr(c);
+            }
+            for (direction d = 0; d < 3; ++d) if (grid_->even(d)) p[d] = 0;
+            const scalar a = grid_->w()*S[i];
+            net[0] += a*m; net[1] += a*e; netP += a*p;
+            all[0] += a*mag(m); all[1] += a*mag(e); all[2] += a*mag(p);
+        }
+    }
+    for (scalar& x : net) reduce(x, sumOp<scalar>());
+    for (scalar& x : all) reduce(x, sumOp<scalar>());
+    reduce(netP, sumOp<vector>());
+
+    // No mass crosses the walls of a closed domain, but for rounding
+    const scalar m = !closed_ && all[0] > 0 ? 2*mag(net[0])/all[0] : 0;
+    const scalar e = all[1] > 0 ? 2*mag(net[1])/all[1] : 0;
+    const scalar p = all[2] > 0 ? 2*mag(netP)/all[2] : 0;
+    const bool good = max(m, max(p, e)) <= fluxTol_;
+    Info<< "    Balance over all boundaries     = " << m << " (mass) " << p
+        << " (momentum) " << e << " (energy), "
+        << (good ? "within " : "not within ") << fluxTol_ << endl;
+    return good;
 }
 
 
@@ -236,6 +311,10 @@ void Foam::BoltzmannCloud<ParcelType>::writeSurfaceData() const
                 << "labPower_W,heatIntoWall_W\n";
         sums().precision(10);
     }
+
+    // Over all boundaries: mass, momentum, energy, and the heat into the walls
+    scalar netMass = 0, netPower = 0, netHeat = 0;
+    vector netForce(Zero);
 
     forAll(mesh_.boundary(), patchi)
     {
@@ -301,6 +380,10 @@ void Foam::BoltzmannCloud<ParcelType>::writeSurfaceData() const
         reduce(force, sumOp<vector>());
         reduce(power, sumOp<scalar>());
         reduce(heat, sumOp<scalar>());
+        netMass += mass;
+        netForce += force;
+        netPower += power;
+        if (wall) netHeat += heat;
 
         if (Pstream::master())
         {
@@ -312,6 +395,15 @@ void Foam::BoltzmannCloud<ParcelType>::writeSurfaceData() const
             if (!open) sums() << heat;
             sums()  << '\n';
         }
+    }
+
+    // What the gas gains or loses in all. Zero in a steady flow, except for the
+    // changes that the last iteration has still made.
+    if (steady_)
+    {
+        Info<< "Sum over all boundaries: mass " << netMass << " kg/s, force "
+            << netForce << " N, energy " << netPower << " W (heat into walls "
+            << netHeat << " W)" << endl;
     }
 }
 

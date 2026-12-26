@@ -11,17 +11,26 @@ fields. Instead of simulated molecules it solves for the velocity distribution f
 cell, so there is no statistical noise and nothing to average. It runs on the processor; no
 graphics card is needed.
 
-Version 0.12, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
+Version 0.12.1, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
 the AI assistants Claude and Codex.
+
+This package builds from source. Rebuild the solver and its library together to pick up the
+corrections for grazing velocities and cells that fail the residual check. See
+[the wedge checks](docs/wedge-verification.md) for the inputs, acceptance criteria and limits.
+
+Read the [conservation analysis](docs/conservation.md) and the
+[validation results and data](https://ehsan-roohi.github.io/Boltzmann-SI/boltzmannFoam/results-0.12.1/).
+The X-38 results are preliminary. The fine 2 mm mesh at Kn = 2.75 has shown
+large local changes in a stricter convergence study. Grid independence remains open.
 
 ## Start
 
-Ubuntu 24.04, also inside Windows 10 and 11 (WSL):
+After extracting the supplied ZIP on Ubuntu 24.04 or WSL, run these commands from its parent directory.
 
 ```sh
-git clone https://github.com/Ehsan-Roohi/boltzmannFoam.git
-cd boltzmannFoam
-./install.sh            # OpenFOAM comes from Ubuntu's archive; nothing to compile
+cd boltzmannFoam-0.12.1
+export BOLTZMANN_PRECISION=DP
+./install.sh --compile  # builds the solver using Ubuntu's OpenFOAM package
 ```
 
 Then, in a new terminal:
@@ -32,10 +41,10 @@ boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500
 boltzmannRun mybody.stl --unit mm --mach 8 --kn 0.1
 ```
 
-Mac and other systems, with Docker:
+To try Docker, run these commands in the extracted directory with the Dockerfile.
 
 ```sh
-docker build -t boltzmannfoam "https://github.com/Ehsan-Roohi/boltzmannFoam.git#main"
+docker build -t boltzmannfoam .
 docker run --rm -p 127.0.0.1:8765:8765 -v "$HOME/boltzmannRuns:/root/boltzmannRuns" boltzmannfoam
 ```
 
@@ -72,13 +81,14 @@ What follows is for those who set up their own cases, or change the code.
 
 ## Build
 
-Written and tested with OpenFOAM v1912 (ESI). It compiles with v2412 too, where one run, the wedge of
-`docs/wedge_tip.md`, gave the same loads within 0.002 %. Needs the headers of OpenFOAM, FFTW 3
-(single and double precision) and a C++14 compiler. `./install.sh --compile` does all of it on
-Ubuntu 24.04.
+This revision was built with OpenFOAM v2512 (C++17) and FFTW 3. The Ubuntu installer targets
+the v1912 distribution package. For an existing OpenFOAM build, load its environment and make
+both precision variants of the FFTW libraries available. The following commands build the
+double-precision solver used for the wedge checks.
 
 ```sh
 source /path/to/OpenFOAM/etc/bashrc
+export BOLTZMANN_PRECISION=DP
 ./Allwmake
 ```
 
@@ -89,7 +99,9 @@ cluster (the default is `-O3 -march=native`), `BOLTZMANN_FFT_LIBS` names another
 library with the FFTW 3 interface, for example `"-L$MKLROOT/lib -lmkl_rt"`, and
 `BOLTZMANN_PRECISION=DP` selects double precision for the phase space.
 
-`tests/testFastSpectral.C` checks the collision operator without OpenFOAM.
+`tests/testFastSpectral.C` checks the collision operator without OpenFOAM, and
+`tests/conservation.py` mass, momentum and energy of a gas in a periodic box for every
+collision model.
 
 ## Run
 
@@ -179,7 +191,17 @@ right after an evaluation of the full collision integral; the balance of mass ov
 all boundaries is closed to the same tolerance; and an independent audit agrees,
 which evaluates the full integral in every cell for an f that is not changed and
 sums the residual of the whole equation (`BoltzmannCloudAudit.C`). None of these is
-an estimate of the error of the solution.
+an estimate of the error of the solution. With `steadyFluxTolerance 1e-4` in `solution`
+(`boltzmannRun --conservative`) the sums of momentum and energy over all boundaries have to
+be closed to that share of what crosses them, too. `boltzmannRun` also ends a run whose loads
+have stood still for 20 steps, and says so; a single cell in a near vacuum can go on moving
+long after that.
+
+Two more entries of `solution` are for runs that need them: `positiveDistribution yes`
+(`--positive`) sets f to zero at nodes where the limiter of the second-order scheme has left it
+below, 1e-10 of the density in the tests, with the same mass, momentum and energy;
+`refreshStalledCells yes` (`--refresh-stalled`) evaluates the full integral in every step, and
+takes shorter steps, in cells that change as much at one evaluation as at the one before.
 
 Loads: fields `fD` and `q` as in dsmcFoam, and tables in
 `postProcessing/boltzmannFoam`: `surfaceFlux.csv` with every boundary face,
@@ -207,17 +229,18 @@ headers `BoltzmannCloud.H`, `VelocityGrid.H` and `HardSphere.H`.
   method (Mouhot and Pareschi 2006), with a kernel fixed by diameter and mass. The
   number of Fourier modes is chosen cell by cell from the local temperature and
   raised where the discrete operator misses the collision invariants. Mass,
-  momentum and energy are then restored exactly.
+  momentum and energy are then restored exactly, to rounding, in every cell and
+  every step: proof and measurements in [docs/conservation.md](docs/conservation.md).
 - **Other molecules, VariableHardSphere.** The cross-section falls with a power of the
   relative speed, as in dsmcFoam with `VariableHardSphere`; diameter, `omega` and `Tref`
   mean the same. The kernel of the spectral method becomes a product of powers (Wu et al.,
   J. Comput. Phys. 250 (2013) 27), with the exact frequency of the collisions at every
-  relative speed; stress and heat flux of the scattered molecules are set to those of even
-  scattering, as for hard spheres. A gain costs the same.
+  relative speed; stress, heat flux and fourth moment of the scattered molecules are set to
+  those of even scattering, as for hard spheres. A gain costs the same.
 - **Collisions, CarlemanHardSphere.** Pairs of nodes collide into pairs of nodes on
   the lattice, over planes normal to 13 lines (`elasticHS.hpp`).
 - **Moments of the gain (HardSphere).** The scattered molecules get exactly the mass,
-  momentum, energy, stress and heat flux that isotropic scattering of all pairs gives.
+  momentum, energy, stress, heat flux and fourth moment that isotropic scattering of all pairs gives.
   The sums over pairs are convolutions and cost a tenth of a gain. Viscosity and heat
   conduction then do not depend on the number of modes.
 - **Cold beams (HardSphere).** A hypersonic free stream can be narrower than the
@@ -331,14 +354,33 @@ six cases of A. J. Lofthouse's thesis: `docs/wedge_tip.md`.
 
 | `BinaryCollisionModel` | wedge: drag | heat | cylinder: drag | heat |
 |---|---|---|---|---|
-| `VariableHardSphere`, quality normal | -0.7 % | 0.0 % | -0.1 % | +0.5 % |
-| `VariableHardSphere`, `--accuracy 1` | -0.5 % | +0.2 % | +0.1 % | +0.5 % |
-| `Shakhov`, same viscosity | +3.1 % | +4.0 % | +1.1 % | +1.5 % |
+| `VariableHardSphere`, quality normal | -0.1 % | 0.0 % | 0.0 % | +0.6 % |
+| `VariableHardSphere`, `--accuracy 1`, version 0.12 | -0.5 % | +0.2 % | +0.1 % | +0.5 % |
+| `Shakhov`, same viscosity | +3.1 % | +4.0 % | +1.2 % | +1.5 % |
+| `Shakhov` with `keepFluxes yes` | +2.3 % | +3.2 % | +0.7 % | +1.8 % |
 | `EllipsoidalBGK`, same viscosity | +5.8 % | +7.7 % | | |
 | `HardSphere` | -17.4 % | -19.5 % | | |
 
 The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
 takes that away, drag and heat of a cylinder at Mach 3 and Kn 0.5 change by 0.05 and 0.02 %.
+
+### X-38 like vehicle at Mach 8, Kn 2.75 to 0.00275
+
+`tutorials/discreteMethods/boltzmannFoam/x38Vehicle`: argon at 20 degrees angle of attack, half of the space, about 25 000
+cells and 6 600 velocity nodes, against the DSMC of Li, Jiang, Geng and Chen (2021). The body is rebuilt from their
+drawings.
+
+| Kn | drag, DSMC | UGKS | `Shakhov` | `VariableHardSphere` |
+|---|---|---|---|---|
+| 2.75 | 1.187 | 1.209 | 1.235 (+4.0 %) | 1.227 (+3.4 %) |
+| 0.275 | 0.979 | 1.002 | 1.010 (+3.1 %) | 1.002 (+2.4 %) |
+| 0.0275 | 0.536 | 0.556 | 0.558 (+4.1 %) | 0.557 (+4.0 %) |
+| 0.00275 | 0.297 | 0.289 | 0.298 (+0.2 %), finer mesh | |
+
+In the plane of symmetry, where the outline of the body is known, pressure and heat flux lie on the symbols of the DSMC: mean distance
+0.3 to 0.7 % and 0.6 to 1.0 % of the largest value.
+
+![Pressure and heat flux in the plane of symmetry of the X-38 like vehicle](docs/x38_vehicle.png)
 
 ### Capsule at Mach 8, Kn 0.00275
 

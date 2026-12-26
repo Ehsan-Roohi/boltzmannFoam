@@ -38,8 +38,8 @@ Description
         beamLimit       1.05;           // spacing of the nodes, in units of the
                                         // width of a peak in f, above which the
                                         // peak is treated apart; 0: never
-        exactMoments    yes;            // stress and heat flux of the gain, see
-                                        // below
+        exactMoments    yes;            // stress, heat flux and fourth moment
+                                        // of the gain, see below
         equilibriumTolerance 1e-5;      // cells closer to equilibrium than this
                                         // use the Shakhov form
     }
@@ -67,14 +67,15 @@ Description
     molecules, and these carry heat. What is cut off is therefore taken from the
     neighbours, block by block (fillNegative).
 
-    Stress and heat flux. Hard spheres scatter evenly in all directions. A pair
-    with the relative velocity g and the mean velocity V thereby loses the stress
-    (g g - g^2/3)/2 per unit mass, and the sum of c |c|^2 changes by
-    - (g g - g^2/3).V. The sums over all pairs are convolutions with |g| and
-    |g|^3 and take five transforms, against the thirty of a gain. The gain is
-    multiplied by a polynomial that gives it exactly these moments, besides mass,
-    momentum and energy. Viscosity and heat conduction do then not depend on the
-    number of modes, and what is left of its error is in higher moments.
+    Stress, heat flux and fourth moment. Hard spheres scatter evenly in all
+    directions. A pair with the relative velocity g and the mean velocity V
+    thereby loses the stress (g g - g^2/3)/2 per unit mass, the sum of c |c|^2
+    changes by - (g g - g^2/3).V and that of |c|^4 by 2 (g^2 V^2/3 - (g.V)^2).
+    The sums over all pairs are convolutions with |g| and |g|^3 and take five
+    transforms, against the thirty of a gain. The gain is multiplied by a
+    polynomial that gives it exactly these moments, besides mass, momentum and
+    energy. Viscosity and heat conduction do then not depend on the number of
+    modes, and what is left of its error is in moments beyond these fourteen.
 
     Cold beams. A hypersonic free stream is colder than the shock layer by a
     factor M^2/3 and may be narrower than the spacing of the nodes. A spectral
@@ -191,7 +192,7 @@ class HardSphere
         //- Way in which the next cell was evaluated last: it changes only when
         //  the state has moved clearly beyond the limit, or cells close to one
         //  would go back and forth
-        enum class way { unknown, relaxation, beam, full };
+        enum class way { unknown, relaxation, beam, full, finest };
         mutable way before_;
         static way wayOf(const collisionRecord& r)
         {
@@ -326,8 +327,8 @@ class HardSphere
         ) const;
 
         //- Give the scattered molecules G the mass, momentum and energy of the
-        //  colliding ones and the stress and heat flux that isotropic
-        //  scattering of all pairs leaves. r are the molecules without those of
+        //  colliding ones and the stress, heat flux and fourth moment that
+        //  isotropic scattering of all pairs leaves. r are the molecules without those of
         //  the beam b, if there is one, and nu their frequency with each other;
         //  out are the molecules that collide.
         bool exactMoments

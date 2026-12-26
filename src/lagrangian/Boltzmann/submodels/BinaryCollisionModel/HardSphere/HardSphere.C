@@ -379,11 +379,13 @@ bool Foam::HardSphere<CloudType>::exactMoments
     if (!(theta > 0)) return false;
     const scalar unit = std::sqrt(theta), u1 = 1/unit;
 
-    // What collisions of r with itself do to the sums of a_i a_j and a_i |a|^2.
-    // A pair with the relative velocity g leaves its stress - g_i g_j/2 and its
-    // heat flux behind, apart from the isotropic part.
+    // What collisions of r with itself do to the sums of a_i a_j, a_i |a|^2 and
+    // |a|^4. A pair with the relative velocity g and the mean velocity V leaves
+    // its stress - g_i g_j/2 and its heat flux behind, apart from the isotropic
+    // part, and changes the last sum by 2 (g^2 V^2/3 - (g.V)^2).
     scalar xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0, qx = 0, qy = 0, qz = 0;
-    #pragma omp simd reduction(+:xx,yy,zz,xy,xz,yz,qx,qy,qz)
+    scalar four = 0;
+    #pragma omp simd reduction(+:xx,yy,zz,xy,xz,yz,qx,qy,qz,four)
     for (label k = 0; k < n; ++k)
     {
         const scalar a = u1*(x[k] - U.x()), c = u1*(y[k] - U.y());
@@ -392,6 +394,7 @@ bool Foam::HardSphere<CloudType>::exactMoments
         xx += g*a*a; yy += g*c*c; zz += g*e*e;
         xy += g*a*c; xz += g*a*e; yz += g*c*e;
         qx += g*a*q; qy += g*c*q; qz += g*e*q;
+        four += g*q*q;
     }
 
     std::vector<double> a[3];
@@ -406,18 +409,19 @@ bool Foam::HardSphere<CloudType>::exactMoments
               + (i + 0.5)*grid.spacing() - U[d]);
         }
     }
-    double S[6], E[3], C[3];
+    double S[6], E[3], C[3], F;
     grid.scatter(r, l.ws->cube());
-    l.op->pairSums(*l.ws, a, unit, S, E, C);
+    l.op->pairSums(*l.ws, a, unit, S, E, C, F);
     const scalar w = 1.0/images;            // stored nodes count for their images
 
-    scalar N[13] = {0};
+    scalar N[14] = {0};
     xx = -0.5*(xx - w*S[0]); yy = -0.5*(yy - w*S[1]);
     zz = -0.5*(zz - w*S[2]);
     xy = -0.5*(xy - w*S[3]); xz = -0.5*(xz - w*S[4]); yz = -0.5*(yz - w*S[5]);
     qx = 0.5*(w*(E[0] + C[0]/3) - qx);
     qy = 0.5*(w*(E[1] + C[1]/3) - qy);
     qz = 0.5*(w*(E[2] + C[2]/3) - qz);
+    four = 0.5*(w*F - four);
 
     // Without the trace: the energy of a pair does not change
     const scalar trace = (xx + yy + zz)/3;
@@ -455,9 +459,9 @@ bool Foam::HardSphere<CloudType>::exactMoments
             v = B + aB*v;
             const scalar vx = v.x(), vy = v.y(), vz = v.z();
             scalar sxx = 0, syy = 0, szz = 0, sxy = 0, sxz = 0, syz = 0;
-            scalar tx = 0, ty = 0, tz = 0;
+            scalar tx = 0, ty = 0, tz = 0, t4 = 0;
 
-            #pragma omp simd reduction(+:sxx,syy,szz,sxy,sxz,syz,tx,ty,tz)
+            #pragma omp simd reduction(+:sxx,syy,szz,sxy,sxz,syz,tx,ty,tz,t4)
             for (label k = 0; k < n; ++k)
             {
                 const scalar ax = u1*(x[k] - U.x()), gx = ax - vx;
@@ -473,24 +477,27 @@ bool Foam::HardSphere<CloudType>::exactMoments
                 tx += q*(g2*hx/3 - gx*s);
                 ty += q*(g2*hy/3 - gy*s);
                 tz += q*(g2*hz/3 - gz*s);
+                t4 += 2*q*(g2*(hx*hx + hy*hy + hz*hz)/3 - s*s);
             }
             const scalar t = (sxx + syy + szz)/3;
             xx -= 0.5*W*(sxx - t); yy -= 0.5*W*(syy - t);
             xy -= 0.5*W*sxy; xz -= 0.5*W*sxz; yz -= 0.5*W*syz;
             qx += W*tx; qy += W*ty; qz += W*tz;
+            four += W*t4;
         }
     }
     N[5] = xx; N[6] = yy; N[7] = xy; N[8] = xz; N[9] = yz;
     N[10] = 0.5*qx; N[11] = 0.5*qy; N[12] = 0.5*qz;
+    N[13] = 0.125*four;
 
     // Functions that do not vanish by symmetry
-    label use[13], m = 0;
-    static const bool odd[13][3] =
+    label use[14], m = 0;
+    static const bool odd[14][3] =
     {
         {0,0,0}, {1,0,0}, {0,1,0}, {0,0,1}, {0,0,0}, {0,0,0}, {0,0,0},
-        {1,1,0}, {1,0,1}, {0,1,1}, {1,0,0}, {0,1,0}, {0,0,1}
+        {1,1,0}, {1,0,1}, {0,1,1}, {1,0,0}, {0,1,0}, {0,0,1}, {0,0,0}
     };
-    for (label i = 0; i < 13; ++i)
+    for (label i = 0; i < 14; ++i)
     {
         bool in = true;
         for (direction d = 0; d < 3; ++d) in = in && !(odd[i][d] && grid.even(d));
@@ -498,7 +505,7 @@ bool Foam::HardSphere<CloudType>::exactMoments
     }
 
     const label block = 256;
-    scalar phi[13][block], wg[block];
+    scalar phi[14][block], wg[block];
     auto functions = [&](const label k0, const label nk)
     {
         #pragma omp simd
@@ -513,12 +520,18 @@ bool Foam::HardSphere<CloudType>::exactMoments
             phi[5][i] = ax*ax - q/3; phi[6][i] = ay*ay - q/3;
             phi[7][i] = ax*ay; phi[8][i] = ax*az; phi[9][i] = ay*az;
             phi[10][i] = ax*h; phi[11][i] = ay*h; phi[12][i] = az*h;
+            phi[13][i] = 0.125*q*q - 1.25*q + 1.875;
         }
     };
 
+    // The transforms leave their rounding at all nodes alike, and in the tail it
+    // counts most, above all in the fourth moment. A defect of that size stays:
+    // the bulk of the gas would have to make it good, with new noise each time.
+    const scalar rounding = sizeof(real) < 8 ? 1e-5 : 1e-12;
+
     for (label pass = 0; pass < 8; ++pass)
     {
-        scalar A[13][14] = {{0}};
+        scalar A[14][15] = {{0}};
         for (label k0 = 0; k0 < n; k0 += block)
         {
             const label nk = min(block, n - k0);
@@ -548,10 +561,17 @@ bool Foam::HardSphere<CloudType>::exactMoments
         for (label i = 0; i < m; ++i)
         {
             A[i][m] -= N[use[i]];
+            if (!pass)
+            {
+                const scalar q = (use[i] == 13 ? 10 : 1)*rounding*m0;
+                const scalar rest = A[i][m]/(1 + sqr(A[i][m]/q));
+                N[use[i]] += rest;
+                A[i][m] -= rest;
+            }
             big = max(big, mag(A[i][m]));
             for (label j = 0; j < i; ++j) A[i][j] = A[j][i];
         }
-        if (big < 1e-5*m0) return true;
+        if (big < 1e-2*rounding*m0) return true;
 
         // Gauss elimination; the matrix is symmetric and positive
         for (label i = 0; i < m; ++i)
@@ -563,7 +583,7 @@ bool Foam::HardSphere<CloudType>::exactMoments
                 for (label j = i; j <= m; ++j) A[q][j] -= t*A[i][j];
             }
         }
-        scalar L[13] = {0};
+        scalar L[14] = {0};
         for (label i = m - 1; i >= 0; --i)
         {
             scalar t = A[i][m];
@@ -1000,13 +1020,14 @@ void Foam::HardSphere<CloudType>::gainLoss
     lastNoise_ = 0;
     const label begin = begin_, last = previous_;
     const way before = before_;
+    const bool direct = before == way::finest;
     begin_ = previous_ = 0;
     before_ = way::unknown;
     beamModes_ = before == way::beam ? begin : 0;
     const bool split = split_;
     split_ = false;
 
-    if (eqTol_ > 0)
+    if (!direct && eqTol_ > 0)
     {
         // Close to equilibrium the Shakhov form is as good as the full one:
         // the difference is below eqTol nu f
@@ -1026,7 +1047,7 @@ void Foam::HardSphere<CloudType>::gainLoss
     // A cell that had a beam keeps it a little longer
     const bool had = before == way::beam || split;
     const scalar limit = split ? 0.4 : (had ? 0.9 : 1)*beamLimit_;
-    if (beamLimit_ > 0 && findBeam(f, s, limit, peak_, had))
+    if (!direct && beamLimit_ > 0 && findBeam(f, s, limit, peak_, had))
     {
         coldGainLoss(f, s, peak_, G, nu, before == way::relaxation);
         return;
@@ -1056,7 +1077,7 @@ void Foam::HardSphere<CloudType>::gainLoss
     // warmer or colder; a cell on the edge would change it every time
     const scalar width = 2*grid.halfWidth();
     label i = modes_.size() - 1;
-    while (i > 0 && modes_[i - 1]*h >= width) --i;
+    while (!direct && i > 0 && modes_[i - 1]*h >= width) --i;
     if (before == way::full)
     {
         while (i > 0 && modes_[i] > last && modes_[i - 1]*1.1*h >= width) --i;
@@ -1110,7 +1131,7 @@ void Foam::HardSphere<CloudType>::gainLoss
     const scalar cold = (before == way::full ? 14 : had ? 7 : 10)*defectTol_;
     if
     (
-        beamLimit_ > 0 && noise(f, s, G, nu) > cold
+        !direct && beamLimit_ > 0 && noise(f, s, G, nu) > cold
      && findBeam(f, s, 0.4, peak_, had)
     )
     {
@@ -1408,7 +1429,7 @@ Foam::HardSphere<CloudType>::HardSphere
 template<class CloudType>
 void Foam::HardSphere<CloudType>::expect(const collisionRecord& r) const
 {
-    before_ = wayOf(r);
+    before_ = r.finest ? way::finest : wayOf(r);
     split_ = r.switches > 4;
     begin_ = previous_ = mag(r.modes);
 
@@ -1432,7 +1453,9 @@ void Foam::HardSphere<CloudType>::remember
 {
     const way old = wayOf(r);
     const label n = r.switches;
+    const bool finest = r.finest;
     r = this->last_;
+    r.finest = finest;
     r.made = true;
     r.modes = lastModes_;
     r.noise = lastNoise_;
@@ -1595,7 +1618,8 @@ bool Foam::HardSphere<CloudType>::follow
     for (label k = 0; k < n; ++k) G[k] = G[k] > 0 ? G[k] : 0;
 
     // The rest that is missing in mass, momentum and energy. The gain stays
-    // positive: what is cut off is made up for in the next pass.
+    // positive: what is cut off is made up for in the next pass, and
+    // conserve() has the last word.
     const gasState w(this->wide(s));
     const scalar q = 1/std::sqrt(w.theta);
     const scalar ux = s.U.x(), uy = s.U.y(), uz = s.U.z();
@@ -1606,7 +1630,7 @@ bool Foam::HardSphere<CloudType>::follow
     for (label pass = 0; pass < 6; ++pass)
     {
         scalar d[5], L[5];
-        if (this->invariantDefect(f, w, G, nu, d) < 1e-6) return false;
+        if (this->invariantDefect(f, w, G, nu, d) < 1e-6) break;
         if (!this->solveWeights(W, w, d, L)) break;
 
         #pragma omp simd

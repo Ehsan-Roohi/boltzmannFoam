@@ -1,5 +1,68 @@
 # Changes
 
+## 0.12.1
+
+### Transport and convergence checks
+
+- Corrected one-sided fluxes now limit grazing first-node jumps and transfer the missing
+  leading flux to the next node up to its remaining capacity. The limiter can change local
+  quadrature accuracy. See [the wedge checks](docs/wedge-verification.md).
+- With `refreshStalledCells`, cells that fail the full residual check get freshly computed
+  collisions until the next check. In these cells HS and VHS use the finest configured
+  spectral level without a beam split or equilibrium shortcut at later full evaluations
+  in that run. A nonfinite residual stops the run.
+- The Ubuntu build compiles all three programs and the library together in double precision.
+  The Mach 10 wedge verification used a separate OpenFOAM v2512 source build.
+
+### Collision operator and diagnostics
+
+- Mass, momentum and energy: the correction of the collision term now keeps all five sums in every
+  cell, for all collision models. The loss frequency may not fall below a tenth of its value. Up to 0.12
+  a node that reached this limit lost the rest of its correction; now the gain takes it. Only the
+  Shakhov model in strongly disturbed gas gets there: at Mach 10 and Kn 0.25 in 5 % of the cells of a
+  wedge, where up to 1.3 % of what collides was left. Drag and heat of the whole wedge change by
+  0.04 and 0.00 %. Proof, measurements and what holds for higher moments: `docs/conservation.md`.
+- Steps between two full evaluations end with the same correction, always. It used to be left out
+  where the defect was below 1e-6, and the log did not show it. Codex found the same by tracing every
+  collision call of a wedge.
+- `HardSphere`, `VariableHardSphere`: `exactMoments` also sets the fourth moment of the scattered
+  molecules, sum f |C|^4, to what even scattering of all pairs gives. On coarse velocity nodes the
+  spectral operator lets it relax too slowly: at 54 % of the right rate for a spacing of 0.88 sqrt(R T), at
+  89 % for 0.71 and at 99 % for 0.57; now within 0.3 %. No more transforms are needed for it. Drag of
+  wedge and cylinder at Mach 10 against DSMC: -0.1 and 0.0 % instead of -0.7 and -0.1 %.
+- `Shakhov`: new entry `keepFluxes`, off by default. The gain of this model is negative for some molecules
+  and is cut off there; at a heat flux of p sqrt(R T) it has lost 12 % of its heat flux, at twice that 26 %. With
+  the entry the parameters of the formula are chosen so that the positive gain has the thirteen moments
+  of the model. Wedge at Mach 10: drag +2.3 % instead of +3.1 %, heat +3.2 % instead of +4.0 %, in the same
+  time. The question came from Codex: do five moments, once they are kept, spoil the next ones?
+- Defects that are no more than the rounding of the transforms are left where they are, in the tail of
+  f, and not made good in the bulk of the gas. In single precision the audit of a steady run ends at
+  5e-6 at the lowest (`auditTolerance`); its rounding is 1e-6 to 3e-6.
+- The log has the five sums of every step before and after the correction ("Defect of the
+  invariants"), counts the cells in which the loss frequency is at its limit, and says so if a
+  correction should fail. At the end of a steady run it gives the sums over all boundaries of mass,
+  force and energy.
+- Steady runs with a full integral: a cell that each evaluation throws to the other side, and that the cheap
+  steps in between take back, no longer goes on like that for ever. It takes a mean of the new gain and the last
+  one, with a share that follows from how much of the last change came back (`gainDamping`, default yes). A
+  coarse wedge at Mach 10, one cell of which went to and fro by 0.4 % of its pressure without end, now converges.
+- Three options for steady runs, off by default. They come from the branch that Codex has tested on the Unity
+  cluster, with the same names, so that its cases run with this version:
+  `steadyFluxTolerance` (`boltzmannRun --conservative`) lets a run end only when the sums of mass, momentum and
+  energy over all boundaries are closed; `positiveDistribution` (`--positive`) keeps f from falling below zero at
+  every node, with the same mass, momentum and energy; `refreshStalledCells` (`--refresh-stalled`) evaluates the
+  full integral in every step, and takes shorter steps, in cells that do not come to rest. The entries
+  `enforceFiveMoments` and `fiveMomentSummary` of that branch are not needed: the collisions keep the five sums
+  in any case.
+- `boltzmannRun`: the summary says how well mass, momentum and energy are kept, and `loads.json` tells a
+  converged run (`converged`) from one that ended because the loads stood still (`loadsSteady`).
+- Compiles with OpenFOAM after v2412, which needs C++17 (`BOLTZMANN_STD`), as found by Codex with v2512.
+- Steady runs with a full integral: the start with the relaxation model also ends when it gets no further. A
+  single cell that did not come to rest used to hold it up for all 80 steps.
+- New case `x38Vehicle`: argon over an X-38 like body, after Li et al. (2021), against their DSMC.
+- `tests/conservation.py`: gas in a periodic box, all models and all ways through the collisions, limits
+  for each of the five moments. `tests/testFastSpectral.C` looks at the five moments one by one.
+
 ## 0.12
 
 - New collision model `VariableHardSphere`: the full Boltzmann integral for molecules whose

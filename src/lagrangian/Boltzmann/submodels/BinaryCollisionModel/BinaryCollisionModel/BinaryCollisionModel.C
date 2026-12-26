@@ -27,7 +27,10 @@ Foam::BinaryCollisionModel<CloudType>::BinaryCollisionModel(CloudType& owner)
     Tref_(273),
     projection_(collisionProjection::none),
     rawDefect_(0),
-    cellDefect_(0)
+    cellDefect_(0),
+    leftDefect_(0),
+    limited_(0),
+    failed_(0)
 {}
 
 
@@ -53,6 +56,9 @@ Foam::BinaryCollisionModel<CloudType>::BinaryCollisionModel
     ),
     rawDefect_(0),
     cellDefect_(0),
+    leftDefect_(0),
+    limited_(0),
+    failed_(0),
     work_(owner.velocityGrid().size())
 {}
 
@@ -248,7 +254,11 @@ void Foam::BinaryCollisionModel<CloudType>::conserve
     rawDefect_ = std::max(rawDefect_, cellDefect_);
     last_ = collisionRecord();
     last_.S = S;
-    if (projection_ == collisionProjection::none) return;
+    if (projection_ == collisionProjection::none)
+    {
+        leftDefect_ = std::max(leftDefect_, cellDefect_);
+        return;
+    }
 
     // Weight W of the correction, in units of the stored f
     real* __restrict__ W = work_.data();
@@ -275,22 +285,46 @@ void Foam::BinaryCollisionModel<CloudType>::conserve
     }
 
     scalar L[5];
-    if (!solveWeights(W, S, d, L)) return;
+    if (!solveWeights(W, S, d, L))
+    {
+        keepsDefect(cellDefect_);
+        return;
+    }
 
     if (projection_ == collisionProjection::weighted)
     {
         std::copy(L, L + 5, last_.L);
+        const scalar L0 = L[0], L1 = L[1], L2 = L[2], L3 = L[3], L4 = L[4];
+        scalar d0 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0, gross = 0, at = 0;
 
-        #pragma omp simd
+        #pragma omp simd reduction(+:d0,d1,d2,d3,d4,gross,at)
         for (label k = 0; k < n; ++k)
         {
             const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
             const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
-            const scalar p = L[0] + L[1]*a + L[2]*b + L[3]*c + L[4]*e;
+            const scalar p = L0 + L1*a + L2*b + L3*c + L4*e;
             const scalar g = f[k] > 0 ? scalar(f[k]) : scalar(0);
-            const scalar v = nu[k], m = v + p*W[k]/(g + 1e-36);
-            nu[k] = m > 0.1*v ? m : 0.1*v;       // guard against bad defects
+            const scalar v = nu[k], m = v + p*W[k]/(g + 1e-36), low = 0.1*v;
+
+            // G - nu f changes by - p W at every node. A frequency that would
+            // fall below a tenth of its value stops there, and the gain takes
+            // the rest.
+            const real v1 = m > low ? m : low;
+            const real g1 = scalar(G[k]) + (m > low ? scalar(0) : (low - m)*g);
+            nu[k] = v1;
+            G[k] = g1;
+            at += m > low ? scalar(0) : scalar(1);
+
+            // What is left, with the numbers as they are stored
+            const scalar l = scalar(v1)*scalar(f[k]), q = scalar(g1) - l;
+            gross += l;
+            d0 += q; d1 += q*a; d2 += q*b; d3 += q*c; d4 += q*e;
         }
+        scalar left[5] = {d0, d1, d2, d3, d4}, big = 0;
+        for (label e = 0; e < 3; ++e) if (grid.even(e)) left[e + 1] = 0;
+        for (const scalar q : left) big = std::max(big, std::abs(q));
+        if (gross > 0) keepsDefect(big/gross);
+        if (at > 0) ++limited_;
     }
     else
     {
@@ -301,6 +335,7 @@ void Foam::BinaryCollisionModel<CloudType>::conserve
             const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
             G[k] -= W[k]*(L[0] + L[1]*a + L[2]*b + L[3]*c + L[4]*e);
         }
+        keepsDefect(invariantDefect(f, S, G, nu, d));
     }
 }
 
@@ -349,6 +384,61 @@ void Foam::BinaryCollisionModel<CloudType>::addConserved
         const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
         f[k] += W[k]*(L[0] + L[1]*a + L[2]*b + L[3]*c + L[4]*e);
     }
+}
+
+
+template<class CloudType>
+bool Foam::BinaryCollisionModel<CloudType>::makePositive
+(
+    const real* __restrict__ old,
+    const gasState& gas,
+    real* __restrict__ f
+) const
+{
+    const VelocityGrid<real>& grid = owner_.velocityGrid();
+    const gasState S(wide(gas));
+    const label n = grid.size();
+    const scalar* __restrict__ x = grid.cx().cdata();
+    const scalar* __restrict__ y = grid.cy().cdata();
+    const scalar* __restrict__ z = grid.cz().cdata();
+    const scalar s = 1/std::sqrt(S.theta), w = grid.w();
+    const scalar ux = S.U.x(), uy = S.U.y(), uz = S.U.z();
+    const scalar enough = sizeof(real) < 8 ? 5e-8 : 1e-13;
+
+    #pragma omp simd
+    for (label k = 0; k < n; ++k) f[k] = old[k] > 0 ? old[k] : 0;
+
+    // The factor of a node cannot change its sign. Where it would have to, the
+    // node is empty, and the next pass makes up for what is missing.
+    for (label pass = 0; pass < 9; ++pass)
+    {
+        scalar d0 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0, gross = 0;
+        #pragma omp simd reduction(+:d0,d1,d2,d3,d4,gross)
+        for (label k = 0; k < n; ++k)
+        {
+            const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
+            const scalar q = scalar(f[k]) - scalar(old[k]);
+            gross += std::abs(scalar(old[k]));
+            d0 += q; d1 += q*a; d2 += q*b; d3 += q*c;
+            d4 += q*(0.5*(a*a + b*b + c*c) - 1.5);
+        }
+        scalar d[5] = {w*d0, w*d1, w*d2, w*d3, w*d4}, L[5], big = 0;
+        for (label e = 0; e < 3; ++e) if (grid.even(e)) d[e + 1] = 0;
+        for (const scalar q : d) big = std::max(big, std::abs(q));
+        if (big <= enough*w*gross) return true;
+        if (!solveWeights(f, S, d, L)) return false;
+
+        #pragma omp simd
+        for (label k = 0; k < n; ++k)
+        {
+            const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
+            const scalar p =
+                1 - L[0] - L[1]*a - L[2]*b - L[3]*c
+              - L[4]*(0.5*(a*a + b*b + c*c) - 1.5);
+            f[k] *= p > 0 ? p : 0;
+        }
+    }
+    return false;
 }
 
 
@@ -436,8 +526,9 @@ void Foam::BinaryCollisionModel<CloudType>::collideAt
         const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
         const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
         const scalar p = L0 + L1*a + L2*b + L3*c + L4*e;
-        const scalar m = v + p*w/(scalar(g) + 1e-36);
-        nu[k] = m > 0.1*v ? m : 0.1*v;
+        const scalar m = v + p*w/(scalar(g) + 1e-36), low = 0.1*v;
+        nu[k] = m > low ? m : low;
+        G[k] += m > low ? scalar(0) : (low - m)*g;
     }
 }
 
@@ -514,7 +605,7 @@ void Foam::BinaryCollisionModel<CloudType>::audit
             << " (1.65 radii) in units of sqrt(R T)" << endl;
     }
 
-    defect();
+    clearDefects();
     evaluations();
 }
 

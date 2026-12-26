@@ -47,6 +47,12 @@ Description
     If n is an axis, the jumps on the planes normal to the other axes count as
     well: in a corner, or at an open boundary, f can jump there too.
 
+    If the first coefficient can consume more than half the normal speed,
+    bound the jump by the available first-node population. Pass a fraction
+    of the missing leading flux to the next node on that side, weighted by
+    the fourth power of the positive contrast and bounded by its budget.
+    The local quadrature order quoted above assumes no active limiter.
+
     A node that lies on the plane belongs to neither side and is left out. The
     remaining nodes are then a full spacing away, and the correction is less
     exact: use grids without nodes at zero.
@@ -102,6 +108,10 @@ class VelocityJumps
         //  both sides
         realList limP2_, limP3_, limM2_, limM3_;
 
+        // Lines with a grazing node and the budget of the next node
+        labelList grazingLine_, grazingNode_, nextNode_;
+        realList grazingCap_, totalWeight_, nextWeight_, nextCap_;
+
         //- Largest ln f(0) - ln f(first node), before the weight, to allow for
         Real most_;
 
@@ -119,11 +129,12 @@ public:
         label nFamilies() const { return families_.size(); }
 
         //- Number of values that jumps() fills
-        label size() const { return 2*p1_.size(); }
+        label size() const { return 2*p1_.size() + grazingLine_.size(); }
 
         //- The jumps of f: value 2 l is the one on line l, 2 l + 1 the same times
         //  the limiter of the terms of higher order. The nodes on the positive
         //  side carry it if it is positive, and those on the other if it is not.
+        //  The tail contains one signed flux transfer per grazing node.
         void jumps(const Real* f, Real* J) const;
 
         //- Add what the nodes of bin b carry through a face with the area vector

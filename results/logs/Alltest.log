@@ -3,19 +3,35 @@
   ok: checkMirror
   ok: checkShakhov
   ok: testFastSpectral
+  ok: testVariableHardSphere
+== mass, momentum and energy of a gas in a periodic box
+  largest of all steps          collision term: before    after |  box: mass      px        py        pz      energy
+  HardSphere                                   6.0e-06   1.6e-08 |        9.1e-09   5.8e-09   5.9e-09   7.5e-09   4.6e-09  ok
+  HardSphere, near equilibrium                 7.4e-07   1.4e-08 |        6.1e-09   3.1e-09   5.7e-09   5.3e-09   4.4e-09  ok
+  HardSphere, two streams                      1.5e-03   2.3e-08 |        8.3e-09   2.0e-08   6.7e-09   5.0e-09   5.2e-09  ok
+  VariableHardSphere                           6.0e-06   2.4e-08 |        8.0e-08   5.0e-08   1.8e-08   2.4e-08   9.0e-08  ok
+  CarlemanHardSphere                           1.4e-08   1.4e-08 |        5.8e-09   6.9e-09   4.9e-09   1.6e-08   5.7e-09  ok
+  Shakhov                                      9.0e-06   2.0e-08 |        5.5e-09   7.6e-09   9.0e-09   3.6e-09   7.7e-09  ok
+  Shakhov, two streams                         4.4e-01   1.5e-08 |        1.3e-08   8.2e-08   1.1e-08   9.3e-09   1.6e-08  ok
+  Shakhov, two streams, keepFluxes             3.8e-02   2.2e-08 |        7.9e-09   5.7e-08   4.7e-09   4.8e-09   1.3e-08  ok
+  EllipsoidalBGK                               6.3e-06   2.4e-08 |        5.3e-09   6.1e-09   7.0e-09   6.9e-09   4.7e-09  ok
+  BGK                                          6.0e-06   1.8e-08 |        8.1e-08   4.4e-08   1.7e-08   2.9e-08   8.5e-08  ok
 == equilibrium in polyhedral cells with oblique specular walls
-  equilibrium_Carleman: 1 steps, mass balance 5.7e-08, residual 4.2e-08 (diagonal)
-  equilibrium_FSM: 12 steps, mass balance 7.6e-08, residual 3.7e-08 (diagonal)
+  equilibrium_Carleman: 1 steps, mass balance 9.6e-08, residual 5.6e-08 (diagonal)
+  equilibrium_FSM: 12 steps, mass balance 9.3e-09, residual 2.6e-08 (diagonal)
 == Carleman kernel against boltzmannFoam HS 0.7
   couette_Carleman: 37 steps, mass balance 2.6e-08, residual 2.0e-07 (diagonal)
   ok: force 1.3e-06, heat 4.1e-04  (limit 0.001)
   fourier_Carleman: 27 steps, mass balance 4.2e-09, residual 6.7e-07 (diagonal)
   ok: force 6.5e-07, heat 2.3e-05  (limit 0.0001)
-  tiltedDuct_Carleman: 33 steps, mass balance 2.6e-06, residual 6.1e-06 (diagonal)
-  ok: force 1.3e-06, heat 5.4e-06, mass flow 1.3e-06  (limit 0.0001)
+  tiltedDuct_Carleman: 32 steps, mass balance 9.4e-07, residual 5.9e-06 (diagonal)
+  ok: force 9.0e-07, heat 3.0e-06, mass flow 4.2e-07  (limit 0.0001)
 == spectral kernel against the Carleman kernel on 25^3 nodes
-  tiltedDuct_FSM: 68 steps, mass balance 6.4e-06, residual 1.6e-06 (diagonal)
-  ok: force 4.7e-04, heat 1.9e-03, mass flow 7.4e-04  (limit 0.01)
+  tiltedDuct_FSM: 49 steps, mass balance 7.7e-06, residual 3.3e-06 (diagonal)
+  ok: force 2.1e-04, heat 3.0e-03, mass flow 1.8e-04  (limit 0.01)
+== the same with a check of all fluxes, f >= 0 and more evaluations where the run stalls
+  tiltedDuct_options: 49 steps, mass balance 7.8e-06, residual 3.4e-06 (diagonal)
+  ok: force 1.3e-08, heat 1.9e-07, mass flow 8.5e-08  (limit 0.001)
 == one-sided fluxes, free-molecular plate
   lattice 9^3, plain       0 deg, spacing  470.9 m/s: shear stress -24.173 %, heat flux -23.169 %
   lattice 13^3, plain      0 deg, spacing  313.9 m/s: shear stress  -9.813 %, heat flux  -9.708 %

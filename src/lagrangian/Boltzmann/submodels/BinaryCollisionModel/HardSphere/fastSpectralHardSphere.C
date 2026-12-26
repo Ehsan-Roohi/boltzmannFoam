@@ -494,7 +494,8 @@ void fastSpectralHardSphere<Real>::pairSums
     const double unit,
     double S[6],
     double E[3],
-    double C[3]
+    double C[3],
+    double& F
 ) const
 {
     const std::size_t nrv = std::size_t(Nv_)*Nv_*Nv_;
@@ -579,6 +580,12 @@ void fastSpectralHardSphere<Real>::pairSums
         E[d] = sum(beta_, d + 1, 4);
         C[d] = sum(beta3_, d + 1, 0)/(unit*unit);
     }
+    F =
+        sum(beta_, 4, 4)
+      + (
+            sum(beta3_, 4, 0) + sum(beta3_, 1, 1) + sum(beta3_, 2, 2)
+          + sum(beta3_, 3, 3)
+        )/(3*unit*unit);
 }
 
 } // End namespace kinetic

@@ -1,12 +1,13 @@
 #!/bin/bash
 # Installs boltzmannFoam for one user: ./install.sh [--compile] [--prefix folder] [--no-apt]
 #
-# Ubuntu 24.04 on a PC or an ARM computer, also inside Windows (WSL) or a container: takes the
-# programs that come with this package. Other systems with OpenFOAM v1912 in their package
-# archive (Ubuntu 22.04, Debian 12 and 13): compiles them, which takes some minutes.
+# Build the solver and library together from the supplied source.
+# The distribution installer targets packaged OpenFOAM v1912.
+# --compile is accepted for compatibility.
 set -e
+export BOLTZMANN_PRECISION=${BOLTZMANN_PRECISION:-DP}
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PREFIX="$HOME/.local/share/boltzmannFoam"; BIN="$HOME/.local/bin"; COMPILE=no; APT=yes
+PREFIX="$HOME/.local/share/boltzmannFoam"; BIN="$HOME/.local/bin"; COMPILE=yes; APT=yes
 while [ $# -gt 0 ]
 do
     case "$1" in
@@ -46,35 +47,19 @@ fi
 command -v snappyHexMesh > /dev/null || { echo "OpenFOAM is missing: sudo apt install openfoam"; exit 1; }
 V=$(dpkg-query -W -f '${Version}' openfoam 2> /dev/null | cut -d. -f1)
 echo "OpenFOAM v$V"
-[ "$V" = 1912 ] || echo "warning: written and tested with v1912 only"
+[ "$V" = 1912 ] || echo "warning: this installer targets the v1912 distribution package"
 
 mkdir -p "$PREFIX/bin" "$PREFIX/lib" "$BIN"
 ready() { WM_PROJECT_DIR=/usr/share/openfoam LD_LIBRARY_PATH="$PREFIX/lib" "$PREFIX/bin/boltzmannFoam" -help > /dev/null 2>&1; }
 
 say "boltzmannFoam"
-if [ $COMPILE = no ]
-then
-    KIND=$(uname -m)
-    if [ $KIND = x86_64 ]
-    then
-        if grep -q avx2 /proc/cpuinfo && grep -q fma /proc/cpuinfo; then KIND=x86_64-avx2; else KIND=x86_64-generic; fi
-    fi
-    if [ -d "$HERE/programs/ubuntu24.04-$KIND" ]
-    then
-        cp "$HERE/programs/ubuntu24.04-$KIND/bin/"* "$PREFIX/bin/"
-        cp "$HERE/programs/ubuntu24.04-$KIND/lib/"* "$PREFIX/lib/"
-        ready && echo "ready programs for $KIND" || { echo "the ready programs do not run on this system"; COMPILE=yes; }
-    else
-        COMPILE=yes
-    fi
-fi
 
 if [ $COMPILE = yes ]
 then
     echo "compiling; this takes some minutes"
     if [ "$APT" = yes ]
     then
-        M=""; for p in g++ make flex curl bzip2 libfftw3-dev libopenmpi-dev; do need $p || M="$M $p"; done
+        M=""; for p in g++ make flex curl ca-certificates bzip2 libfftw3-dev libopenmpi-dev; do need $p || M="$M $p"; done
         [ -z "$M" ] || $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $M >> "$LOG" 2>&1 \
             || { tail -n 12 "$LOG"; exit 1; }
     fi
@@ -82,7 +67,8 @@ then
     if [ ! -d "$S/OF/src/finiteVolume" ]
     then
         echo "sources of OpenFOAM v1912 for the headers, 45 MB"
-        [ -f "$S/of.tar.bz2" ] || curl -fsSL --retry 3 -o "$S/of.tar.bz2" http://archive.ubuntu.com/ubuntu/pool/universe/o/openfoam/openfoam_1912.200626.orig.tar.bz2
+        [ -f "$S/of.tar.bz2" ] || curl -fsSL --retry 3 -o "$S/of.tar.bz2" https://archive.ubuntu.com/ubuntu/pool/universe/o/openfoam/openfoam_1912.200626.orig.tar.bz2
+        echo "c75ca0f04cc4f49708296c1926cbde9d0138b3fef298fed54270dfe29e2df404  $S/of.tar.bz2" | sha256sum -c -
         mkdir -p "$S/OF"; tar -xjf "$S/of.tar.bz2" -C "$S/OF" --strip-components=1
     fi
     export WM_PROJECT_DIR="$S/OF" WM_PROJECT=OpenFOAM WM_PROJECT_VERSION=v1912 WM_PROJECT_USER_DIR="$PREFIX"

@@ -262,7 +262,7 @@ def runs(folder):
             try:
                 l = json.load(open(os.path.join(r, 'loads.json')))
                 out.append(dict(id=d, mach=l['mach'], kn=l['knudsen'], method=l['input']['method'], alpha=l['input']['alpha'], CD=l['all']['CD'], CL=l['all']['CL'], CH=l['all']['CH'],
-                                quality=l['input']['quality'], converged=l['converged'], time=os.path.getmtime(os.path.join(r, 'loads.json'))))
+                                quality=l['input']['quality'], converged=l['converged'] or l.get('loadsSteady', False), time=os.path.getmtime(os.path.join(r, 'loads.json'))))
             except (ValueError, KeyError):
                 pass
     return sorted(out, key=lambda x: -x['time'])

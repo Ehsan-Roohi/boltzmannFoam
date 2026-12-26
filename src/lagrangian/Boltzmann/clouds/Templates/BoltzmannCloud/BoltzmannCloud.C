@@ -777,14 +777,15 @@ void Foam::BoltzmannCloud<ParcelType>::collisions()
     const label nk = grid_->size();
     const bool two = surrogateModel_.valid();
 
-    // The surrogate until the flow is there; then the full integral, and
+    // The surrogate until the flow is there, or until it gets no further
+    // because some cell does not come to rest; then the full integral, and
     // again when the change has dropped far enough or after fullInterval steps
+    const bool there =
+        change_ < max(surrogateTol_, 1e-3*changeMax_)
+     || (startBest_ < 0.1 && nIter_ - startBestAt_ >= 12);
     const bool alone =
         two && lastFull_ < 0 && nIter_ < surrogateStart_
-     && !(
-            change_ < max(surrogateTol_, 1e-3*changeMax_)
-         && nIter_ > startUpwind_
-        );
+     && !(there && nIter_ > startUpwind_);
     full_ =
         !two
      || (
@@ -801,7 +802,9 @@ void Foam::BoltzmannCloud<ParcelType>::collisions()
         drift_ = scalarField(rho_.size(), GREAT);
         record_.setSize(rho_.size());
     }
-    if (full_) binaryCollision().defect();      // start its record anew
+    const BinaryCollisionModel<BoltzmannCloud<ParcelType>>& used =
+        alone ? surrogateModel_() : binaryCollision();
+    used.clearDefects();
 
     // Only cells in which f has changed need the full integral again
     scalar enough = -1;
@@ -835,11 +838,60 @@ void Foam::BoltzmannCloud<ParcelType>::collisions()
         }
 
         bool evaluated = !two || drift_[c] > enough;
-        if (full_ && evaluated)
+
+        // A cell that does not come to rest gets the full integral in every step
+        const bool retry = two && auditRefresh_.size() && auditRefresh_[c];
+        const bool again =
+            retry || (two && !full_ && refreshCap_.size() && refreshCap_[c] < 1
+         && drift_[c] > 0.1*tolerance_);
+        if (again) evaluated = true;
+
+        if ((full_ && evaluated) || again)
         {
+            // A cell that each evaluation throws to the other side takes a
+            // mean of the new gain and the last one, brought up to date. Both
+            // keep the five invariants for this f, and so does the mean
+            collisionRecord last;
+            scalar part = 1;
+            if (two && !retry && gainShare_.size() && gainShare_[c] < 1 && record_[c].made)
+            {
+                last = record_[c];
+                if
+                (
+                    last.modes && last.defect.empty()
+                 && !binaryCollision().follow(f, s, last, G, nu)
+                )
+                {
+                    lastGain_.setSize(2*nk);
+                    std::copy(G, G + nk, lastGain_.data());
+                    std::copy(nu, nu + nk, lastGain_.data() + nk);
+                    part = gainShare_[c];
+                }
+            }
+
             if (two) binaryCollision().expect(record_[c]);
             binaryCollision().collide(f, s, G, nu);
+
+            const label modes = binaryCollision().cellModes();
+            if (!modes || (modes < 0) != (last.modes < 0)) part = 1;
+            if (part < 1)
+            {
+                const real* __restrict__ G0 = lastGain_.cdata();
+                const real* __restrict__ v0 = G0 + nk;
+                const real a = part, b = 1 - part;
+                #pragma omp simd
+                for (std::size_t k = 0; k < nk; ++k)
+                {
+                    G[k] = a*G[k] + b*G0[k];
+                    nu[k] = a*nu[k] + b*v0[k];
+                }
+            }
             if (two) binaryCollision().remember(f, s, nu, record_[c]);
+            if (part < 1)
+            {
+                scalar* L = record_[c].L;
+                for (label i = 0; i < 5; ++i) L[i] = part*L[i] + (1 - part)*last.L[i];
+            }
             ++nCells;
         }
         else
@@ -882,9 +934,9 @@ void Foam::BoltzmannCloud<ParcelType>::collisions()
     {
         lastFull_ = nIter_;
         reduce(driftLeft_, maxOp<scalar>());
-        reduce(nCells, sumOp<label>());
-        nEvaluated_ = nCells;
     }
+    reduce(nCells, sumOp<label>());
+    if (!alone) nEvaluated_ = nCells;
 
     Info<< "    Collision term                  = "
         << (
@@ -902,11 +954,31 @@ void Foam::BoltzmannCloud<ParcelType>::collisions()
             const label n = returnReduce(e.second(), sumOp<label>());
             if (n) Info<< ", " << e.first() << "^3 x " << n;
         }
-        Info<< nl << "    Defect of the invariants        = "
-            << returnReduce(binaryCollision().defect(), maxOp<scalar>())
-            << " before the correction";
     }
-    Info<< endl;
+    else if (nCells && !alone)
+    {
+        Info<< "; anew in " << nCells << " cells";
+    }
+
+    // The five sums, whichever way a cell has taken: the full integral, a cold
+    // beam, a state close to equilibrium, the last gain or the relaxation model
+    Info<< nl << "    Defect of the invariants        = "
+        << returnReduce(used.defect(), maxOp<scalar>())
+        << " before the correction, "
+        << returnReduce(used.defectLeft(), maxOp<scalar>()) << " after it" << nl;
+    const label nLimited = returnReduce(used.limited(), sumOp<label>());
+    const label nFailed = returnReduce(used.failed(), sumOp<label>());
+    if (nLimited)
+    {
+        Info<< "    Loss frequency at its limit     = in " << nLimited
+            << " cells, the gain takes the rest" << nl;
+    }
+    if (nFailed)
+    {
+        Info<< "    Correction has failed           = in " << nFailed
+            << " cells, see the defect after it" << nl;
+    }
+    Info<< flush;
 }
 
 
@@ -967,6 +1039,7 @@ void Foam::BoltzmannCloud<ParcelType>::move()
         accelerateMacroscopic();
     }
 
+    if (positive_) keepPositive();
     wallInteractions();
 }
 
@@ -1108,6 +1181,52 @@ void Foam::BoltzmannCloud<ParcelType>::conserveTimeStep()
         (
             f, grid_->state(f), a*r[0], a*vector(r[1], r[2], r[3]), a*r[4]
         );
+    }
+}
+
+
+template<class ParcelType>
+void Foam::BoltzmannCloud<ParcelType>::keepPositive()
+{
+    // The gain is not negative and the loss is implicit, but the increments of
+    // the second-order scheme can still take f below zero at a few nodes
+    const label nk = grid_->size();
+    realList old;
+    label nCells = 0, nLeft = 0;
+    scalar most = 0;
+    forAll(rho_, c)
+    {
+        real* f = f_.data() + std::size_t(c)*nk;
+        scalar below = 0;
+        #pragma omp simd reduction(+:below)
+        for (label k = 0; k < nk; ++k) below += f[k] < 0 ? -scalar(f[k]) : scalar(0);
+        if (!(below > 0)) continue;
+
+        const gasState s(grid_->state(f));
+        ++nCells;
+        most = max(most, below*grid_->w()/max(s.rho, scales_.freeStream.rho));
+        old.setSize(nk);
+        std::copy(f, f + nk, old.begin());
+        if (s.theta > 0 && binaryCollision().makePositive(old.cdata(), s, f))
+        {
+            for (label k = 0; k < nk; ++k) old[k] = f[k] - old[k];
+            addDrift(c, old.cdata(), nk);
+        }
+        else
+        {
+            std::copy(old.begin(), old.end(), f);
+            ++nLeft;
+        }
+    }
+    reduce(nCells, sumOp<label>());
+    reduce(nLeft, sumOp<label>());
+    reduce(most, maxOp<scalar>());
+    if (nCells)
+    {
+        Info<< "    f below zero                    = in " << nCells
+            << " cells, at most " << most << " of the density, set to zero";
+        if (nLeft) Info<< " but for " << nLeft << " cells";
+        Info<< endl;
     }
 }
 
@@ -1447,13 +1566,24 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     fullReduction_(solution_.getOrDefault<scalar>("fullReduction", 0.1)),
     fullShare_(solution_.getOrDefault<scalar>("fullShare", 0.01)),
     auditOn_(solution_.getOrDefault<Switch>("audit", true)),
-    auditTol_(solution_.getOrDefault<scalar>("auditTolerance", tolerance_)),
+    auditTol_
+    (
+        // The transforms round to 1e-7. In single precision that leaves a
+        // residual of 1e-6 to 3e-6 in some cell at any time.
+        max
+        (
+            solution_.getOrDefault<scalar>("auditTolerance", tolerance_),
+            sizeof(real) < 8 ? scalar(5e-6) : scalar(0)
+        )
+    ),
     residualTol_
     (
         solution_.getOrDefault<scalar>("hsResidualTolerance", 0)
     ),
     massTol_(solution_.getOrDefault<scalar>("massTolerance", tolerance_)),
     referenceLength_(solution_.getOrDefault<scalar>("referenceLength", 1)),
+    fluxTol_(solution_.getOrDefault<scalar>("steadyFluxTolerance", 0)),
+    positive_(solution_.getOrDefault<Switch>("positiveDistribution", false)),
     acceleration_
     (
         steadyAccelerationNames
@@ -1475,6 +1605,8 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     nEvaluated_(0),
     changeFull_(GREAT),
     changeMax_(0),
+    startBest_(GREAT),
+    startBestAt_(0),
     full_(false),
     fullSeen_(false),
     driftLeft_(0),
@@ -1501,6 +1633,18 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
         damp_.setSize(mesh_.nCells(), 1.0);
         lastChange_.setSize(5*mesh_.nCells(), 0.0);
         swings_.setSize(mesh_.nCells(), 0);
+        if (solution_.getOrDefault<Switch>("gainDamping", true))
+        {
+            gainShare_.setSize(mesh_.nCells(), 1.0);
+            fullChange_.setSize(5*mesh_.nCells(), 0.0);
+        }
+        if (solution_.getOrDefault<Switch>("refreshStalledCells", false))
+        {
+            lastRefresh_.setSize(mesh_.nCells(), GREAT);
+            refreshCap_.setSize(mesh_.nCells(), 1.0);
+            stalls_.setSize(mesh_.nCells(), 0);
+            auditRefresh_.setSize(mesh_.nCells(), 0);
+        }
     }
     #if defined(__SSE2__)
     // Numbers below the range of the phase-space precision count as zero;
@@ -1817,6 +1961,45 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
                 swings_[c] = turned ? swings_[c] + 1 : 0;
                 if (swings_[c] > 2) damp_[c] = max(0.6*damp_[c], 0.2);
                 else if (nb > 0) damp_[c] = min(1.1*damp_[c], 1.0);
+
+                if (full_ && gainShare_.size() && surrogateModel_.valid())
+                {
+                    // The change after an evaluation against that after the
+                    // one before: how much of it comes back
+                    scalar* last = fullChange_.data() + 5*c;
+                    scalar nl = 0, ll = 0;
+                    for (label i = 0; i < 5; ++i)
+                    {
+                        nl += now[i]*last[i];
+                        ll += last[i]*last[i];
+                        last[i] = now[i];
+                    }
+                    if (ll > 0 && m > 0.25*tolerance_)
+                    {
+                        const scalar back = min(max(-nl/ll, -0.2), 2.0);
+                        gainShare_[c] =
+                            min(max(gainShare_[c]/(1 + back), 0.2), 1.0);
+                    }
+                }
+
+                if (refreshCap_.size() && surrogateModel_.valid())
+                {
+                    // The change at a full evaluation against that at the one
+                    // before: twice hardly smaller, and the cell is stuck
+                    if (full_)
+                    {
+                        const bool stuck =
+                            m > tolerance_ && m >= 0.8*lastRefresh_[c];
+                        lastRefresh_[c] = m;
+                        stalls_[c] = stuck ? stalls_[c] + 1 : 0;
+                        if (stalls_[c] > 1)
+                        {
+                            refreshCap_[c] = max(0.5*refreshCap_[c], 0.25);
+                            stalls_[c] = 0;
+                        }
+                    }
+                    damp_[c] = min(damp_[c], refreshCap_[c]);
+                }
             }
         }
     }
@@ -1833,6 +2016,11 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
         change_ = max(change_, scalar(1));      // not yet the final scheme
     }
     if (full_) changeFull_ = change_;
+    if (change_ < 0.8*startBest_)
+    {
+        startBest_ = change_;
+        startBestAt_ = nIter_;
+    }
     balanceMass();
 
     // Give up an acceleration that keeps the flow from settling. The first
@@ -1885,6 +2073,7 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
              && (!(residualTol_ > 0) || auditDensity_ < residualTol_);
         }
     }
+    if (converged_ && fluxTol_ > 0) converged_ = fluxesBalanced();
     writeHistory(dr, du, dp, nEvaluated_);
 }
 

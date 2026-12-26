@@ -57,7 +57,8 @@ Description
     Surrogate. The full collision integral costs far more than the transport. In
     a steady run a relaxation model starts the solution, until the change in a
     step has dropped to surrogateTolerance or to a thousandth of the largest one,
-    or for surrogateStart steps. After that the full integral is evaluated only
+    until it has not fallen for 12 steps after it was below 0.1, or for
+    surrogateStart steps. After that the full integral is evaluated only
     in cells in which f has changed since their last evaluation, and only when
     the steps in between have reduced the change of the flow (fullReduction) or
     after fullInterval steps. Those steps bring the last collision term up to
@@ -79,6 +80,12 @@ Description
     of its changes, and more again once they shrink ("cellDamping no" leaves that
     out).
 
+    The full integral can do the same to a cell: each evaluation throws it to the
+    other side, and the cheap steps in between take it to where the next one
+    throws it back. Such a cell takes a mean of the new gain and the last one,
+    brought up to date for its f ("gainDamping no" leaves that out). At rest the
+    two are equal, so the solution does not depend on it.
+
     A run with a full collision integral ends only if an independent check
     agrees: for an f that is not changed, the collision integral is evaluated in
     every cell and the residual of the whole equation must be below the tolerance
@@ -96,13 +103,24 @@ Description
         acceleration    macroscopic;    // none | kinetic
         accelerationPatience 25;        // 0: keep it in any case
         cellDamping     yes;            // for cells that swing to and fro
+        gainDamping     yes;            // the same between full evaluations
         startUpwind     10;             // steps of first order at the start
         surrogate       Shakhov;        // or none
         audit           yes;            // residual check before the end
-        auditTolerance  1e-5;           // default: tolerance
+        auditTolerance  1e-5;           // default: tolerance; not below 5e-6
+                                        // in single precision, its rounding
         hsResidualTolerance 0;          // on the residual per density; 0: only
         referenceLength 1;              // reported. In units of sqrt(R T0)/L
         linearFraction  1;              // of the increments of limitedLinear
+
+        steadyFluxTolerance 0;          // on the sums of mass, momentum and
+                                        // energy over all boundaries before a
+                                        // steady run ends; 0: not looked at
+        positiveDistribution no;        // f >= 0 at every node, with the same
+                                        // mass, momentum and energy
+        refreshStalledCells no;         // the full integral in every step, and
+                                        // shorter steps, for cells that do not
+                                        // come to rest
     }
     \endverbatim
 
@@ -362,6 +380,10 @@ private:
             // Check of the residual
             const Switch auditOn_;
             const scalar auditTol_, residualTol_, massTol_, referenceLength_;
+            const scalar fluxTol_;
+
+            //- Keep f from falling below zero
+            const Switch positive_;
 
             // Acceleration
             steadyAcceleration acceleration_;
@@ -387,6 +409,11 @@ private:
 
             //- Largest change in any step so far
             scalar changeMax_;
+
+            //- Smallest change so far and its step: the start with the
+            //  surrogate ends when it gets no further
+            scalar startBest_;
+            label startBestAt_;
 
             bool full_, fullSeen_;
 
@@ -443,6 +470,20 @@ private:
             scalarField damp_;
             scalarField lastChange_;
             labelList swings_;
+
+            //- Share of a new gain that a cell takes, less than 1 where the
+            //  evaluations throw it to and fro, its change after the last one,
+            //  and room for the gain and loss frequency before it
+            scalarField gainShare_, fullChange_;
+            realList lastGain_;
+
+            //- Cells that change as much at one full evaluation as at the one
+            //  before: that change, how often, and the largest part of a step
+            //  that such a cell may take (1: all of it)
+            scalarField lastRefresh_, refreshCap_;
+            labelList stalls_;
+            // Cells that failed the last independent full-equation check
+            labelList auditRefresh_;
 
         // Corrected one-sided fluxes, see VelocityJumps.H
 
@@ -573,6 +614,10 @@ private:
         //- Error of the mass balance of the whole domain
         void balanceMass();
 
+        //- Whether the sums of mass, momentum and energy over all boundaries
+        //  are zero to steadyFluxTolerance
+        bool fluxesBalanced() const;
+
         //- One line of iterations.csv
         void writeHistory
         (
@@ -587,6 +632,10 @@ private:
 
         //- Give back what the implicit loss of a time step took
         void conserveTimeStep();
+
+        //- Set f to zero where it is negative, without a change of mass,
+        //  momentum and energy
+        void keepPositive();
 
         //- Keep the total mass of a closed domain
         void fixMass();

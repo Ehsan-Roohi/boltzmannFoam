@@ -254,7 +254,7 @@ def main():
     a.add_argument('--run', type=int, help='run it on so many cores until drag, lift and heat stand still')
     a = a.parse_args()
     p, n = make(a.case, a.size, a.velocities, a.omega, a.method, a.steps)
-    print('%d cells in half of the space, about %d velocities, %.3g unknowns, about %.0f GB of memory' % (n, p.nodes, n*p.nodes, 6e-9*n*p.nodes))
+    print('%d cells in half of the space, about %d velocities, %.3g unknowns, about %.0f GB of memory' % (n, p.nodes, n*p.nodes, p.cost(n)[1]))
     run.tool(a.case, 'boltzmannInitialise')
     if a.start:
         run.start(a.case, a.start)

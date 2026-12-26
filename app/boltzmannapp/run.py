@@ -1,4 +1,5 @@
 """Mesh, solver and progress."""
+import math
 import os
 import re
 import shutil
@@ -337,6 +338,11 @@ class Solver:
         self.now = {}
         self.converged = False
         self.audit = None
+        self.defect = None      # what collisions leave of mass, momentum, energy: worst cell of the last step
+        self.failed = 0         # cells of the last step whose correction has failed
+        self.sums = None        # over all boundaries, at the end: force and energy
+        self.balance = None     # the same as shares of the fluxes: mass, momentum, energy, and the limit
+        self.nodes = None       # velocity nodes of a cell
         self.t0 = time.time()
         cmd = ['boltzmannFoam']
         if n > 1:
@@ -357,10 +363,22 @@ class Solver:
         self.rest = t[k:]
         new = []
         for l in t[:k].splitlines():
-            if l.startswith('Time = '):
+            if l.startswith('    parcels per cell '):
+                self.nodes = int(l.split()[3])
+            elif l.startswith('Time = '):
                 self.now = {'step': int(float(l[7:])), 'loads': {}}
             elif l.startswith('    Collision term'):
                 self.now['term'] = l.split('=')[1].strip()
+            elif l.startswith('    Defect of the invariants') and 'after it' in l:
+                self.defect, self.failed = float(l.split(',')[1].split()[0]), 0
+            elif l.startswith('    Correction has failed'):
+                self.failed = int(l.split(' in ')[1].split()[0])
+            elif l.startswith('    Balance over all boundaries'):
+                q = re.findall(r'[-+]?\d[\d.]*(?:e[-+]?\d+)?', l)
+                self.balance = dict(zip(('mass', 'momentum', 'energy', 'tolerance'), map(float, q)), passed='not within' not in l)
+            elif l.startswith('Sum over all boundaries'):
+                q = [float(x) for x in re.findall(r'[-+]?\d[\d.]*(?:e[-+]?\d+)?', l)]
+                self.sums = dict(force=math.sqrt(sum(x*x for x in q[1:4])), energy=abs(q[4]))
             elif l.startswith('    Change (rhoN'):
                 self.now['change'] = max(float(x) for x in l.split('=')[1].split('largest')[0].split())
             elif l.startswith('    Audit of the full'):
@@ -381,7 +399,7 @@ class Solver:
         """whether drag, lift and heat have stood still for a while, all of it with the collision
         term that was asked for. Single cells, mostly in the wake, can go on changing for long."""
         p, h = self.problem, self.steps[-window - 1:]
-        if p is None or len(h) <= window:
+        if p is None or p.input.get('conservative') or len(h) <= window:
             return False
         full = p.input['method'] in FULL
         if full and any(x.get('term', '').startswith('Shakhov') for x in h):

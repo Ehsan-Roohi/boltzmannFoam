@@ -143,11 +143,22 @@ those of the wall face next to the stagnation point or to the tip. The full inte
 Shakhov model for the drag of the cylinder, but only against the thesis: see the DSMC above. In the last line
 that DSMC gives 1.86 as the mean over the first hundredth of the wedge, and so does the full integral.
 
+**Version 0.12.1** sets the fourth moment of the scattered molecules to its exact value, too, and keeps mass, momentum
+and energy where the Shakhov model meets the limit of the loss frequency (`conservation.md`). Against the DSMC with the
+same molecule the full integral on the normal mesh now gives
+
+| | drag (N/m) | heat (W/m) | 0.12 |
+|---|---|---|---|
+| wedge | 1.7071 (-0.1 %) | 1933.3 (0.0 %) | 1.6983 (-0.7 %), 1932.6 (0.0 %) |
+| cylinder | 2.0615 (0.0 %) | 1725.6 (+0.6 %) | 2.0592 (-0.1 %), 1724.9 (+0.5 %) |
+
+The numbers of the Shakhov model in the table above change by at most 0.1 %. All of them: `results/lofthouse2008/loads.csv`.
+
 ## The smaller points
 
 - **Velocity grid, cells, stopping**, for the method section. The nodes are those of a cubic grid inside a
-  ball. Quality normal: 19 209 nodes, 257 m/s apart (0.80 sqrt(R Tw)), radius 5383 m/s (4.5 sqrt(R T0)), centre at
-  328 m/s in the direction of the stream. Quality fine: 42 265 nodes, 215 m/s, 5860 m/s. Test 3 is the check of
+  ball. Quality normal: 19 176 nodes, 257 m/s apart (0.80 sqrt(R Tw)), radius 5383 m/s (4.5 sqrt(R T0)), centre at
+  328 m/s in the direction of the stream. Quality fine: about 42 200 nodes, 215 m/s, 5860 m/s. Test 3 is the check of
   convergence. Cells at Kn 0.25, 0.05 and 0.01: cylinder 927, 2604, 4836 (normal) and 1425, 6640, 12 872
   (fine); wedge 1469, 6740, 11 649, all for half of the flow. The cells on the cylinder are 9.0 mm (normal) or
   5.4 mm (fine) wide, on the wedge 7.5 to 8.1 mm, with two to five thin layers at the wall. A run ends when no

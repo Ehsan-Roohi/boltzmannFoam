@@ -133,12 +133,13 @@ public:
     void frequency(workspace& w, Real* nu) const;
 
     //- Sums over all pairs of molecules, needed for what collisions do to the
-    //  stress and the heat flux. On entry f is in w.cube(); a[d][i] is the
+    //  stress, the heat flux and the fourth moment. On entry f is in w.cube(); a[d][i] is the
     //  component d of the velocity at node i, in any frame, in units of unit.
     //  With nu the frequency of a pair and the asterisk for its second molecule
     //      S[ij] = sum f f* nu a_i a*_j     (xx yy zz xy xz yz)
     //      E[i]  = sum f f* nu a_i |a*|^2
     //      C[i]  = sum f f* nu a_i |a - a*|^2
+    //      F     = sum f f* nu (|a|^2 |a*|^2 + |a - a*|^2 (|a|^2 + a.a*)/3)
     //  over the nodes of the cube.
     void pairSums
     (
@@ -147,7 +148,8 @@ public:
         const double unit,
         double S[6],
         double E[3],
-        double C[3]
+        double C[3],
+        double& F
     ) const;
 
     //- Directions of the rule, and the products that are evaluated

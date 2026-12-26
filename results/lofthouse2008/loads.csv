@@ -1,28 +1,42 @@
 body,Kn,version,collisions,molecule,mesh,cells,velocity_nodes,steps,drag_N_per_m,heat_W_per_m,heat_flux_first_face_W_per_m2
-wedge,0.25,0.11,none,-,report,1469,19209,50,2.4458,3013.0,1074
-wedge,0.25,0.11,Shakhov,variable hard spheres,report,1469,19209,96,1.7614,2007.8,2135
-wedge,0.25,0.11,Shakhov,variable hard spheres,"report, tip cells 2 times finer",1579,19209,53,1.7623,2008.9,2256
-wedge,0.25,0.11,Shakhov,variable hard spheres,"report, tip cells 4 times finer",1784,19209,63,1.7626,2009.2,2289
-wedge,0.25,0.11,Shakhov,variable hard spheres,"report, tip cells 8 times finer",2179,19209,85,1.7626,2009.2,2273
-wedge,0.25,0.12,none,-,report,1469,19209,converged,2.4468,3014.2,1669
-wedge,0.25,0.12,Shakhov,variable hard spheres,report,1469,19209,22,1.7618,2008.4,1834
-wedge,0.25,0.12,Shakhov,variable hard spheres,"report, tip cells 2 times finer",1579,19209,22,1.7627,2009.3,1864
-wedge,0.25,0.12,Shakhov,variable hard spheres,"report, tip cells 4 times finer",1784,19209,25,1.7628,2009.5,1880
-wedge,0.25,0.12,Shakhov,variable hard spheres,"report, tip cells 8 times finer",2179,19209,25,1.7629,2009.5,1876
-wedge,0.25,0.12,none,-,automatic,1543,19209,converged,2.4457,3012.8,1712
-wedge,0.25,0.12,full integral,hard spheres,report,1469,19209,90,1.4125,1555.9,1800
-wedge,0.25,0.12,full integral,variable hard spheres,report,1469,19209,57,1.7017,1934.8,1804
-wedge,0.25,0.12,Shakhov,hard spheres,automatic,1533,19209,22,1.4480,1588.7,1897
-wedge,0.25,0.12,ellipsoidal BGK,variable hard spheres,automatic,1543,19209,26,1.8088,2081.4,1983
-wedge,0.25,0.12,full integral,variable hard spheres,automatic,1543,19209,64,1.6983,1932.6,1854
-cylinder,0.25,0.12,Shakhov,variable hard spheres,automatic,904,19209,25,2.0841,1741.7,5764
-wedge,0.25,0.12,Shakhov,variable hard spheres,automatic,1543,19209,28,1.7625,2009.0,1903
-cylinder,0.05,0.12,Shakhov,variable hard spheres,automatic,2525,19209,25,8.8888,4807.7,15813
-wedge,0.05,0.12,Shakhov,variable hard spheres,automatic,6743,19209,25,5.1971,5353.2,9489
-cylinder,0.01,0.12,Shakhov,variable hard spheres,automatic,4782,19209,44,39.7981,12108.6,40435
-wedge,0.01,0.12,Shakhov,variable hard spheres,automatic,11635,19209,28,14.5229,12961.9,45752
-cylinder,0.01,0.12,Shakhov,variable hard spheres,cells 1.5 times smaller,10611,19209,19,39.7250,11886.5,38955
-wedge,0.01,0.12,Shakhov,variable hard spheres,cells 1.5 times smaller,25868,19209,22,14.1629,12502.3,45830
-cylinder,0.25,0.12,full integral,variable hard spheres,automatic,904,19209,78,2.0592,1724.9,5775
-wedge,0.25,0.12,full integral,variable hard spheres,"--accuracy 1, carried on to fine cells",1768,9318,58,1.7009,1936.9,
-cylinder,0.25,0.12,full integral,variable hard spheres,"--accuracy 1, carried on to fine cells",732,9318,54,2.0642,1724.6,
+wedge,0.25,0.11,none,-,report,1469,19176,50,2.4458,3013.0,1074
+wedge,0.25,0.11,Shakhov,variable hard spheres,report,1469,19176,96,1.7614,2007.8,2135
+wedge,0.25,0.11,Shakhov,variable hard spheres,"report, tip cells 2 times finer",1579,19176,53,1.7623,2008.9,2256
+wedge,0.25,0.11,Shakhov,variable hard spheres,"report, tip cells 4 times finer",1784,19176,63,1.7626,2009.2,2289
+wedge,0.25,0.11,Shakhov,variable hard spheres,"report, tip cells 8 times finer",2179,19176,85,1.7626,2009.2,2273
+wedge,0.25,0.12,none,-,report,1469,19176,converged,2.4468,3014.2,1669
+wedge,0.25,0.12,Shakhov,variable hard spheres,report,1469,19176,22,1.7618,2008.4,1834
+wedge,0.25,0.12,Shakhov,variable hard spheres,"report, tip cells 2 times finer",1579,19176,22,1.7627,2009.3,1864
+wedge,0.25,0.12,Shakhov,variable hard spheres,"report, tip cells 4 times finer",1784,19176,25,1.7628,2009.5,1880
+wedge,0.25,0.12,Shakhov,variable hard spheres,"report, tip cells 8 times finer",2179,19176,25,1.7629,2009.5,1876
+wedge,0.25,0.12,none,-,automatic,1543,19176,converged,2.4457,3012.8,1712
+wedge,0.25,0.12,full integral,hard spheres,report,1469,19176,90,1.4125,1555.9,1800
+wedge,0.25,0.12,full integral,variable hard spheres,report,1469,19176,57,1.7017,1934.8,1804
+wedge,0.25,0.12,Shakhov,hard spheres,automatic,1533,19176,22,1.4480,1588.7,1897
+wedge,0.25,0.12,ellipsoidal BGK,variable hard spheres,automatic,1543,19176,26,1.8088,2081.4,1983
+wedge,0.25,0.12,full integral,variable hard spheres,automatic,1543,19176,64,1.6983,1932.6,1854
+cylinder,0.25,0.12,Shakhov,variable hard spheres,automatic,904,19176,25,2.0841,1741.7,5764
+wedge,0.25,0.12,Shakhov,variable hard spheres,automatic,1543,19176,28,1.7625,2009.0,1903
+cylinder,0.05,0.12,Shakhov,variable hard spheres,automatic,2525,19176,25,8.8888,4807.7,15813
+wedge,0.05,0.12,Shakhov,variable hard spheres,automatic,6743,19176,25,5.1971,5353.2,9489
+cylinder,0.01,0.12,Shakhov,variable hard spheres,automatic,4782,19176,44,39.7981,12108.6,40435
+wedge,0.01,0.12,Shakhov,variable hard spheres,automatic,11635,19176,28,14.5229,12961.9,45752
+cylinder,0.01,0.12,Shakhov,variable hard spheres,cells 1.5 times smaller,10611,19176,19,39.7250,11886.5,38955
+wedge,0.01,0.12,Shakhov,variable hard spheres,cells 1.5 times smaller,25868,19176,22,14.1629,12502.3,45830
+cylinder,0.25,0.12,full integral,variable hard spheres,automatic,904,19176,78,2.0592,1724.9,5775
+wedge,0.25,0.12,full integral,variable hard spheres,"--accuracy 1, carried on to fine cells",1768,9252,58,1.7009,1936.9,
+cylinder,0.25,0.12,full integral,variable hard spheres,"--accuracy 1, carried on to fine cells",732,9252,54,2.0642,1724.6,
+wedge,0.25,0.12.1,Shakhov,variable hard spheres,automatic,1543,19176,27,1.7631,2009.1,1905
+cylinder,0.25,0.12.1,Shakhov,variable hard spheres,automatic,904,19176,26,2.0859,1741.8,5764
+cylinder,0.05,0.12.1,Shakhov,variable hard spheres,automatic,2525,19176,25,8.8936,4807.6,15813
+wedge,0.05,0.12.1,Shakhov,variable hard spheres,automatic,6743,19176,25,5.1974,5352.3,9495
+cylinder,0.01,0.12.1,Shakhov,variable hard spheres,automatic,4782,19176,44,39.8033,12108.9,40439
+wedge,0.01,0.12.1,Shakhov,variable hard spheres,automatic,11635,19176,28,14.5229,12961.1,45770
+cylinder,0.25,0.12.1,full integral,variable hard spheres,automatic,904,19176,64,2.0615,1725.6,5778
+wedge,0.25,0.12.1,full integral,variable hard spheres,automatic,1543,19176,56,1.7071,1933.3,1853
+wedge,0.25,0.12.1,Shakhov with keepFluxes,variable hard spheres,automatic,1543,19176,23,1.7495,1994.8,1904
+cylinder,0.25,0.12.1,Shakhov with keepFluxes,variable hard spheres,automatic,904,19176,26,2.0751,1746.9,5830
+cylinder,0.05,0.12.1,Shakhov with keepFluxes,variable hard spheres,automatic,2525,19176,28,8.8527,4784.9,15793
+wedge,0.05,0.12.1,Shakhov with keepFluxes,variable hard spheres,automatic,6743,19176,25,5.1528,5315.5,9505
+cylinder,0.01,0.12.1,Shakhov with keepFluxes,variable hard spheres,automatic,4782,19176,44,39.7622,12086.5,40353
+wedge,0.01,0.12.1,Shakhov with keepFluxes,variable hard spheres,automatic,11635,19176,28,14.4877,12956.0,45780

@@ -151,9 +151,18 @@ def summary(problem, parts, tot, solver=None, cells=None):
     if I['alpha']:
         a('angle of attack', '%.4g deg' % I['alpha'])
     if cells:
-        a('grid', '%d cells x %d velocity nodes, quality %s' % (cells, problem.nodes, I['quality']))
+        a('grid', '%d cells x %d velocity nodes, quality %s' % (cells, solver and solver.nodes or problem.nodes, I['quality']))
     if solver:
         a('iteration', '%d steps, %s, %.1f min on %d core%s' % (solver.steps[-1]['step'] if solver.steps else 0, 'converged' if solver.converged else 'loads steady within %g %% over 20 steps' % (100*problem.Q['steady']) if solver.steady else 'NOT converged', (solver.steps[-1]['time'] if solver.steps else 0)/60, solver.n, '' if solver.n == 1 else 's'))
+        if solver.defect is not None:
+            a('conservation', 'collisions keep mass, momentum and energy within %.0e in every cell' % solver.defect if not solver.failed else
+              'NOT KEPT by the collisions in %d cells, see log.boltzmannFoam' % solver.failed)
+        if solver.sums and solver.steps:
+            q = list(solver.steps[-1]['loads'].values())
+            F, H = (sum(np.array(v[:3]) for v in q), sum(v[3] for v in q)) if q else (np.zeros(3), 0)
+            if np.linalg.norm(F) > 0 and H:
+                a('' if solver.defect is not None else 'conservation', 'all boundaries together: force %.1g %% of that on the body, energy %.1g %% of the heat' % (
+                    100*solver.sums['force']/np.linalg.norm(F), 100*solver.sums['energy']/abs(H)))
     s += ['', 'Loads on the whole body%s; coefficients with the frontal area %.4g %s' % (per, problem.area, 'm2' if problem.dim == 3 else 'm'), '',
           '%-12s %14s %14s %14s %9s %9s %9s' % ('part', 'drag [N]', 'lift [N]', 'heat [W]', 'C_D', 'C_L', 'C_H')]
     row = lambda n, o: '%-12s %14.6g %14.6g %14.6g %9.4f %9.4f %9.4f' % (n[:12], o['drag'], o['lift'], o['heat'], o['CD'], o['CL'], o['CH'])
@@ -388,8 +397,9 @@ def report(case, problem, solver=None):
     s = summary(problem, parts, tot, solver, m.cells)
     open(os.path.join(folder, 'summary.txt'), 'w').write(s)
     j = lambda o: {k: (list(map(float, v)) if k == 'force' else float(v)) for k, v in o.items()}
-    json.dump(dict(input=problem.input, mach=problem.M, knudsen=problem.kn, speed=problem.U, density=problem.rho, frontalArea=problem.area, cells=int(m.cells), nodes=problem.nodes,
-                   converged=bool(solver.converged or solver.steady) if solver else None, parts={k: j(o) for k, o in parts.items()}, all=j(tot)),
+    json.dump(dict(input=problem.input, mach=problem.M, knudsen=problem.kn, speed=problem.U, density=problem.rho, frontalArea=problem.area, cells=int(m.cells), nodes=solver and solver.nodes or problem.nodes,
+                   converged=bool(solver.converged) if solver else None, loadsSteady=bool(solver.steady) if solver else None,
+                   conservation=dict(collisions=solver.defect, failed=solver.failed, boundaries=solver.balance) if solver else None, parts={k: j(o) for k, o in parts.items()}, all=j(tot)),
               open(os.path.join(folder, 'loads.json'), 'w'), indent=1)
     c = ['patch', 'x', 'y', 'z', 'area', 'normalStress', 'tangentStress', 'heatIntoWall']
     with open(os.path.join(folder, 'surface.csv'), 'w') as o:

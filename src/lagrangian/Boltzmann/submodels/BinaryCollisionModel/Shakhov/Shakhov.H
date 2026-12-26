@@ -25,11 +25,24 @@ Description
     It is also the surrogate of the full collision integral in steady runs, see
     BoltzmannCloud.
 
+    G is negative for some molecules where the heat flux is large, and set to
+    zero there. What is left carries less heat than the model wants, 88 % of it
+    at |q| = p sqrt(theta), 74 % at twice that, and has a stress. With
+
+        keepFluxes  yes;
+
+    other values of rho, U, theta and q are put into the formula, and a term
+    b [(C.e)^2 - |C|^2/3]/theta into the bracket, e the direction of q, so that
+    the gain without its negative part has the density, the momentum, the
+    energy, the heat flux and the stress of the model. They come from a table.
+    This is possible up to |q| = 3.4 p sqrt(theta).
+
     \verbatim
     ShakhovCoeffs
     {
         Tref        273;
         Pr          0.6666667;      // default 2/3
+        keepFluxes  no;             // default no
     }
     \endverbatim
 \*---------------------------------------------------------------------------*/
@@ -55,6 +68,15 @@ class Shakhov
     // Private data
 
         const scalar Pr_;
+
+        const bool keepFluxes_;
+
+
+    // Private Member Functions
+
+        //- Choose the parameters of the gain so that it has the moments of the
+        //  model after its negative part has been cut off
+        void keepFluxes(const gasState& s, cellTerm& t) const;
 
 
 

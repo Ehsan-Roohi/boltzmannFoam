@@ -46,6 +46,14 @@ Description
     The 5 x 5 system is built in peculiar, scaled velocities, which keeps it
     well conditioned.
 
+    The five sums vanish for every G and nu, whatever the model and the number
+    of nodes or modes: this is algebra, not a matter of resolution. The loss
+    frequency does not fall below a tenth of its value; what the correction
+    still asks for at such a node is added to the gain. The log has the largest
+    defect of all cells before and after the correction. After it rounding is
+    left, 1e-7 or less in single precision. docs/conservation.md has the proof
+    and the measurements.
+
 SourceFiles
     BinaryCollisionModel.C
     BinaryCollisionModelNew.C
@@ -105,8 +113,20 @@ private:
 
         collisionProjection projection_;
 
-        //- Largest relative invariant defect before the correction
-        mutable scalar rawDefect_, cellDefect_;
+        //- Largest relative invariant defect before the correction, of all cells
+        //  and of the last one, and the largest after the correction
+        mutable scalar rawDefect_, cellDefect_, leftDefect_;
+
+        //- Cells in which a node has reached the lower limit of the loss
+        //  frequency, and those in which the correction has failed
+        mutable label limited_, failed_;
+
+        //- Take note of the defect that a cell keeps
+        void keepsDefect(const scalar d) const
+        {
+            leftDefect_ = max(leftDefect_, d);
+            if (d > 1e-5) ++failed_;
+        }
 
         mutable realList work_, workG_, workNu_;
 
@@ -407,6 +427,50 @@ public:
 
         //- The same of the last cell
         scalar cellDefect() const { return cellDefect_; }
+
+        //- Largest relative defect that the correction has left, since the last
+        //  call: rounding
+        scalar defectLeft() const
+        {
+            const scalar d = leftDefect_;
+            leftDefect_ = 0;
+            return d;
+        }
+
+        //- Cells since the last call in which the loss frequency was kept at its
+        //  lower limit, the rest of the correction being given to the gain
+        label limited() const
+        {
+            const label n = limited_;
+            limited_ = 0;
+            return n;
+        }
+
+        //- Cells since the last call in which more than 1e-5 of the collisions is
+        //  left of an invariant: no solution for the correction
+        label failed() const
+        {
+            const label n = failed_;
+            failed_ = 0;
+            return n;
+        }
+
+        //- Start all these numbers anew
+        void clearDefects() const
+        {
+            rawDefect_ = leftDefect_ = 0;
+            limited_ = failed_ = 0;
+        }
+
+        //- f is old with the negative values set to zero and multiplied by a
+        //  sum of the five invariants, so that it has the mass, momentum and
+        //  energy of old. False if that is not possible.
+        bool makePositive
+        (
+            const real* old,
+            const gasState& s,
+            real* f
+        ) const;
 
         //- Number of modes per direction used for the last cell; 0 if none
         virtual label cellModes() const { return 0; }

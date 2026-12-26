@@ -50,7 +50,7 @@ bool test()
     std::printf
     (
         "nodes modes    S rule |  nu(0) err  nu(3) err |Q(M)|/M(0) |"
-        "  r_stress    r_heat |   mass    momentum  energy  |   ms\n"
+        "  r_stress    r_heat |   mass        px         py         pz          energy | ms\n"
     );
     bool ok = true;
     const bool dp = sizeof(real) == sizeof(double);
@@ -135,30 +135,38 @@ bool test()
         { return 0.5*M(x - 1.1, y - 0.2, z + 0.3) + 0.5*M(x + 1, y + 0.4, z); });
         const auto t1 = std::chrono::steady_clock::now();
 
-        double d[3] = {0, 0, 0}, s[3] = {0, 0, 0};
+        double d[5] = {}, s[5] = {};
         forNodes([&](std::size_t m, double x, double y, double z)
         {
             const double l = double(nu[m])*f[m], qm = G[m] - l;
-            const double psi[3] = {1, x, 0.5*(x*x + y*y + z*z)};
-            for (int a = 0; a < 3; ++a)
+            const double psi[5] = {1, x, y, z, 0.5*(x*x + y*y + z*z)};
+            for (int a = 0; a < 5; ++a)
             {
                 d[a] += W*qm*psi[a];
                 s[a] += W*l*std::abs(psi[a]);
             }
         });
 
+        // Limits for the operator alone, in units of the loss of the same
+        // moment. The solver does not use it like this: see conservation.py for
+        // what is left after its correction, and docs/conservation.md
+        const double limits[5] = {round, 3e-5, 3e-5, 4e-5, 8e-4};
+        bool bounded = true;
+        for (int a = 0; a < 5; ++a)
+            bounded = bounded && s[a] > 0 && std::isfinite(s[a])
+                    && std::abs(d[a]) < limits[a]*s[a];
         const bool pass =
             std::abs(rs - 1) < t.limit + noise
          && std::abs(rq - 1) < t.limit + noise
-         && std::abs(e0) < 1e-5 && std::abs(d[0]/s[0]) < round;
+         && std::abs(e0) < 1e-5 && bounded;
         ok = ok && pass;
 
         std::printf
         (
             "%5d %5d %4.1f %4d | %10.1e %10.1e %10.1e | %9.5f %9.5f |"
-            " %8.1e %8.1e %8.1e | %5.1f %s\n",
+            " %.5e %.5e %.5e %.5e %.5e | %5.1f %s\n",
             t.nodes, t.modes, S, t.rule, e0, e3, q*std::pow(2*pi, 1.5), rs, rq,
-            d[0]/s[0], d[1]/s[1], d[2]/s[2],
+            d[0]/s[0], d[1]/s[1], d[2]/s[2], d[3]/s[3], d[4]/s[4],
             std::chrono::duration<double>(t1 - t0).count()*1e3,
             pass ? "ok" : "FAILED"
         );

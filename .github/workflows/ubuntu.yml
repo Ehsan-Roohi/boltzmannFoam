@@ -1,0 +1,76 @@
+name: Ubuntu 24.04 builds
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/v0.12.1']
+permissions:
+  contents: read
+jobs:
+  binaries:
+    name: ${{ matrix.arch }} / OpenFOAM v1912
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64-generic
+            runner: ubuntu-24.04
+            opt: -O3 -march=x86-64 -mtune=generic
+          - arch: x86_64-avx2
+            runner: ubuntu-24.04
+            opt: -O3 -march=x86-64 -mavx2 -mfma
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            opt: -O3 -march=armv8-a
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    env:
+      BOLTZMANN_OPT: ${{ matrix.opt }}
+      BOLTZMANN_PRECISION: DP
+      DEBIAN_FRONTEND: noninteractive
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dependencies and compile all programs from source
+        shell: bash
+        run: |
+          prefix="$RUNNER_TEMP/bf"
+          ./install.sh --prefix "$prefix" --compile || {
+            tail -n 45 "$prefix"/*.log
+            exit 1
+          }
+          dpkg-query -W openfoam
+          source "$prefix/env.sh"
+          for tool in boltzmannInitialise boltzmannFoam boltzmannFieldsCalc; do
+            test "$(command -v "$tool")" = "$prefix/bin/$tool"
+            "$tool" -help >/dev/null
+          done
+          ldd "$prefix/bin/boltzmannFoam" | grep -F "$prefix/lib/libBoltzmann.so"
+          "$prefix/bin-links/boltzmannRun" --help >/dev/null
+      - name: Run the complete regression suite
+        shell: bash
+        run: |
+          source "$RUNNER_TEMP/bf/env.sh"
+          bash tests/Alltest "$RUNNER_TEMP/check" | tee "$RUNNER_TEMP/checks.txt"
+          grep -Fx 'all passed' "$RUNNER_TEMP/checks.txt"
+      - name: Pack the tested files
+        shell: bash
+        run: |
+          package="ubuntu24.04-$ARCH"
+          mkdir -p "programs/$package"
+          cd "programs/$package"
+          cp -r "$RUNNER_TEMP/bf/bin" "$RUNNER_TEMP/bf/lib" .
+          cp "$RUNNER_TEMP/checks.txt" .
+          printf '%s\n' "$GITHUB_SHA" "$BOLTZMANN_OPT" "$BOLTZMANN_PRECISION" > build.txt
+          sha256sum bin/boltzmann{Foam,Initialise,FieldsCalc} lib/libBoltzmann.so > SHA256SUMS
+          cd ../..
+          tar -czf "$package.tar.gz" "programs/$package"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ubuntu24.04-${{ matrix.arch }}
+          path: ubuntu24.04-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7

@@ -14,35 +14,27 @@ much it needs. Inside Windows, Ubuntu gets half of the memory unless it is told 
 restart, open "Ubuntu" from the start menu and choose a name and a password. Then go on as
 under Ubuntu. Files of Windows are in `/mnt/c/Users/<you>/`.
 
-**Ubuntu 24.04.** In a terminal:
+**Ubuntu 24.04.** Extract the supplied ZIP and open its parent directory in a terminal.
 
-    sudo apt install -y git
-    git clone https://github.com/Ehsan-Roohi/boltzmannFoam.git
-    cd boltzmannFoam
-    ./install.sh
+    cd boltzmannFoam-0.12.1
+    export BOLTZMANN_PRECISION=DP
+    ./install.sh --compile
 
-It asks for the password once, to install OpenFOAM from Ubuntu's own archive (60 MB to
-download). The solver itself comes ready to run, so nothing has to be compiled.
+The installer gets OpenFOAM and the build tools from Ubuntu, then compiles the solver.
+It asks for administrator access to install missing packages.
 
-**Other Linux systems.** The same `./install.sh` where the system offers OpenFOAM v1912 as a
-package: Ubuntu 22.04, Debian 12 and 13. If the ready programs do not run there, it compiles
-them, which took 3 minutes on two cores here. Ubuntu 26.04 no longer has that package: take the
-way over Docker, as for the Mac.
+**Other Linux systems.** The installer expects a distribution package for OpenFOAM v1912.
+For an existing OpenFOAM environment, use the build instructions in README.md.
 
-**Mac.** Install Docker Desktop. In a terminal:
+**Mac.** Open a terminal in the extracted directory with the Dockerfile.
 
-    docker build -t boltzmannfoam "https://github.com/Ehsan-Roohi/boltzmannFoam.git#main"
+    docker build -t boltzmannfoam .
     docker run --rm -p 127.0.0.1:8765:8765 -v "$HOME/boltzmannRuns:/root/boltzmannRuns" boltzmannfoam
 
 and open <http://localhost:8765>.
 
-The package has programs for Intel and AMD processors and for ARM, which includes the Macs with an
-Apple processor.
-
-What has been tried: a fresh Ubuntu 24.04 on an x86-64 processor, with the ready programs, with
-`--compile` and through the Dockerfile. The ARM programs ran a test case under emulation, with the
-same loads to seven digits. A real Mac and Windows follow from the same steps but have not been
-tried yet.
+The source build for the new wedge checks used OpenFOAM v2512 on Linux x86-64.
+The packaged Ubuntu installer, Docker image and ARM build of this revision still need verification.
 
 ## Use
 

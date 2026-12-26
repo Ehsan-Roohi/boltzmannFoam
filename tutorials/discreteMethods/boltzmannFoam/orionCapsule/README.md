@@ -49,9 +49,12 @@ the capsule as the stream sees it and are 5.8 % higher.
 - The number of velocities of the paper, 19 563, changes nothing here: loads within 0.01 %.
 - Highest pressure coefficient 1.748; the pitot pressure behind a normal shock gives 1.752. Highest
   temperature 1239 K; the total temperature is 1251 K.
-- Collision model, on the coarse mesh and with the viscosity of hard spheres: Shakhov 1.2379, -0.3420,
-  0.04847; full Boltzmann integral 1.2402, -0.3428, 0.04817. At this Knudsen number the model is good to
-  0.2 % in drag and 0.6 % in heat.
+- Collision model, on the medium mesh with the argon of the paper: the full Boltzmann integral
+  (`--method VariableHardSphere --start medium`, version 0.12.1) gives 1.2566, -0.3448, 0.06065 beside 1.2545, -0.3440,
+  0.06097 of the Shakhov model. That is +0.2 % in drag, +0.2 % in lift and -0.5 % in heat. It takes 74 steps and 35
+  minutes of computing on two cores, against 8, and 4.5 GB. On the coarse mesh with hard spheres the two differ
+  by the same: 1.2402, -0.3428, 0.04817 beside 1.2379, -0.3420, 0.04847. At this Knudsen number the model is good enough
+  for the loads. The fine mesh would need some 10 GB with the full integral and has not been run.
 - The viscosity law matters much more: with hard spheres (power 0.5) the heat is 22 % lower than with
   power 0.81.
 - The heat flux has a small dip at the nose, where the mesh has prisms around its axis.
@@ -72,7 +75,9 @@ state. `shock_fig21.csv` holds the line of the shock read off it.
   as well, up to the wall layer. The hot wake of the figure is not found in any of these solutions.
 
 So figure 21 seems to show another gas than argon, and no number of it should be compared with a run
-for argon. This is read off a picture; the paper does not say so. Whoever wants the comparison needs
+for argon. This is read off a picture; the paper does not say so. It does give one internal degree of freedom, K = 1, for the
+cavity of its section 3.3. For argon there is DSMC with drag coefficients for the X38-like vehicle in the same stream:
+`../x38Vehicle`. Whoever wants the comparison needs
 from the authors: the internal degrees of freedom, the length in Kn, the wall temperature and the
 loads.
 

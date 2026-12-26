@@ -36,9 +36,9 @@ Description
     The spectral method needs a kernel that is a product of functions of the two
     parts of the velocity change. With one term the frequency of the collisions
     is exact for every g, and the scattering deviates a little from an even one,
-    with (sin theta)^(1/2 - omega). Stress and heat flux of the scattered
-    molecules are then set to those of even scattering (exactMoments), so that
-    the difference is in higher moments only. With kernelTerms 5 the kernel is
+    with (sin theta)^(1/2 - omega). Stress, heat flux and fourth moment of the
+    scattered molecules are then set to those of even scattering (exactMoments),
+    so that the difference is in other moments only. With kernelTerms 5 the kernel is
     that of even scattering within 1 to 2 % and a gain costs five times as much.
 
 SourceFiles

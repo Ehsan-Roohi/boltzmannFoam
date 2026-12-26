@@ -37,7 +37,7 @@ QUALITY = {
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
                 kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', accommodation=1.,
                 symmetry='auto', steps=300, omega=None, tref=None, diameter=None, start=None,
-                refine=None, velocities=None, still=None)
+                refine=None, velocities=None, still=None, conservative=False, positive=False, refresh_stalled=False)
 
 
 def header(name, cls='dictionary'):
@@ -334,10 +334,11 @@ class Problem:
             coeffs += '\n%sCoeffs\n{\n    Tref            %s;\n}\n' % (I['method'], num(self.Tref))
         acc = float(I['accommodation'])
         wall = 'WallInteractionModel            MaxwellianThermal;\n' if acc >= 1 else 'WallInteractionModel            MixedDiffuseSpecular;\n\nMixedDiffuseSpecularCoeffs\n{\n    diffuseFraction %s;\n}\n' % num(acc)
+        more = ''.join('    %s;\n' % b for a, b in (('conservative', 'steadyFluxTolerance 1e-4'), ('positive', 'positiveDistribution yes'), ('refresh_stalled', 'refreshStalledCells yes')) if I[a])
         tol = self.Q['tol']*min(1, self.M)
         w('constant/boltzmannProperties', header('boltzmannProperties') + PROPERTIES % dict(
             title='%s: %s at Mach %.3g, mean free path %.3g m, Knudsen number %.3g' % (self.name, I['gas'], self.M, self.lam, self.kn),
-            ball=ball, wall=wall, method=I['method'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), omega=num(self.omega), tol=num(tol), sur=num(.25*tol)))
+            ball=ball, wall=wall, method=I['method'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), omega=num(self.omega), tol=num(tol), sur=num(.25*tol), more=more))
         return self
 
 
@@ -395,7 +396,7 @@ solution
     fullInterval    6;
     surrogateStart  80;
     surrogateTolerance %(sur)s;
-}
+%(more)s}
 '''
 
 SNAPPY = '''castellatedMesh true;
@@ -446,7 +447,7 @@ addLayersControls
 {
     relativeSizes true; layers { %(layers)s } expansionRatio 1.6; finalLayerThickness 0.45; minThickness 0.05; nGrow 0;
     featureAngle 130; nRelaxIter 5; nSmoothSurfaceNormals 1; nSmoothNormals 3; nSmoothThickness 10;
-    maxFaceThicknessRatio 0.8; maxThicknessToMedialRatio 0.6; minMedianAxisAngle 90; nBufferCellsNoExtrude 0; nLayerIter 50;
+    maxFaceThicknessRatio 0.8; maxThicknessToMedialRatio 0.6; minMedianAxisAngle 90; minMedialAxisAngle 90; nBufferCellsNoExtrude 0; nLayerIter 50;
 }
 
 meshQualityControls

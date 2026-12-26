@@ -64,7 +64,10 @@ def study(arguments, case, target, prepare, follow, say=print, most=None):
 
     def one(name, start=None, **more):
         """one run; None if it does not fit into the memory"""
-        p = setup.Problem(**{**k, **more})
+        o = {**k, **more}
+        if o['method'] == 'Shakhov':
+            o.update(conservative=False)        # the meshes in between: loads that stand still will do
+        p = setup.Problem(**o)
         c = os.path.join(case, name)
         say('')
         say('== %s: %s' % (name, p.input['method']))
@@ -85,7 +88,7 @@ def study(arguments, case, target, prepare, follow, say=print, most=None):
             raise
         q.finish()
         text, _, _, _, _, tot = post.report(c, p, q)
-        rows.append(dict(run=name, method=p.input['method'], cells=n, nodes=p.nodes, wall_cell_m=p.h, steps=q.steps[-1]['step'], minutes=q.steps[-1]['time']/60, **{a: tot[b] for a, b, _ in LOADS}))
+        rows.append(dict(run=name, method=p.input['method'], cells=n, nodes=q.nodes or p.nodes, wall_cell_m=p.h, steps=q.steps[-1]['step'], minutes=q.steps[-1]['time']/60, **{a: tot[b] for a, b, _ in LOADS}))
         say('   '.join('%s %.5f' % (a, tot[b]) for a, b, _ in LOADS))
         return c, tot, text
 

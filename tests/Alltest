@@ -20,9 +20,10 @@ do
     if [ $? = 0 ]; then echo "  ok: $n"; else echo "  FAILED: $n"; bad=1; fi
 done
 
-run() # folder case kernel
+run() # folder case kernel [entries of the dictionary solution]
 {
     rm -rf "$1"; cp -r "$CASES/$2" "$1"
+    [ -z "$4" ] || sed -i "s/^    steady .*/    steady yes; $4/" "$1/constant/boltzmannProperties"
     (cd "$1" && ./Allrun $3 > log.Allrun 2>&1)
     if ! grep -q "^Converged" "$1/log.boltzmannFoam"
     then
@@ -30,8 +31,21 @@ run() # folder case kernel
     fi
     awk -F, -v n="$1" 'END { printf "  %s: %d steps, mass balance %.1e, residual %.1e (diagonal)\n", n, $1, $7, $8 }' \
         "$1/postProcessing/boltzmannFoam/iterations.csv"
+
+    # Mass, momentum and energy of the collisions, steps in between included
+    if ! awk '/Defect of the invariants/ { if ($10 + 0 > m) m = $10 + 0; ++n }
+              /Correction has failed/ { m = 1 }
+              END { if (!n || m > 1e-6) { printf "  FAILED: collisions leave %.1e of an invariant\n", m; exit 1 } }' \
+        "$1/log.boltzmannFoam"
+    then
+        bad=1
+    fi
 }
 check() { python3 "$HERE/compareLoads.py" "$@" || bad=1; }
+
+echo "== mass, momentum and energy of a gas in a periodic box"
+python3 "$HERE/conservation.py" conservation | sed 's/^/  /'
+[ "${PIPESTATUS[0]}" = 0 ] || bad=1
 
 echo "== equilibrium in polyhedral cells with oblique specular walls"
 run equilibrium_Carleman equilibrium CarlemanHardSphere
@@ -46,6 +60,11 @@ done
 
 echo "== spectral kernel against the Carleman kernel on 25^3 nodes"
 run tiltedDuct_FSM tiltedDuct HardSphere && check tiltedDuct_FSM "$HERE/reference/tiltedDuct_Carleman25.csv" 0.01
+
+echo "== the same with a check of all fluxes, f >= 0 and more evaluations where the run stalls"
+run tiltedDuct_options tiltedDuct HardSphere "steadyFluxTolerance 1e-4; positiveDistribution yes; refreshStalledCells yes;" &&
+    check tiltedDuct_options "$(ls -d tiltedDuct_FSM/postProcessing/boltzmannFoam/*/patchFlux.csv | sort -t/ -k4n | tail -1)" 1e-3
+grep -q "Balance over all boundaries .*, within" tiltedDuct_options/log.boltzmannFoam || { echo "  FAILED: no check of the fluxes"; bad=1; }
 
 echo "== one-sided fluxes, free-molecular plate"
 rm -rf freePlate

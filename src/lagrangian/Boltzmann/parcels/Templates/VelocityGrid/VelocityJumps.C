@@ -50,6 +50,8 @@ Foam::VelocityJumps<Real>::VelocityJumps
     DynamicList<Real> hasP2, hasP3, hasM2, hasM3;
     DynamicList<Real> a, b, ca, cb, sa, sb, half, warm;
     DynamicList<Real> limP2, limP3, limM2, limM3;
+    DynamicList<label> grazingLine, grazingNode, nextNode;
+    DynamicList<Real> grazingCap, totalWeight, nextWeight, nextCap;
     families_.setSize(axes.size());
 
     forAll(axes, fam)
@@ -135,6 +137,27 @@ Foam::VelocityJumps<Real>::VelocityJumps
                 const scalar w2 = (k2 - k1)/2, w1 = k1 - 2*w2;
                 const Real sign = side;
 
+                // The first correction is h*(k0*J + W[0]*Jlim).
+                // Since |Jlim| <= |J|, this upper bound also applies when
+                // the second- and third-node limiter is active.
+                const scalar bound = mag(k0) + mag(w1 + w2);
+                if (bound > 0.5*mag(z))
+                {
+                    const label second = at(side > 0 ? up + 1 : down - 1);
+                    if (second >= 0)
+                    {
+                        // Map the negative index after all lines are known.
+                        on.push_back(entry{second, -1 - label(grazingLine.size()), sign, Real(h)});
+                    }
+                    grazingLine.append(l);
+                    grazingNode.append(at(side > 0 ? up : down));
+                    grazingCap.append(Real(0.5*z/bound));
+                    nextNode.append(second);
+                    totalWeight.append(Real(k0));
+                    nextWeight.append(Real(w1));
+                    nextCap.append(Real(0.5*(mag(z) + 1)));
+                }
+
                 // The part of lowest order, and the rest
                 on.push_back
                 (
@@ -191,6 +214,20 @@ Foam::VelocityJumps<Real>::VelocityJumps
     limP2_ = limP2; limP3_ = limP3; limM2_ = limM2; limM3_ = limM3;
     a_ = a; b_ = b; ca_ = ca; cb_ = cb; sa_ = sa; sb_ = sb;
     half_ = half; warm_ = warm;
+    grazingLine_ = grazingLine;
+    grazingNode_ = grazingNode;
+    grazingCap_ = grazingCap;
+    nextNode_ = nextNode;
+    totalWeight_ = totalWeight;
+    nextWeight_ = nextWeight;
+    nextCap_ = nextCap;
+    for (family& fam : families_)
+    {
+        for (label& index : fam.jump)
+        {
+            if (index < 0) index = 2*p1_.size() - 1 - index;
+        }
+    }
 }
 
 
@@ -272,6 +309,40 @@ void Foam::VelocityJumps<Real>::jumps
         const Real below = jump < u ? jump : u;
         J[2*l] = jump;
         J[2*l + 1] = below > d ? below : d;
+    }
+
+    // Preserve the direction and the bound on both parts of the same
+    // jump. All transport, wall and audit paths use these values.
+    forAll(grazingLine_, i)
+    {
+        Real& transfer = J[2*n + i];
+        transfer = 0;
+        const label j = 2*grazingLine_[i];
+        const Real c = grazingCap_[i];
+        const Real first = f[grazingNode_[i]];
+        const Real limit = c*(first > 0 ? first : Real(0));
+        if ((c > 0 && J[j] > limit) || (c < 0 && J[j] < limit))
+        {
+            const Real lost = totalWeight_[i]*(J[j] - limit);
+            J[j] = limit;
+            J[j + 1] = within(J[j + 1], std::abs(limit));
+            // The higher-order weights sum to zero. Use the same contrast
+            // r^4 as the common-slope reconstruction: transfer the missing
+            // leading flux for a one-sided jump, suppress it for a smooth
+            // profile, and respect the budget of the adjacent node.
+            const label k = nextNode_[i];
+            if (k >= 0 && c*lost > 0)
+            {
+                const label l = grazingLine_[i];
+                const Real other = f[c > 0 ? m1[l] : p1[l]];
+                const Real u = first > 0 ? first : Real(0);
+                const Real v = other > 0 ? other : Real(0);
+                const Real contrast = u > v ? (u - v)/(u + v) : Real(0);
+                const Real r2 = contrast*contrast;
+                const Real room = nextCap_[i]*f[k] - std::abs(nextWeight_[i]*J[j + 1]);
+                if (room > 0) transfer = within(r2*r2*lost, room);
+            }
+        }
     }
 }
 
