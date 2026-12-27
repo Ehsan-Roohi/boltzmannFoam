@@ -5,6 +5,7 @@
 - Integrated [Bijan Goshayeshi's three contributions](https://github.com/BijanGithub/boltzmannFoam/tree/f6ee25b) while preserving their original Git authorship.
 - Added stored-moment and positivity checks, failure handling for coupled sweeps and a 0.5 relaxation default for limited fluxes only.
 - Added time-zero diagnostics, multidimensional tests and the steady launcher options described in [the guide](docs/conservation-014.md).
+- Added [grid-check](docs/grid-check.md) for comparisons of D1, wedge and X-38 runs. It rejects incomplete runs and mixed grid changes.
 - This preview compiles from source. The D1 CUDA module remains at the v0.13 implementation.
 
 ## 0.13

@@ -14,6 +14,11 @@ cell, so there is no statistical noise and nothing to average. The native OpenFO
 with the AI assistants Claude and Codex. Bijan Goshayeshi contributed the initial-moment fit,
 the steady jump-flux limiter and the positive time-step algorithm.
 
+[Compare cavity accuracy and timing with the Perspective](https://ehsan-roohi.github.io/Boltzmann-SI/boltzmannFoam/results-0.14/#perspective)
+or [inspect grid sensitivity for the wedge, cavity and X-38](https://ehsan-roohi.github.io/Boltzmann-SI/boltzmannFoam/results-0.14/).
+The [grid-check command](docs/grid-check.md) checks convergence and reports changes in
+local profiles separately from changes in total loads.
+
 [Read the conservation guide](docs/conservation-014.md) for setup, acceptance tests and limitations.
 These options apply to the native OpenFOAM solver and are off by default.
 
