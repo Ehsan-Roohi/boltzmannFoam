@@ -34,12 +34,13 @@ def cores():
     try:
         s = set()
         a = b = None
-        for l in open('/proc/cpuinfo'):
-            if l.startswith('physical id'):
-                a = l.split(':')[1].strip()
-            elif l.startswith('core id'):
-                b = l.split(':')[1].strip()
-                s.add((a, b))
+        with open('/proc/cpuinfo') as info:
+            for line in info:
+                if line.startswith('physical id'):
+                    a = line.split(':')[1].strip()
+                elif line.startswith('core id'):
+                    b = line.split(':')[1].strip()
+                    s.add((a, b))
         n = len(s)
     except OSError:
         n = 0
@@ -53,7 +54,8 @@ def cores():
 def memory():
     """free memory in GB"""
     try:
-        t = open('/proc/meminfo').read()
+        with open('/proc/meminfo') as info:
+            t = info.read()
         return int(re.search(r'MemAvailable:\s+(\d+)', t).group(1))/1e6
     except (OSError, AttributeError):
         return 1e9

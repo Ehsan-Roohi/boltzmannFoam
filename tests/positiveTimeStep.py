@@ -23,6 +23,7 @@ mass), and the ripple is damped. The last lines take short steps, in which nothi
 negative: the option must not change them.
 """
 import array, csv, glob, math, os, re, struct, subprocess, sys, tempfile
+from pathlib import Path
 
 R, MASS = 1.380649e-23/6.63e-26, 6.63e-26
 HEAD = 'FoamFile { version 2.0; format ascii; class %s; object %s; }\n'
@@ -73,7 +74,8 @@ solution { steady no; writeParcels yes; %s }
     if run('blockMesh', c) or run('boltzmannInitialise', c): sys.exit('no start for ' + c)
     def field(name, cls, dim, kind, rows):
         p = c + '/0/' + name
-        tail = open(p).read(); tail = tail[tail.index('boundaryField'):]
+        tail = Path(p).read_text()
+        tail = tail[tail.index('boundaryField'):]
         write(p, cls, 'dimensions %s;\ninternalField nonuniform List<%s> %d\n(\n%s\n);\n' % (dim, kind, n, '\n'.join(rows)) + tail)
     field('rhoN', 'volScalarField', '[0 -3 0 0 0 0 0]', 'scalar', ['%.14g' % a for a, u, T in gas])
     field('rhoM', 'volScalarField', '[1 -3 0 0 0 0 0]', 'scalar', ['%.14g' % (a*MASS) for a, u, T in gas])
@@ -82,7 +84,7 @@ solution { steady no; writeParcels yes; %s }
 
 
 def fields(c, time, name):
-    s = open('%s/%s/%s' % (c, time, name)).read()
+    s = (Path(c) / time / name).read_text()
     s = s[s.index('internalField') + 13:s.index('boundaryField')]
     if 'nonuniform' in s: s = s[s.index('('):]
     return [float(x) for x in re.findall(r'[-+]?\d[\d.]*(?:e[-+]?\d+)?', s)]
@@ -151,7 +153,7 @@ def result(c, start, walls=None):
             w = csv.writer(fp)
             w.writerow(['initial_vs_input','step1_vs_initial','max_vs_initial','max_vs_step1'])
             w.writerow([defect(realized,prescribed),defect(first,realized),from_start,change])
-    log = open(c + '/log.boltzmannFoam').read()
+    log = (Path(c) / 'log.boltzmannFoam').read_text()
     passes = [int(a) for a in re.findall(r'Positive time step\s*= (\d+) passes', log)]
     return len(times), low, change, passes, (from_start if realized is not None else math.inf)
 
@@ -194,7 +196,10 @@ def main():
             code = solve(c)
             row.append(result(c, gas, more.get('walls')))
         old, new = row
-        single = any(struct.unpack('i', open(p, 'rb').read(4))[0] == 4 for p in glob.glob(c + '/*/lagrangian/boltzmann/f'))
+        def element_size(path):
+            with open(path, 'rb') as stream:
+                return struct.unpack('i', stream.read(4))[0]
+        single = any(element_size(p) == 4 for p in glob.glob(c + '/*/lagrangian/boltzmann/f'))
         limit = 1e-5 if single else 1e-9
         fails = old[0] < steps or old[1] > 1e-3
         ok = (code == 0 and new[0] == steps and len(new[3]) == steps
@@ -231,7 +236,7 @@ def main():
         make(c, gas, 'Shakhov', far(0, 400, .5), 10, 'positiveTimeStep yes;' if on else '', walls=(300, 600))
         solve(c)
         t = max((t for t in os.listdir(c) if re.fullmatch(r'[\d.]+(e-?\d+)?', t)), key=float)
-        out.append(open('%s/%s/lagrangian/boltzmann/f' % (c, t), 'rb').read())
+        out.append((Path(c) / t / 'lagrangian/boltzmann/f').read_bytes())
     print('short steps, f with and without the option: %s' % ('identical' if out[0] == out[1] else 'WRONG, different'))
     bad |= out[0] != out[1]
     sys.exit(bad)
