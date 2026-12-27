@@ -25,6 +25,7 @@ License
 #include "cyclicFvPatch.H"
 #include "Switch.H"
 #include "Tuple2.H"
+#include "cpuTime.H"
 #include <algorithm>
 #include <cmath>
 #include <queue>
@@ -294,13 +295,20 @@ void Foam::BoltzmannCloud<ParcelType>::setVelocityGrid()
         dict.getOrDefault<Switch>("refineBins", mesh_.nGeometricD() == 3);
     size.blockNodes = dict.getOrDefault<label>("blockNodes", 512);
     const word fluxes(dict.getOrDefault<word>("oneSidedFluxes", "corrected"));
-    if (fluxes != "plain" && fluxes != "corrected")
+    if (fluxes != "plain" && fluxes != "corrected" && fluxes != "limited")
     {
         FatalIOErrorInFunction(dict)
-            << "oneSidedFluxes " << fluxes << ": choose plain or corrected"
-            << exit(FatalIOError);
+            << "oneSidedFluxes " << fluxes
+            << ": choose plain, corrected or limited" << exit(FatalIOError);
     }
-    corrected_ = fluxes == "corrected";
+    limited_ = fluxes == "limited";
+    corrected_ = limited_ || fluxes == "corrected";
+    if (limited_ && !steady_)
+    {
+        FatalIOErrorInFunction(dict)
+            << "oneSidedFluxes limited is for steady runs. Choose corrected"
+            << " for time steps" << exit(FatalIOError);
+    }
 
     if (type == "lattice")
     {
@@ -563,7 +571,8 @@ void Foam::BoltzmannCloud<ParcelType>::setGeometry()
     const bool gradients =
         scheme_ != transportScheme::upwind
      && scheme_ != transportScheme::limitedLinear;
-    grad_.setSize(gradients ? 3*nC*nkMax_ : 0);
+    // limitedJumpFluxes() works in the room of the gradients
+    grad_.setSize(gradients || limited_ ? 3*nC*nkMax_ : 0);
     res_.setSize(nC*nkMax_);
     df_.setSize(nC*nkMax_);
     halo_.setSize(nHalo_*nkMax_);
@@ -699,16 +708,31 @@ void Foam::BoltzmannCloud<ParcelType>::setDistribution()
     const label nk = grid_->size();
     mass0_ = gSum(rho_*mesh_.V());
 
+    const word check(initialMomentsMode());
+    std::vector<initialMoments::record> cells;
+    scalar seconds = 0;
+
     restarted_ = readParcels();
     if (restarted_)
     {
         Info<< "Parcels read from time " << mesh_.time().timeName() << endl;
+        if (check != "off")
+        {
+            Info<< "Initial moments: mode " << check << " skipped, only a start"
+                << " from the fields is a Maxwellian" << endl;
+        }
     }
     else
     {
         forAll(rho_, c)
         {
             grid_->maxwellian(state(c), f_.data() + std::size_t(c)*nk);
+        }
+        if (check != "off")
+        {
+            const cpuTime timer;
+            matchInitialMoments(check, cells);
+            seconds = timer.elapsedCpuTime();
         }
     }
 
@@ -726,6 +750,10 @@ void Foam::BoltzmannCloud<ParcelType>::setDistribution()
     inflowBoundary().inflow();
     wallInteractions();
     fixMass();
+    if (!restarted_ && check != "off")
+    {
+        reportInitialMoments(check, cells, seconds);
+    }
     updateState();
 }
 
@@ -1022,9 +1050,14 @@ void Foam::BoltzmannCloud<ParcelType>::move()
     lag_ = 0;
 
     updateJumps();
-    for (label b = 0; b < grid_->nBins(); ++b) moveBin(b, rDeltaT);
+    if (positiveStep_) positiveTimeStep(rDeltaT);
+    else for (label b = 0; b < grid_->nBins(); ++b) moveBin(b, rDeltaT);
 
-    if (!steady_)
+    if (positiveStep_)
+    {
+        // Has given back all
+    }
+    else if (!steady_)
     {
         conserveTimeStep();
     }
@@ -1584,6 +1617,8 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     referenceLength_(solution_.getOrDefault<scalar>("referenceLength", 1)),
     fluxTol_(solution_.getOrDefault<scalar>("steadyFluxTolerance", 0)),
     positive_(solution_.getOrDefault<Switch>("positiveDistribution", false)),
+    positiveStep_(solution_.getOrDefault<Switch>("positiveTimeStep", false)),
+    maxStepPasses_(solution_.getOrDefault<label>("maxTimeStepPasses", 200)),
     acceleration_
     (
         steadyAccelerationNames
@@ -1627,6 +1662,10 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     nkMax_(0)
 {
     mirrorBeta_ = 0;
+    limited_ = false;
+    nLimitedJumps_ = nHeld_ = 0;
+    stepPass_ = nCutFluxes_ = 0;
+    checkPositiveTimeStep();
     binwise_ = false;
     if (steady_ && solution_.getOrDefault<Switch>("cellDamping", true))
     {
@@ -2125,5 +2164,7 @@ void Foam::BoltzmannCloud<ParcelType>::info() const
 #include "BoltzmannCloudMacroscopic.C"
 #include "BoltzmannCloudAudit.C"
 #include "BoltzmannCloudIO.C"
+#include "BoltzmannCloudInitial.C"
+#include "BoltzmannCloudTimeStep.C"
 
 // ************************************************************************* //

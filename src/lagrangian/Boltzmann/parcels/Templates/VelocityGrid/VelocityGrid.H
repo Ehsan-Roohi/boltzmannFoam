@@ -67,7 +67,8 @@ Description
                                     // default: yes in three dimensions, no in
                                     // a plane
         blockNodes  512;            // nodes of a bin at most
-        oneSidedFluxes corrected;   // default; or plain
+        oneSidedFluxes corrected;   // default; or plain; or limited: corrected
+                                    // as far as f stays positive (steady runs)
     }
 
     velocityGrid                    // no defaults

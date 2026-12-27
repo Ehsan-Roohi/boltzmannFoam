@@ -388,6 +388,177 @@ void Foam::BinaryCollisionModel<CloudType>::addConserved
 
 
 template<class CloudType>
+bool Foam::BinaryCollisionModel<CloudType>::addPositive
+(
+    real* __restrict__ f,
+    const gasState& S,
+    const scalar dRho,
+    const vector& dMom,
+    const scalar dE
+) const
+{
+    const VelocityGrid<real>& grid = owner_.velocityGrid();
+    const label n = grid.size();
+    const scalar* __restrict__ x = grid.cx().cdata();
+    const scalar* __restrict__ y = grid.cy().cdata();
+    const scalar* __restrict__ z = grid.cz().cdata();
+    const scalar s = 1/std::sqrt(S.theta);
+    const scalar ux = S.U.x(), uy = S.U.y(), uz = S.U.z();
+
+    // The state asked for. Not one of which next to nothing is left, or
+    // colder than the grid can show
+    const scalar rho = S.rho + dRho;
+    if (!(rho > 0.1*S.rho)) return false;
+    const vector U((S.rho*S.U + dMom)/rho);
+    const scalar E = 0.5*S.rho*(3*S.theta + magSqr(S.U)) + dE;
+    const scalar theta = (2*E/rho - magSqr(U))/3;
+    if (!(theta > 0.1*S.theta)) return false;
+
+    const vector dC(dMom - dRho*S.U);
+    const scalar dEC = dE - (S.U & dMom) + 0.5*magSqr(S.U)*dRho;
+    const scalar d[5] =
+    {
+        dRho, s*dC.x(), s*dC.y(), s*dC.z(), s*s*dEC - 1.5*dRho
+    };
+
+    // As addConserved: f + W p, W = f M/(f + M). Below zero where
+    // p < -(1 + f/M)
+    real* __restrict__ W = work_.data();
+    grid.maxwellian(S, W);
+    #pragma omp simd
+    for (label k = 0; k < n; ++k) W[k] *= f[k]/(f[k] + W[k] + real(1e-36));
+
+    scalar L[5];
+    if (!solveWeights(W, S, d, L)) return true;
+    const scalar L0 = L[0], L1 = L[1], L2 = L[2], L3 = L[3], L4 = L[4];
+    label nBelow = 0;
+    #pragma omp simd reduction(+:nBelow)
+    for (label k = 0; k < n; ++k)
+    {
+        const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
+        const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
+        W[k] = f[k] + W[k]*(L0 + L1*a + L2*b + L3*c + L4*e);
+        nBelow += W[k] < 0;
+    }
+    if (!nBelow)
+    {
+        std::copy(W, W + n, f);
+        return true;
+    }
+
+    // There may be another f >= 0 with these moments
+    return rescale(f, gasState{rho, U, theta});
+}
+
+
+template<class CloudType>
+bool Foam::BinaryCollisionModel<CloudType>::rescale
+(
+    real* __restrict__ g,
+    const gasState& S
+) const
+{
+    // g exp(L.psi) has the density, velocity and temperature of S where
+    //
+    //     J(L) = sum g exp(L.psi) - L.d,   d = (rho, 0, 0, 0, 0)
+    //
+    // has its minimum, with psi = (1, a, b, c, (a^2 + b^2 + c^2)/2 - 3/2) in
+    // the scaled velocities of S. J is convex: Newton steps, halved where J
+    // would grow. For a Maxwellian the first L is the answer
+
+    const VelocityGrid<real>& grid = owner_.velocityGrid();
+    const label n = grid.size();
+    const gasState S0(grid.state(g));
+    if (!(S.rho > 0 && S.theta > 0 && S0.rho > 0 && S0.theta > 0)) return false;
+
+    const scalar* __restrict__ x = grid.cx().cdata();
+    const scalar* __restrict__ y = grid.cy().cdata();
+    const scalar* __restrict__ z = grid.cz().cdata();
+    const scalar s = 1/std::sqrt(S.theta), w = grid.w();
+    const scalar eps = max(1e-12, scalar(std::numeric_limits<real>::epsilon()));
+    const scalar ux = S.U.x(), uy = S.U.y(), uz = S.U.z();
+    real* __restrict__ W = work_.data();
+
+    // W = g exp(L.psi), returns J
+    auto set = [&](const scalar* L)
+    {
+        const scalar L0 = L[0], L1 = L[1], L2 = L[2], L3 = L[3], L4 = L[4];
+        scalar sum = 0;
+        #pragma omp simd reduction(+:sum)
+        for (label k = 0; k < n; ++k)
+        {
+            const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
+            const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
+            const scalar p = L0 + L1*a + L2*b + L3*c + L4*e;
+            W[k] = g[k] > 0 ? real(g[k]*std::exp(p < 600 ? p : 600)) : real(0);
+            sum += W[k];
+        }
+        return w*sum - L0*S.rho;
+    };
+
+    const vector dU(S.U - S0.U);
+    const scalar q = S.theta/S0.theta, v = std::sqrt(S.theta)/S0.theta;
+    scalar L[5] =
+    {
+        std::log(S.rho/S0.rho) - 1.5*std::log(q) + 1.5*(q - 1)
+      + 0.5*magSqr(dU)/S0.theta,
+        v*dU.x(), v*dU.y(), v*dU.z(), q - 1
+    };
+    for (label e = 0; e < 3; ++e) if (grid.even(e)) L[e + 1] = 0;
+
+    scalar J = set(L);
+    if (!(J < S0.rho))
+    {
+        for (scalar& v : L) v = 0;
+        J = set(L);
+    }
+
+    for (label iter = 0; iter < 60; ++iter)
+    {
+        scalar r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0;
+        #pragma omp simd reduction(+:r0,r1,r2,r3,r4)
+        for (label k = 0; k < n; ++k)
+        {
+            const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
+            const scalar e = 0.5*(a*a + b*b + c*c) - 1.5, v = W[k];
+            r0 += v; r1 += v*a; r2 += v*b; r3 += v*c; r4 += v*e;
+        }
+        scalar d[5] = {S.rho - w*r0, -w*r1, -w*r2, -w*r3, -w*r4}, D[5];
+        for (label e = 0; e < 3; ++e) if (grid.even(e)) d[e + 1] = 0;
+        scalar big = 0;
+        for (const scalar v : d) big = std::max(big, std::abs(v));
+        if (big <= max(1e-10, eps)*S.rho)
+        {
+            std::copy(W, W + n, g);
+            return true;
+        }
+        if (!solveWeights(W, S, d, D)) return false;
+
+        scalar slope = 0;
+        for (label i = 0; i < 5; ++i) slope -= D[i]*d[i];
+        scalar T[5], t = 1, Jt = 0;
+        while (true)
+        {
+            for (label i = 0; i < 5; ++i) T[i] = L[i] + t*D[i];
+            Jt = set(T);
+            if (Jt <= J + 1e-4*t*slope + eps*S.rho) break;
+            if ((t *= 0.5) < 1e-6)
+            {
+                // As close as rounding allows, or no such function
+                if (big > 100*eps*S.rho) return false;
+                set(L);
+                std::copy(W, W + n, g);
+                return true;
+            }
+        }
+        std::copy(T, T + 5, L);
+        J = Jt;
+    }
+    return false;
+}
+
+
+template<class CloudType>
 bool Foam::BinaryCollisionModel<CloudType>::makePositive
 (
     const real* __restrict__ old,

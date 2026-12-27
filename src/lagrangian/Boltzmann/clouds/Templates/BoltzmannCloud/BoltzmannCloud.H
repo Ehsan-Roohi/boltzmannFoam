@@ -118,9 +118,14 @@ Description
                                         // steady run ends; 0: not looked at
         positiveDistribution no;        // f >= 0 at every node, with the same
                                         // mass, momentum and energy
+        positiveTimeStep no;            // time steps of any length with f >= 0
+        maxTimeStepPasses 200;          // of each, see BoltzmannCloudTimeStep.C
         refreshStalledCells no;         // the full integral in every step, and
                                         // shorter steps, for cells that do not
                                         // come to rest
+        initialMoments { mode off; }    // audit | match: density, velocity and
+                                        // temperature of the sampled start, see
+                                        // BoltzmannCloudInitial.C
     }
     \endverbatim
 
@@ -134,6 +139,8 @@ SourceFiles
     BoltzmannCloudMacroscopic.C
     BoltzmannCloudAudit.C
     BoltzmannCloudIO.C
+    BoltzmannCloudInitial.C
+    BoltzmannCloudTimeStep.C
 
 \*---------------------------------------------------------------------------*/
 
@@ -152,6 +159,7 @@ SourceFiles
 #include "volFields.H"
 #include "surfaceFields.H"
 #include "PstreamCombineReduceOps.H"
+#include "InitialMoments.H"
 #include "muscl.hpp"
 #include "mirror.hpp"
 #include <map>
@@ -385,6 +393,11 @@ private:
             //- Keep f from falling below zero
             const Switch positive_;
 
+            //- Repeat a time step until f is positive with all given back, and
+            //  how often at most
+            const Switch positiveStep_;
+            const label maxStepPasses_;
+
             // Acceleration
             steadyAcceleration acceleration_;
             const label patience_;          // steps without progress before
@@ -489,6 +502,12 @@ private:
 
             bool corrected_;
 
+            //- Whether they are limited so that no node of a cell loses more
+            //  than it has. For the log: pairs of a cell and a node where this
+            //  acts, and pairs that the update of f has held above zero
+            bool limited_;
+            label nLimitedJumps_, nHeld_;
+
             //- For each direction of a wall that occurs, and the one that counts
             //  in a cell, behind a coupled face and on another boundary face
             PtrList<VelocityJumps<real>> planes_;
@@ -504,6 +523,14 @@ private:
             static const label nMom_ = 14;
             scalarField dfMom_;             // moments of the last change of f
             scalarField lag_;               // conserved moments of nu df
+
+
+        // Positive time steps, see BoltzmannCloudTimeStep.C
+
+            label stepPass_;                // of this step, from 1
+            label nCutFluxes_;              // nodes with limited increments
+            realList fStart_, fbStart_;     // f and fb_ before the step
+            realList increments_, stepWork_;
 
 
     // Private Member Functions
@@ -542,6 +569,22 @@ private:
         void setDistribution();
 
         gasState state(const label celli) const;
+
+        //- Five moments of the sampled start against the fields it comes
+        //  from: off, audit or match, see BoltzmannCloudInitial.C
+        word initialMomentsMode() const;
+        initialMoments::target initialTarget(const label celli) const;
+        void matchInitialMoments
+        (
+            const word& mode,
+            std::vector<initialMoments::record>& cells
+        );
+        void reportInitialMoments
+        (
+            const word& mode,
+            std::vector<initialMoments::record>& cells,
+            const scalar seconds
+        ) const;
 
         //- Collision term of all cells
         void collisions();
@@ -583,6 +626,7 @@ private:
         //- What the jumps of f at walls add to it, for corrected one-sided
         //  fluxes, these jumps of the present f, and the planes they lie on
         void jumpFluxes(const label b);
+        void limitedJumpFluxes(const label b);
         void updateJumps();
         void setJumpPlanes();
 
@@ -629,6 +673,17 @@ private:
 
         //- Reflect the molecules that arrived at walls and symmetry planes
         void wallInteractions();
+
+        //- A time step of any length with f >= 0, see BoltzmannCloudTimeStep.C
+        void checkPositiveTimeStep();
+        void nextGain(const label c, const scalar dt);
+        void positiveTimeStep(const scalar rDeltaT);
+        void limitIncrements
+        (
+            const label b,
+            const bool second,
+            const scalar rDeltaT
+        );
 
         //- Give back what the implicit loss of a time step took
         void conserveTimeStep();

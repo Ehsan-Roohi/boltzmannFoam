@@ -32,6 +32,36 @@ namespace Foam
         explicit faceVector(const vector& v): x(v.x()), y(v.y()), z(v.z()) {}
     };
 
+    //- Difference between the face value of vanAlbada or vanLeer and that of the
+    //  upwind cell, as in residualBin()
+    template<class Real>
+    struct limitedIncrement
+    {
+        const bool albada;
+        const Real eps2;
+        limitedIncrement(const transportScheme s, const Real e)
+        :
+            albada(s == transportScheme::vanAlbada), eps2(e)
+        {}
+        static Real bounded(const Real y, const Real f)
+        {
+            const Real ay = std::abs(y), af = std::abs(f);
+            const Real r = 1/((ay > af ? ay : af) + Real(1e-30));
+            const Real a = ay*r, b = af*r, a2 = a*a, b2 = b*b;
+            return y*b/std::sqrt(std::sqrt(a2*a2 + b2*b2 + Real(1e-20)));
+        }
+        Real operator()(const Real a, const Real d, const Real f, const Real g) const
+        {
+            if (albada)
+            {
+                const Real e2 = eps2*f*f + Real(1e-36), a2 = a*a, d2 = d*d;
+                return bounded(g*(a*(d2 + e2) + d*(a2 + e2))/(a2 + d2 + 2*e2), f);
+            }
+            const Real ad = a*d, s = a + d;
+            return bounded(g*2*(ad > 0 ? ad : Real(0))*s/(s*s + Real(1e-36)), f);
+        }
+    };
+
     inline void checkCoupled(const fvPatch& p)
     {
         const bool ok =
@@ -67,6 +97,16 @@ void Foam::BoltzmannCloud<ParcelType>::moveBin
         scheme_ != transportScheme::upwind
      && (restarted_ || nIter_ >= startUpwind_)
     );
+    if (positiveStep_)
+    {
+        limitIncrements
+        (
+            b,
+            scheme_ != transportScheme::upwind
+         && (restarted_ || nIter_ >= startUpwind_),
+            rDeltaT
+        );
+    }
     sweepBin(b, rDeltaT);
 }
 
@@ -500,7 +540,8 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
             }
         }
     }
-    if (corrected_) jumpFluxes(b);
+    if (limited_) limitedJumpFluxes(b);
+    else if (corrected_) jumpFluxes(b);
 }
 
 
@@ -876,6 +917,244 @@ void Foam::BoltzmannCloud<ParcelType>::jumpFluxes(const label b)
 
 
 template<class ParcelType>
+void Foam::BoltzmannCloud<ParcelType>::limitedJumpFluxes(const label b)
+{
+    // The jump on a face is the mean of those in the two cells. Where f falls
+    // steeply from one cell to the next, it can take more from a node of the
+    // emptier cell than arrives there. The steady f would then be negative.
+    // Holding it at zero instead leaves a source of mass, momentum and energy.
+    //
+    // Here the flux itself is limited, as in flux-corrected transport (S. T.
+    // Zalesak, J. Comput. Phys. 31 (1979) 335). A node of a cell can give away
+    //
+    //     budget = V G + arriving fluxes - (outgoing ones beyond those of f)
+    //
+    // which is the residual before the jumps plus the diagonal of the sweep
+    // times f. If the faces ask for more, all of them get the same share of it.
+    // What a face takes from one cell it gives to the other, so the sums of
+    // mass, momentum and energy stay exact. The first pass counts nothing that
+    // the jumps bring, the second what they bring for certain. Fluxes through
+    // the uncoupled boundary faces are those of the walls and are not changed.
+
+    typedef faceVector<real> vec;
+    const std::size_t nJ = nJumps_;
+    const label nC = mesh_.nCells(), nI = mesh_.nInternalFaces();
+    const label k0 = grid_->binStart(b);
+    const label nk = grid_->binStart(b + 1) - k0;
+    const labelUList& own = mesh_.owner();
+    const labelUList& nei = mesh_.neighbour();
+    const surfaceVectorField& Sf = mesh_.Sf();
+    const surfaceScalarField& wt = mesh_.weights();
+    const fvBoundaryMesh& bm = mesh_.boundary();
+    const real* __restrict__ cx = grid_->rx().cdata() + k0;
+    const real* __restrict__ cy = grid_->ry().cdata() + k0;
+    const real* __restrict__ cz = grid_->rz().cdata() + k0;
+
+    const std::size_t block = std::size_t(nC)*nk;
+    real* budget = grad_.data();
+    real* taken = budget + block;
+    real* share = taken + block;
+    std::fill(taken, taken + block, real(0));
+
+    auto row = [nk](real* a, const label c) { return a + std::size_t(c)*nk; };
+    auto residual = [&](const label c) { return row(res_.data(), c); };
+
+    forAll(bm, patchi)
+    {
+        if (bStart_[patchi] < 0) continue;
+        const labelUList& fc = bm[patchi].faceCells();
+        const vectorField& S = Sf.boundaryField()[patchi];
+        forAll(fc, i)
+        {
+            const std::size_t f = bStart_[patchi] + i;
+            planes_[facePlane_[f]].addToBin
+            (
+                b, k0, jumpFace_.cdata() + f*nJ, -S[i], residual(fc[i]), nullptr
+            );
+        }
+    }
+
+    for (label c = 0; c < nC; ++c)
+    {
+        const real* __restrict__ f = f_.cdata() + c*grid_->size() + k0;
+        const real* __restrict__ nu = ofBin(nu_, c, k0, nk);
+        const real* __restrict__ r = residual(c);
+        real* __restrict__ D = row(budget, c);
+        const real v = mesh_.V()[c];
+
+        #pragma omp simd
+        for (label k = 0; k < nk; ++k) D[k] = v*nu[k];
+        for (label p = csrStart_[c]; p < csrStart_[c + 1]; ++p)
+        {
+            const vec S(csrArea_[p]);
+            #pragma omp simd
+            for (label k = 0; k < nk; ++k)
+            {
+                const real phi = S.x*cx[k] + S.y*cy[k] + S.z*cz[k];
+                D[k] += phi > 0 ? phi : 0;
+            }
+        }
+        #pragma omp simd
+        for (label k = 0; k < nk; ++k) D[k] = D[k]*f[k] + r[k];
+    }
+
+    // Flux of the jumps into cell P through an internal face, and into the cell
+    // at a coupled one. The other side finds the same with the opposite sign.
+    realList flux(nk);
+    real* __restrict__ q = flux.data();
+
+    auto internalFlux = [&](const label i)
+    {
+        const label P = own[i], N = nei[i];
+        flux = real(0);
+        planes_[cellPlane_[P]].addToBin
+        (
+            b, k0, jump_.cdata() + P*nJ, -wt[i]*Sf[i], flux.data(), nullptr
+        );
+        planes_[cellPlane_[N]].addToBin
+        (
+            b, k0, jump_.cdata() + N*nJ, (wt[i] - 1)*Sf[i], flux.data(), nullptr
+        );
+    };
+    auto coupledFlux = [&](const label patchi, const label i)
+    {
+        const label P = bm[patchi].faceCells()[i];
+        const std::size_t h = hStart_[patchi] + i;
+        const vector& S = Sf.boundaryField()[patchi][i];
+        const scalar w = wt.boundaryField()[patchi][i];
+        flux = real(0);
+        planes_[cellPlane_[P]].addToBin
+        (
+            b, k0, jump_.cdata() + P*nJ, -w*S, flux.data(), nullptr
+        );
+        planes_[haloPlane_[h]].addToBin
+        (
+            b, k0, jumpHalo_.cdata() + h*nJ, (w - 1)*S, flux.data(), nullptr
+        );
+    };
+
+    // What the faces ask for
+    for (label i = 0; i < nI; ++i)
+    {
+        internalFlux(i);
+        real* __restrict__ tP = row(taken, own[i]);
+        real* __restrict__ tN = row(taken, nei[i]);
+        #pragma omp simd
+        for (label k = 0; k < nk; ++k)
+        {
+            tP[k] += q[k] < 0 ? -q[k] : 0;
+            tN[k] += q[k] > 0 ? q[k] : 0;
+        }
+    }
+    forAll(bm, patchi)
+    {
+        if (hStart_[patchi] < 0) continue;
+        forAll(bm[patchi], i)
+        {
+            coupledFlux(patchi, i);
+            real* __restrict__ tP = row(taken, bm[patchi].faceCells()[i]);
+            #pragma omp simd
+            for (label k = 0; k < nk; ++k) tP[k] += q[k] < 0 ? -q[k] : 0;
+        }
+    }
+
+    // Cells, also those behind coupled faces, with a share below one. Only their
+    // faces need the passes below.
+    boolList few(nC), fewHalo(nHalo_);
+    auto anyBelowOne = [nk](const real* __restrict__ a) -> bool
+    {
+        real least = 1;
+        #pragma omp simd reduction(min:least)
+        for (label k = 0; k < nk; ++k) least = a[k] < least ? a[k] : least;
+        return least < 1;
+    };
+    auto setShares = [&]()
+    {
+        #pragma omp simd
+        for (std::size_t j = 0; j < block; ++j)
+        {
+            const real most = budget[j] > 0 ? budget[j] : 0;
+            share[j] = taken[j] > most ? most/taken[j] : 1;
+        }
+        // The values of f behind the coupled faces are no longer needed
+        if (nHalo_) exchangeCells(share, nk, 0, nk, halo_.data());
+        forAll(few, c) few[c] = anyBelowOne(row(share, c));
+        forAll(fewHalo, h) fewHalo[h] = anyBelowOne(row(halo_.data(), h));
+    };
+    setShares();
+
+    for (const bool last : {false, true})
+    {
+        real* to = last ? res_.data() : budget;
+        for (label i = 0; i < nI; ++i)
+        {
+            const label P = own[i], N = nei[i];
+            if (!few[P] && !few[N])
+            {
+                if (!last) continue;
+                planes_[cellPlane_[P]].addToBin
+                (
+                    b, k0, jump_.cdata() + P*nJ, -wt[i]*Sf[i], residual(P),
+                    residual(N)
+                );
+                planes_[cellPlane_[N]].addToBin
+                (
+                    b, k0, jump_.cdata() + N*nJ, (wt[i] - 1)*Sf[i], residual(P),
+                    residual(N)
+                );
+                continue;
+            }
+            internalFlux(i);
+            const real* __restrict__ sP = row(share, P);
+            const real* __restrict__ sN = row(share, N);
+            real* __restrict__ tP = row(to, P);
+            real* __restrict__ tN = row(to, N);
+            if (last)
+            {
+                #pragma omp simd
+                for (label k = 0; k < nk; ++k)
+                {
+                    const real x = q[k]*(q[k] < 0 ? sP[k] : sN[k]);
+                    tP[k] += x; tN[k] -= x;
+                }
+                continue;
+            }
+            #pragma omp simd
+            for (label k = 0; k < nk; ++k)
+            {
+                tP[k] += q[k] > 0 ? q[k]*sN[k] : 0;
+                tN[k] -= q[k] < 0 ? q[k]*sP[k] : 0;
+            }
+        }
+        forAll(bm, patchi)
+        {
+            if (hStart_[patchi] < 0) continue;
+            forAll(bm[patchi], i)
+            {
+                const label P = bm[patchi].faceCells()[i];
+                if (!last && !few[P] && !fewHalo[hStart_[patchi] + i]) continue;
+                coupledFlux(patchi, i);
+                const real* __restrict__ sP = row(share, P);
+                const real* __restrict__ sN =
+                    halo_.cdata() + std::size_t(hStart_[patchi] + i)*nk;
+                real* __restrict__ tP = row(to, P);
+                #pragma omp simd
+                for (label k = 0; k < nk; ++k)
+                {
+                    const real x = q[k]*(q[k] < 0 ? sP[k] : sN[k]);
+                    tP[k] += last || q[k] > 0 ? x : 0;
+                }
+            }
+        }
+        if (!last) setShares();
+    }
+
+    if (b == 0) nLimitedJumps_ = 0;
+    for (std::size_t j = 0; j < block; ++j) nLimitedJumps_ += share[j] < 1;
+}
+
+
+template<class ParcelType>
 void Foam::BoltzmannCloud<ParcelType>::sweepBin
 (
     const label b,
@@ -912,7 +1191,14 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
     // Values behind coupled patches lag by one sweep. A steady iteration can
     // live with that; a time step cannot and repeats the sweep until they agree.
     const bool agree = !steady_ && returnReduce(nLag_, sumOp<label>()) > 0;
-    const label nSweeps = agree ? max(nSweeps_, label(20)) : nSweeps_;
+    // With positiveTimeStep what they differ by, as mass is lost with it, is
+    // as small as rounding allows
+    const label nSweeps =
+        agree ? max(nSweeps_, label(positiveStep_ ? 500 : 20)) : nSweeps_;
+    const scalar same =
+        positiveStep_
+      ? max(scalar(1e-10), 10*scalar(std::numeric_limits<real>::epsilon()))
+      : 1e-5;
 
     for (label sweep = 0; sweep < nSweeps; ++sweep)
     {
@@ -938,7 +1224,7 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
                 }
                 reduce(lag, maxOp<scalar>());
                 reduce(size, maxOp<scalar>());
-                if (lag <= 1e-5*size) break;
+                if (lag <= same*size) break;
             }
         }
 
@@ -1003,7 +1289,7 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
     // to 2.
 
     const bool keep = steady_;
-
+    if (b == 0) nHeld_ = 0;
 
     for (label c = 0; c < nC; ++c)
     {
@@ -1013,13 +1299,29 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
             -1e-6*rho_[c]/(::pow(theta_[c], 1.5)*grid_->f0());
         const real relax = damp_.size() ? relax_*damp_[c] : relax_;
 
-        #pragma omp simd
+        label held = 0;
+        #pragma omp simd reduction(+:held)
         for (label k = 0; k < nk; ++k)
         {
             const real dk = relax*d[k];
             const bool over = keep && f[k] > 0 && f[k] + dk < floor;
             d[k] = over ? real(-0.9)*f[k] : dk;
             f[k] += d[k];
+            held += over;
+        }
+        nHeld_ += held;
+        if (positiveStep_)
+        {
+            // Rounding: a node that is left empty may be below zero by it
+            const real tiny = std::numeric_limits<real>::epsilon()*32;
+            const real* __restrict__ f0 = fStart_.cdata() + c*nK + k0;
+            #pragma omp simd
+            for (label k = 0; k < nk; ++k)
+            {
+                const bool none = f[k] < 0 && f[k] >= -tiny*f0[k];
+                f[k] = none ? 0 : f[k];
+                d[k] = none ? -f0[k] : d[k];
+            }
         }
         addDrift(c, d, nk);
 
@@ -1035,7 +1337,9 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
             // and no longer exactly conservative for f.
             const real* __restrict__ nu = ofBin(nu_, c, k0, nk);
             const real* __restrict__ G = ofBin(gain_, c, k0, nk);
-            const bool centred = centred_;
+            // So it is for the later passes of a step that is repeated.
+            const bool centred = centred_ || stepPass_ > 1;
+            const scalar half = centred_ ? 0.5 : 0;
             scalar m0 = 0, mx = 0, my = 0, mz = 0, me = 0;
 
             #pragma omp simd reduction(+:m0,mx,my,mz,me)
@@ -1043,7 +1347,7 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
             {
                 const scalar g =
                     centred
-                  ? scalar(nu[k])*(f[k] - 0.5*scalar(d[k])) - scalar(G[k])
+                  ? scalar(nu[k])*(f[k] - half*scalar(d[k])) - scalar(G[k])
                   : scalar(nu[k])*d[k];
                 const scalar x = cx[k], y = cy[k], z = cz[k];
                 m0 += g; mx += g*x; my += g*y; mz += g*z;

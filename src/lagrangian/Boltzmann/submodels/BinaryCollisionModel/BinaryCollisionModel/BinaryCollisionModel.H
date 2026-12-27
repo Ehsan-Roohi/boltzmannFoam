@@ -395,6 +395,24 @@ public:
             const scalar dE
         ) const;
 
+        //- The same for f >= 0, which stays so: where the change of
+        //  addConserved would take f below zero, f exp(L.psi) with the same
+        //  moments takes its place. False, and no change, if there is none or
+        //  if less than a tenth of density or temperature would be left
+        bool addPositive
+        (
+            real* f,
+            const gasState& s,
+            const scalar dRho,
+            const vector& dMom,
+            const scalar dE
+        ) const;
+
+        //- Multiply g >= 0 by exp(L.psi), psi = 1, c, c^2, so that its
+        //  density, velocity and temperature are those of s. A Maxwellian
+        //  stays one. False, and no change, if the grid has no such function
+        bool rescale(real* g, const gasState& s) const;
+
         //- Gain for given moments; only for relaxation models, which can stand
         //  in for the full collision integral between two evaluations of it
         virtual void gain

@@ -172,6 +172,13 @@ void Foam::BoltzmannCloud<ParcelType>::auditResidual()
     Info<< "    Audit of the full equation      = " << auditDiagonal_
         << " (diagonal) " << auditDensity_ << " (per density, L = "
         << referenceLength_ << " m), largest at " << most.second() << endl;
+    if (limited_)
+    {
+        Info<< "    One-sided fluxes limited        = at "
+            << returnReduce(nLimitedJumps_, sumOp<label>())
+            << " nodes of all cells; f held above zero at "
+            << returnReduce(nHeld_, sumOp<label>()) << endl;
+    }
 }
 
 

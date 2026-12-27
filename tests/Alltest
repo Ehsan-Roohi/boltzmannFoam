@@ -12,7 +12,7 @@ bad=0
 
 echo "== parts without OpenFOAM"
 INC="-I$SRC/clouds/Templates/BoltzmannCloud -I$SRC/submodels/BinaryCollisionModel/CarlemanHardSphere -I$SRC/submodels/WallInteractionModel/SpecularReflection -I$SRC/submodels/BinaryCollisionModel/HardSphere"
-for t in checkMuscl.cpp checkMirror.cpp checkShakhov.cpp testFastSpectral.C testVariableHardSphere.C
+for t in checkMuscl.cpp checkMirror.cpp checkShakhov.cpp checkInitialMoments.cpp testFastSpectral.C testVariableHardSphere.C
 do
     n=${t%.*}
     g++ -std=c++14 -O3 -march=native -fopenmp-simd $INC "$HERE/$t" $FFT -o $n \
@@ -46,6 +46,18 @@ check() { python3 "$HERE/compareLoads.py" "$@" || bad=1; }
 echo "== mass, momentum and energy of a gas in a periodic box"
 python3 "$HERE/conservation.py" conservation | sed 's/^/  /'
 [ "${PIPESTATUS[0]}" = 0 ] || bad=1
+
+echo "== the start of a run against its fields"
+python3 "$HERE/initialMoments.py" --work initialMoments | sed 's/^/  /'
+[ "${PIPESTATUS[0]}" = 0 ] || bad=1
+
+echo "== mass, momentum and energy that a steady flow leaves, limited one-sided fluxes"
+python3 "$HERE/limitedFluxes.py" --work limitedFluxes | sed 's/^/  /'
+[ "${PIPESTATUS[0]}" = 0 ] || bad=1
+
+echo "== long time steps with f >= 0 and the conserved sums"
+python3 "$HERE/positiveTimeStep.py" positiveTimeStep | sed 's/^/  /'
+[ ${PIPESTATUS[0]} = 0 ] || { echo "  FAILED"; bad=1; }
 
 echo "== equilibrium in polyhedral cells with oblique specular walls"
 run equilibrium_Carleman equilibrium CarlemanHardSphere

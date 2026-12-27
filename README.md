@@ -178,7 +178,9 @@ plate without collisions the errors fall from up to 4.3 % to less than 0.5 % at
 h = 0.9 sqrt(R T), whatever the angle between plate and nodes, and from 1.9 % to
 0.2 % at 0.67 (`tests/freePlate.py`). So a grid can be about twice as coarse for the
 same loads. A node on the plane of the jump makes the correction less exact: use an
-even number of nodes on a lattice. `plain` gives the sums of HS 0.7.
+even number of nodes on a lattice. `plain` gives the sums of HS 0.7. In a steady run
+`limited` keeps the correction from taking more from a node than it has, which some meshes need
+to converge ([limited fluxes](docs/limited-fluxes.md)).
 
 The ball has to hold the tail of f, since fast molecules carry the heat. Cut off at
 4.2 sqrt(R T) from the mean velocity it changes the heat conduction by 4 %, at 5 by
@@ -209,6 +211,14 @@ Two more entries of `solution` are for runs that need them: `positiveDistributio
 below, 1e-10 of the density in the tests, with the same mass, momentum and energy;
 `refreshStalledCells yes` (`--refresh-stalled`) evaluates the full integral in every step, and
 takes shorter steps, in cells that change as much at one evaluation as at the one before.
+
+`initialMoments { mode audit; }` compares density, velocity and temperature of the sampled
+start with the fields, and `mode match` makes them equal in every cell or stops the run. Off by
+default: [docs/initial-moments.md](docs/initial-moments.md).
+
+`positiveTimeStep yes` keeps f >= 0 in time steps of any length that were tried, with the same sums of mass, momentum and
+energy. Without it long steps in dense gas are unstable. Off by default:
+[docs/positive-time-steps.md](docs/positive-time-steps.md).
 
 Loads: fields `fD` and `q` as in dsmcFoam, and tables in
 `postProcessing/boltzmannFoam`: `surfaceFlux.csv` with every boundary face,
