@@ -1,8 +1,7 @@
 #!/bin/bash
 # Installs boltzmannFoam for one user: ./install.sh [--compile] [--prefix folder] [--no-apt]
 #
-# Ubuntu 24.04 with packaged OpenFOAM v1912 uses checked double-precision programs.
-# Other supported distributions and --compile rebuild all programs and the library.
+# Source preview. Rebuild all three commands and the library together.
 set -e
 export BOLTZMANN_PRECISION=${BOLTZMANN_PRECISION:-DP}
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -69,6 +68,9 @@ if [ "$COMPILE" = no ]; then
         for kind in $types; do
             package="$HERE/programs/ubuntu24.04-$kind"
             [ -f "$package/SHA256SUMS" ] || continue
+            # Old archives have no version marker and implement the 0.12.1 solver.
+            [ -f "$package/VERSION" ] && grep -Fxq '0.14.0rc1' "$package/VERSION" || continue
+            grep -Eq '  VERSION$' "$package/SHA256SUMS" || continue
             (cd "$package" && sha256sum -c SHA256SUMS) || { echo "Binary checksum failed. Try --compile from a clean checkout."; exit 1; }
             install -m 755 "$package/bin/"{boltzmannFoam,boltzmannInitialise,boltzmannFieldsCalc} "$PREFIX/bin/"
             install -m 755 "$package/lib/libBoltzmann.so" "$PREFIX/lib/"

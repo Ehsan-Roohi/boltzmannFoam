@@ -10,16 +10,19 @@ the mesh, the patch types, the molecule and the free stream, and the solver retu
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
 cell, so there is no statistical noise and nothing to average. The native OpenFOAM solver runs on the CPU.
 
-Version 0.13, December 2026. Developed by Ehsan Roohi, University of Massachusetts Amherst, with
-the AI assistants Claude and Codex.
+**0.14.0-rc.1 — source preview.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
+with the AI assistants Claude and Codex. Bijan Goshayeshi contributed the initial-moment fit,
+the steady jump-flux limiter and the positive time-step algorithm.
+
+[Read the conservation guide](docs/conservation-014.md) for setup, acceptance tests and limitations.
+These options apply to the native OpenFOAM solver and are off by default.
 
 **New in 0.13** — [D1 lid-driven cavity](docs/cavity-d1.md). The optional command
 `boltzmannRun cavity-d1` solves a fixed two-dimensional hard-sphere benchmark on an NVIDIA GPU.
 You can also [download the computed fields](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.13)
-and check them on a CPU. The native solver, its Ubuntu binaries and its general mesh support are unchanged.
+and check them on a CPU. The D1 CUDA implementation is unchanged in this preview.
 
-The installer updates the library and all three programs together. It selects a tested
-double-precision build on Ubuntu 24.04 or compiles the source. See
+The preview installer compiles the library and all three programs together. See
 [the wedge checks](docs/wedge-verification.md) for the inputs, acceptance criteria and limits.
 
 Read the [conservation analysis](docs/conservation.md) and the
@@ -29,17 +32,17 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 ## Start
 
-On Ubuntu 24.04 or WSL, install the tagged release. After downloading the
-[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.13.zip)
-you can instead run `bash install.sh` from the extracted folder.
+For this preview, extract the source archive. From that directory, use a separate prefix
+to keep any existing installation. The Ubuntu/WSL build targets OpenFOAM v1912.
+The preview was tested on Linux with an existing OpenFOAM v2512 environment.
 
 ```sh
-git clone --branch v0.13 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git
-cd boltzmannFoam
-./install.sh
+bash install.sh --compile --prefix "$HOME/boltzmannFoam-014-rc1"
+export PATH="$HOME/boltzmannFoam-014-rc1/bin-links:$PATH"
+boltzmannRun --version
 ```
 
-Then, in a new terminal:
+In the same shell, try the following commands.
 
 ```sh
 boltzmannStudio         # a page in the browser: body, Mach and Knudsen number, method, Run
@@ -216,8 +219,8 @@ takes shorter steps, in cells that change as much at one evaluation as at the on
 start with the fields, and `mode match` makes them equal in every cell or stops the run. Off by
 default: [docs/initial-moments.md](docs/initial-moments.md).
 
-`positiveTimeStep yes` keeps f >= 0 in time steps of any length that were tried, with the same sums of mass, momentum and
-energy. Without it long steps in dense gas are unstable. Off by default:
+`positiveTimeStep yes` requests the experimental positive implicit Euler update.
+Large time steps can still distort a transient. See
 [docs/positive-time-steps.md](docs/positive-time-steps.md).
 
 Loads: fields `fD` and `q` as in dsmcFoam, and tables in

@@ -104,15 +104,16 @@ def result(d):
         if r['model'] == 'diffuse': force += x[2]; heat += A*float(r['heatIntoWall'])
     audit = re.findall(r'Audit of the full equation\s+= (\S+)', log)
     held = re.findall(r'f held above zero at (\d+)', log)
-    return dict(converged='\nConverged' in log, force=force, heat=heat, audit=float(audit[-1]) if audit else 1., held=int(held[-1]) if held else None,
+    return dict(converged='\nConverged' in log, force=force, heat=heat, audit=float(audit[-1]) if audit else None, held=int(held[-1]) if held else None,
                 net=(2*abs(net[0])/size[0], 2*math.hypot(net[2], net[3])/size[2], 2*abs(net[1])/size[1]))
 
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--work'); a.add_argument('--ranks', default='1,2')
     a = a.parse_args()
-    work = os.path.abspath(a.work or tempfile.mkdtemp(prefix='limitedFluxes.'))
-    shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
+    if a.work: os.makedirs(a.work, exist_ok=True)
+    work = os.path.abspath(tempfile.mkdtemp(prefix='limitedFluxes.', dir=a.work))
+    print('Fresh test directory', work)
     ranks = [int(x) for x in a.ranks.split(',')]
     jobs = [('corrected', 'corrected', 1)] + [('limited_%d' % n, 'limited', n) for n in ranks]
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 1)//2)) as pool:
@@ -125,7 +126,9 @@ def main():
     check('the case has the fault that is looked for: corrected leaves more than 1e-6', max(old['net']) > 1e-6, max(old['net']))
     for n in ranks:
         new = result('%s/limited_%d' % (work, n)); on = ', %d ranks' % n if n > 1 else ''
-        check('limited%s: converged, residual of the full equation' % on, new['converged'] and new['audit'] < 1e-5, new['audit'])
+        if new['audit'] is None or new['held'] is None:
+            print('    missing full-equation audit or held-node count, inspect convergence history')
+        check('limited%s: converged, residual of the full equation' % on, new['converged'] and new['audit'] is not None and new['audit'] < 1e-5, new['audit'])
         check('limited%s: no node held above zero' % on, new['held'] == 0, new['held'])
         check('limited%s: sums of mass, momentum and energy over all boundaries' % on, max(new['net']) < 1e-7, max(new['net']))
         x = negative(['%s/limited_%d' % (work, n)] if n == 1 else glob.glob('%s/limited_%d/processor*' % (work, n)))
@@ -141,6 +144,7 @@ def main():
         check('refused: ' + ('time steps' if name == 'steps' else 'a wrong word'), go(d) != 0 and words in ' '.join(open(d + '/log.boltzmannInitialise').read().split()))
 
 
-main()
-print('  all checks passed' if not bad else '  %d CHECKS HAVE FAILED' % bad)
-sys.exit(bad > 0)
+if __name__ == '__main__':
+    main()
+    print('  all checks passed' if not bad else '  %d CHECKS HAVE FAILED' % bad)
+    sys.exit(bad > 0)

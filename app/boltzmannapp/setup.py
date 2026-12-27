@@ -37,7 +37,8 @@ QUALITY = {
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
                 kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', accommodation=1.,
                 symmetry='auto', steps=300, omega=None, tref=None, diameter=None, start=None,
-                refine=None, velocities=None, still=None, conservative=False, positive=False, refresh_stalled=False)
+                refine=None, velocities=None, still=None, conservative=False, positive=False, refresh_stalled=False,
+                initial_moments='off', limited_fluxes=False, keep_fluxes=False)
 
 
 def header(name, cls='dictionary'):
@@ -64,6 +65,10 @@ class Problem:
             if b is not None:
                 p[a] = b
         self.input = p
+        if p['initial_moments'] not in ('off', 'audit', 'match'):
+            raise ValueError('initial_moments must be off, audit or match')
+        if p['keep_fluxes'] and p['method'] != 'Shakhov':
+            raise ValueError('--keep-fluxes requires --method Shakhov')
         for a in ('gas',):
             if p[a] not in GAS:
                 raise ValueError('gas "%s" is not one of %s' % (p[a], ', '.join(GAS)))
@@ -271,7 +276,9 @@ class Problem:
     def write(self, case):
         for d in ('0', 'system', 'constant/triSurface'):
             os.makedirs(os.path.join(case, d), exist_ok=True)
-        w = lambda f, t: open(os.path.join(case, f), 'w').write(t)
+        def w(f, t):
+            with open(os.path.join(case, f), 'w') as stream:
+                stream.write(t)
         U = self.U*self.dirn
         three = self.dim == 3
         solids = self.body if three else [('body', shapes.extrude(self.body, -self.h0, 2*self.h0))]
@@ -331,10 +338,19 @@ class Problem:
         if I['method'] == 'CarlemanHardSphere':
             coeffs += '\nCarlemanHardSphereCoeffs\n{\n    velocityGrid { type lattice; nodes %d; spacing %s; shift %s; }\n}\n' % (self.lattice[0], num(self.lattice[1]), num(self.lattice[2]))
         if I['method'] in ('Shakhov', 'EllipsoidalBGK', 'BGK'):
-            coeffs += '\n%sCoeffs\n{\n    Tref            %s;\n}\n' % (I['method'], num(self.Tref))
+            keep = '    keepFluxes      yes;\n' if I['keep_fluxes'] else ''
+            coeffs += '\n%sCoeffs\n{\n    Tref            %s;\n%s}\n' % (I['method'], num(self.Tref), keep)
+        if I['limited_fluxes']:
+            if I['method'] == 'CarlemanHardSphere':
+                # The model-specific lattice takes precedence over the global grid.
+                coeffs = coeffs.replace('velocityGrid { type lattice;', 'velocityGrid { oneSidedFluxes limited; type lattice;')
+            else:
+                ball += ' oneSidedFluxes limited;'
         acc = float(I['accommodation'])
         wall = 'WallInteractionModel            MaxwellianThermal;\n' if acc >= 1 else 'WallInteractionModel            MixedDiffuseSpecular;\n\nMixedDiffuseSpecularCoeffs\n{\n    diffuseFraction %s;\n}\n' % num(acc)
         more = ''.join('    %s;\n' % b for a, b in (('conservative', 'steadyFluxTolerance 1e-4'), ('positive', 'positiveDistribution yes'), ('refresh_stalled', 'refreshStalledCells yes')) if I[a])
+        if I['initial_moments'] != 'off':
+            more += '    initialMoments { mode %s; }\n' % I['initial_moments']
         tol = self.Q['tol']*min(1, self.M)
         w('constant/boltzmannProperties', header('boltzmannProperties') + PROPERTIES % dict(
             title='%s: %s at Mach %.3g, mean free path %.3g m, Knudsen number %.3g' % (self.name, I['gas'], self.M, self.lam, self.kn),

@@ -44,6 +44,12 @@ def parser():
     p.add_argument('--mesh-only', action='store_true', help='stop after the mesh')
     p.add_argument('--conservative', action='store_true', help='end only when the sums of mass, momentum and energy over all boundaries are closed to 1e-4, never because the loads stand still. Collisions keep all three in any case')
     p.add_argument('--positive', action='store_true', help='keep the distribution function from falling below zero at every velocity node')
+    p.add_argument('--initial-moments', choices=['off', 'audit', 'match'],
+                   help='compare the sampled start with the input fields, or fit it in double precision [off]')
+    p.add_argument('--limited-fluxes', action='store_true',
+                   help='limit internal jump fluxes for the steady solver and require equation convergence')
+    p.add_argument('--keep-fluxes', action='store_true',
+                   help='preserve additional flux moments in the Shakhov model')
     p.add_argument('--refresh-stalled', action='store_true', help='for the full integral: evaluate it in every step, and take shorter steps, in cells that do not come to rest')
     p.add_argument('--yes', action='store_true', help='overwrite the folder of an earlier run')
     p.add_argument('--version', action='version', version=__version__)
@@ -120,6 +126,9 @@ def main(argv=None):
         say(post.report(case, p, r)[0])
         say('pictures and tables: %s' % os.path.join(case, 'results'))
         if not r.converged and not r.steady:
+            if p.input.get('limited_fluxes'):
+                say('The limited-flux run reached its step limit before equation convergence. Inspect iterations.csv.')
+                return 2
             say('The run stopped at the largest number of steps, and its loads were not steady yet; --steps gives it more.')
         return 0
     except (ValueError, run.Failed) as e:

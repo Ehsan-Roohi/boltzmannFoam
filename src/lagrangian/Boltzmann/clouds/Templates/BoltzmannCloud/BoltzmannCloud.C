@@ -303,6 +303,13 @@ void Foam::BoltzmannCloud<ParcelType>::setVelocityGrid()
     }
     limited_ = fluxes == "limited";
     corrected_ = limited_ || fluxes == "corrected";
+    // Limit cycles on a coarse wedge can survive the usual 0.7 relaxation.
+    // Only the optional limited flux changes the default. Respect user input.
+    if (limited_ && steady_)
+    {
+        relax_ = solution_.getOrDefault<scalar>("relaxation", 0.5);
+        Info<< "Limited one-sided fluxes, relaxation = " << relax_ << endl;
+    }
     if (limited_ && !steady_)
     {
         FatalIOErrorInFunction(dict)

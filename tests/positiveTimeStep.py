@@ -22,7 +22,7 @@ every step, mass, momentum and energy of the closed box stay what they are (betw
 mass), and the ripple is damped. The last lines take short steps, in which nothing becomes
 negative: the option must not change them.
 """
-import array, glob, math, os, re, shutil, struct, subprocess, sys
+import array, csv, glob, math, os, re, struct, subprocess, sys, tempfile
 
 R, MASS = 1.380649e-23/6.63e-26, 6.63e-26
 HEAD = 'FoamFile { version 2.0; format ascii; class %s; object %s; }\n'
@@ -40,7 +40,7 @@ def run(command, c, *more):
 
 def make(c, gas, model, dt, steps, solution='', omega=.81, walls=None, h=1.25e-4, grid=''):
     """a line of cells with gas = [(n, u, T), ...], in a ring or between two walls = (T0, T1)"""
-    shutil.rmtree(c, ignore_errors=True)
+    os.makedirs(c, exist_ok=False)
     n, L = len(gas), h*len(gas)
     ends = ('left { type wall; faces ((0 4 7 3)); } right { type wall; faces ((1 2 6 5)); }' if walls else
             'left { type cyclic; neighbourPatch right; faces ((0 4 7 3)); } right { type cyclic; neighbourPatch left; faces ((1 2 6 5)); }')
@@ -102,6 +102,8 @@ def negative(path):
         size, cells, nodes = struct.unpack('3i', g.read(12)); g.read(16)
         for _ in range(cells):
             f = array.array('d' if size == 8 else 'f'); f.fromfile(g, nodes)
+            if not all(map(math.isfinite, f)) or math.fsum(f) <= 0:
+                return math.inf
             low = max(low, -math.fsum(x for x in f if x < 0)/abs(math.fsum(f)))
     return low
 
@@ -112,17 +114,46 @@ def result(c, start, walls=None):
     low, change = 0., 0.
     n, rho = len(start), math.fsum(a*MASS for a, u, T in start)
     e = math.fsum(.5*a*MASS*(u*u + 3*R*T) for a, u, T in start)
-    unit = (rho, math.sqrt(2*rho*e), e)
+    unit = [rho] + [math.sqrt(2*rho*e)]*3 + [e]
+    def total(t):
+        mom = fields(c, t, 'momentum')
+        v = [math.fsum(fields(c, t, 'rhoM'))] + [math.fsum(mom[j::3]) for j in range(3)] + [math.fsum(fields(c, t, 'linearKE'))]
+        if not all(map(math.isfinite, v)):
+            raise ValueError('nonfinite totals at ' + t)
+        return v
+    prescribed = total('0')
+    realized = None
+    audit = c + '/postProcessing/boltzmannFoam/initialMoments.csv'
+    if os.path.isfile(audit):
+        with open(audit) as f:
+            row, = [r for r in csv.DictReader(f) if r['stage'] == 'realized']
+        # reportInitialMoments normalizes momentum by total mass times
+        # sqrt(mass-weighted mean RT). All cells have the same volume here.
+        q = math.sqrt(rho*math.fsum(a*MASS*R*T for a, u, T in start))
+        names = ['boxMass', 'boxMomentumX', 'boxMomentumY', 'boxMomentumZ', 'boxEnergy']
+        realized = [a + z*float(row[k]) for a,z,k in zip(prescribed, [rho,q,q,q,e], names)]
+        if not all(map(math.isfinite, realized)):
+            raise ValueError('nonfinite initial moments')
+    def defect(x,y):
+        a = [abs(xi-yi)/s for xi,yi,s in zip(x,y,unit)]
+        return a[0] if walls else max(a)
     first = None
+    from_start = 0.
     for t in times:
         low = max(low, negative('%s/%s/lagrangian/boltzmann/f' % (c, t)))
-        now = [math.fsum(fields(c, t, 'rhoM')), math.fsum(fields(c, t, 'momentum')[::3]), math.fsum(fields(c, t, 'linearKE'))]
+        now = total(t)
         first = first or now
-        kept = [abs(a - b)/d for a, b, d in zip(now, first, unit)]
-        change = max(change, *(kept[:1] if walls else kept))
+        change = max(change, defect(now, first))
+        if realized is not None:
+            from_start = max(from_start, defect(now, realized))
+    if realized is not None and first is not None:
+        with open(c + '/totals.csv', 'w', newline='') as fp:
+            w = csv.writer(fp)
+            w.writerow(['initial_vs_input','step1_vs_initial','max_vs_initial','max_vs_step1'])
+            w.writerow([defect(realized,prescribed),defect(first,realized),from_start,change])
     log = open(c + '/log.boltzmannFoam').read()
     passes = [int(a) for a in re.findall(r'Positive time step\s*= (\d+) passes', log)]
-    return len(times), low, change, passes
+    return len(times), low, change, passes, (from_start if realized is not None else math.inf)
 
 
 
@@ -134,7 +165,10 @@ def frequency(n, T, omega=.81):
 
 
 def main():
-    work = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'positiveTimeStep')
+    parent = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'positiveTimeStep')
+    os.makedirs(parent, exist_ok=True)
+    work = tempfile.mkdtemp(prefix='run-', dir=parent)
+    print('Fresh test directory', work)
     N, h, n, bad = 12, 1.25e-4, 1e23, False
 
     dt = 4*h/2500                                       # l = 4 with the stream
@@ -155,18 +189,21 @@ def main():
         row = []
         for on in (False, True):
             c = '%s/%s_%s' % (work, re.sub(r'\W+', '_', name), 'new' if on else 'old')
-            extra = dict(more, solution=more.get('solution', '') + (' positiveTimeStep yes;' if on else ''))
+            extra = dict(more, solution=more.get('solution', '') + (' positiveTimeStep yes; initialMoments { mode audit; }' if on else ''))
             make(c, gas, model, dt, steps, **extra)
-            solve(c)
+            code = solve(c)
             row.append(result(c, gas, more.get('walls')))
         old, new = row
         single = any(struct.unpack('i', open(p, 'rb').read(4))[0] == 4 for p in glob.glob(c + '/*/lagrangian/boltzmann/f'))
         limit = 1e-5 if single else 1e-9
         fails = old[0] < steps or old[1] > 1e-3
-        ok = new[0] == steps and new[1] <= (1e-7 if single else 1e-15) and new[2] < limit and max(new[3] or [999]) < 100
+        ok = (code == 0 and new[0] == steps and len(new[3]) == steps
+              and new[1] <= (1e-7 if single else 1e-15) and new[2] < limit
+              and new[4] < limit and max(new[3] or [999]) < 100)
+        print('    maximum change from realized t=0 (walls use mass only) %.3e' % new[4])
         if name == 'ripple':
             t = sorted((t for t in os.listdir(c) if re.fullmatch(r'[\d.]+(e-?\d+)?', t) and t != '0'), key=float)
-            ok = ok and ripple(c, t[-1]) < 1e-2*ripple(c, '0')
+            ok = ok and bool(t) and ripple(c, t[-1]) < 1e-2*ripple(c, '0')
         print('%-22s %9d/%-2d %12.1e   | %9d/%-2d %12.1e %14.1e %8d   %s' % (name, old[0], steps, old[1], new[0], steps, *new[1:3], max(new[3] or [999]),
               'ok' if ok and fails else 'WRONG' if not ok else 'WRONG, shows nothing'), flush=True)
         bad |= not (ok and fails)

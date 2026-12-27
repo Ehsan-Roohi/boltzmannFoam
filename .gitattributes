@@ -3,3 +3,4 @@
 *.png binary
 *.gz binary
 programs/** binary
+/programs export-ignore

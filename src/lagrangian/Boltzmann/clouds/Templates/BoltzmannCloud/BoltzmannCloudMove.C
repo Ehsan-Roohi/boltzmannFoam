@@ -1200,6 +1200,7 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
       ? max(scalar(1e-10), 10*scalar(std::numeric_limits<real>::epsilon()))
       : 1e-5;
 
+    bool agreed = !agree;
     for (label sweep = 0; sweep < nSweeps; ++sweep)
     {
         if (sweep && (nHalo_ || agree))
@@ -1224,7 +1225,11 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
                 }
                 reduce(lag, maxOp<scalar>());
                 reduce(size, maxOp<scalar>());
-                if (lag <= same*size) break;
+                if (lag <= same*size)
+                {
+                    agreed = true;
+                    break;
+                }
             }
         }
 
@@ -1278,6 +1283,14 @@ void Foam::BoltzmannCloud<ParcelType>::sweepBin
         }
     }
 
+
+    if (positiveStep_ && !agreed)
+    {
+        FatalErrorInFunction
+            << "Coupled boundary sweeps did not agree within " << nSweeps
+            << " iterations in velocity bin " << b
+            << ". Reduce deltaT or increase nSweeps." << exit(FatalError);
+    }
 
     // Update. In a steady run the first steps after a change of scheme can
     // overshoot below zero; such a node keeps a tenth of its value instead. The

@@ -51,7 +51,13 @@ template<class ParcelType>
 void Foam::BoltzmannCloud<ParcelType>::checkPositiveTimeStep()
 {
     if (!positiveStep_) return;
-    if (steady_ || centred_ || scheme_ == transportScheme::limitedLinear)
+    if (maxStepPasses_ < 1)
+    {
+        FatalIOErrorInFunction(solution_)
+            << "maxTimeStepPasses must be positive" << exit(FatalIOError);
+    }
+    if (steady_ || solution_.getOrDefault<word>("timeScheme", "Euler") != "Euler"
+        || scheme_ == transportScheme::limitedLinear)
     {
         FatalIOErrorInFunction(solution_)
             << "positiveTimeStep is for time steps (steady no) with"
@@ -151,7 +157,20 @@ void Foam::BoltzmannCloud<ParcelType>::positiveTimeStep(const scalar rDeltaT)
         lag_ = 0;
         nCutFluxes_ = 0;
         for (label b = 0; b < grid_->nBins(); ++b) moveBin(b, rDeltaT);
-        if (!active) break;
+        if (!active)
+        {
+            label invalid = 0;
+            for (const real v : f_)
+                if (!(v >= 0 && std::isfinite(v))) { invalid = 1; break; }
+            if (returnReduce(invalid, maxOp<label>()))
+            {
+                FatalErrorInFunction
+                    << "Negative or nonfinite distribution after collisionless transport."
+                    << " Reduce deltaT or review the boundary fluxes."
+                    << exit(FatalError);
+            }
+            break;
+        }
 
         // Size of the changes of density, momentum and energy in stiff cells:
         // of the amount to give back, and of the whole step

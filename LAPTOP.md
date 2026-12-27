@@ -14,15 +14,13 @@ much it needs. Inside Windows, Ubuntu gets half of the memory unless it is told 
 restart, open "Ubuntu" from the start menu and choose a name and a password. Then go on as
 under Ubuntu. Files of Windows are in `/mnt/c/Users/<you>/`.
 
-**Ubuntu 24.04.** Clone the release or download the ZIP and open its extracted folder.
+**Ubuntu 24.04.** Open the extracted 0.14 preview source directory.
 
-    git clone --branch v0.12.1 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git
-    cd boltzmannFoam
-    bash install.sh
+    bash install.sh --compile --prefix "$HOME/boltzmannFoam-014-rc1"
+    export PATH="$HOME/boltzmannFoam-014-rc1/bin-links:$PATH"
 
-If you extracted the ZIP, use only the last command. The installer gets OpenFOAM v1912
-from Ubuntu and uses the packaged double-precision programs for x86-64 or ARM64.
-It checks their hashes before installing them. Use `bash install.sh --compile` to rebuild.
+The installer gets OpenFOAM v1912 from Ubuntu and builds the preview in double precision.
+The current test record covers a source build against OpenFOAM v2512 on Linux x86-64.
 Installing missing system packages requires administrator access.
 
 **Other Linux systems.** The installer expects a distribution package for OpenFOAM v1912.

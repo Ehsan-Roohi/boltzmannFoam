@@ -9,8 +9,7 @@ authors:
     affiliation: "University of Massachusetts Amherst"
 repository-code: "https://github.com/Ehsan-Roohi/boltzmannFoam"
 license: GPL-3.0-or-later
-version: "0.13"
-date-released: "2026-12-26"
+version: "0.14.0-rc.1"
 keywords:
   - Boltzmann equation
   - rarefied gas dynamics

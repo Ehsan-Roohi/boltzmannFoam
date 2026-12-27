@@ -377,7 +377,7 @@ private:
             const transportScheme scheme_;
             const scalar limiterEps_, linearFraction_, tolerance_;
             const label nSweeps_;
-            const scalar relax_;
+            scalar relax_;
             const label startUpwind_;
             const bool writeParcels_;
 

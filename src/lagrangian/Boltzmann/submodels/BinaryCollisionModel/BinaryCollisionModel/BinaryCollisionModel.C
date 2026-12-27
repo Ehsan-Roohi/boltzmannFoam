@@ -13,6 +13,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "BinaryCollisionModel.H"
+#include "PositiveMoments.H"
 #include <algorithm>
 #include <cmath>
 
@@ -428,26 +429,26 @@ bool Foam::BinaryCollisionModel<CloudType>::addPositive
     #pragma omp simd
     for (label k = 0; k < n; ++k) W[k] *= f[k]/(f[k] + W[k] + real(1e-36));
 
-    scalar L[5];
-    if (!solveWeights(W, S, d, L)) return true;
-    const scalar L0 = L[0], L1 = L[1], L2 = L[2], L3 = L[3], L4 = L[4];
-    label nBelow = 0;
-    #pragma omp simd reduction(+:nBelow)
-    for (label k = 0; k < n; ++k)
+    const gasState target{rho, U, theta};
+    bool solved = false;
+    auto linearFit = [&]()
     {
-        const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
-        const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
-        W[k] = f[k] + W[k]*(L0 + L1*a + L2*b + L3*c + L4*e);
-        nBelow += W[k] < 0;
-    }
-    if (!nBelow)
-    {
-        std::copy(W, W + n, f);
+        scalar L[5];
+        solved = solveWeights(W, S, d, L);
+        if (!solved) return false;
+        const scalar L0 = L[0], L1 = L[1], L2 = L[2], L3 = L[3], L4 = L[4];
+        #pragma omp simd
+        for (label k = 0; k < n; ++k)
+        {
+            const scalar a = s*(x[k]-ux), b = s*(y[k]-uy), c = s*(z[k]-uz);
+            const scalar e = 0.5*(a*a + b*b + c*c) - 1.5;
+            W[k] = f[k] + W[k]*(L0 + L1*a + L2*b + L3*c + L4*e);
+        }
         return true;
-    }
-
-    // There may be another f >= 0 with these moments
-    return rescale(f, gasState{rho, U, theta});
+    };
+    if (positiveMoments::commit(grid, f, W, target, linearFit)) return true;
+    // A negative linear candidate can still have a positive exponential fit.
+    return solved && rescale(f, target);
 }
 
 
@@ -526,11 +527,14 @@ bool Foam::BinaryCollisionModel<CloudType>::rescale
         scalar d[5] = {S.rho - w*r0, -w*r1, -w*r2, -w*r3, -w*r4}, D[5];
         for (label e = 0; e < 3; ++e) if (grid.even(e)) d[e + 1] = 0;
         scalar big = 0;
-        for (const scalar v : d) big = std::max(big, std::abs(v));
+        for (const scalar v : d)
+        {
+            if (!std::isfinite(v)) return false;
+            big = std::max(big, std::abs(v));
+        }
         if (big <= max(1e-10, eps)*S.rho)
         {
-            std::copy(W, W + n, g);
-            return true;
+            return positiveMoments::commit(grid, g, W, S, []{ return true; });
         }
         if (!solveWeights(W, S, d, D)) return false;
 
@@ -547,8 +551,7 @@ bool Foam::BinaryCollisionModel<CloudType>::rescale
                 // As close as rounding allows, or no such function
                 if (big > 100*eps*S.rho) return false;
                 set(L);
-                std::copy(W, W + n, g);
-                return true;
+                return positiveMoments::commit(grid, g, W, S, []{ return true; });
             }
         }
         std::copy(T, T + 5, L);

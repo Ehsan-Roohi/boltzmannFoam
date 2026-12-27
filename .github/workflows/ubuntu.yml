@@ -2,7 +2,7 @@ name: Ubuntu 24.04 builds
 on:
   workflow_dispatch:
   push:
-    branches: ['build/v0.12.1']
+    branches: ['build/v0.14-rc1']
 permissions:
   contents: read
 jobs:
@@ -57,6 +57,9 @@ jobs:
           source "$RUNNER_TEMP/bf/env.sh"
           bash tests/Alltest "$RUNNER_TEMP/check" | tee "$RUNNER_TEMP/checks.txt"
           grep -Fx 'all passed' "$RUNNER_TEMP/checks.txt"
+          python3 tests/testPositiveControls.py
+          python3 tests/testConservationOptions.py
+          python3 tests/testCavityD1.py
       - name: Pack the tested files
         shell: bash
         run: |
@@ -66,7 +69,8 @@ jobs:
           cp -r "$RUNNER_TEMP/bf/bin" "$RUNNER_TEMP/bf/lib" .
           cp "$RUNNER_TEMP/checks.txt" .
           printf '%s\n' "$GITHUB_SHA" "$BOLTZMANN_OPT" "$BOLTZMANN_PRECISION" > build.txt
-          sha256sum bin/boltzmann{Foam,Initialise,FieldsCalc} lib/libBoltzmann.so > SHA256SUMS
+          "$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version > VERSION
+          sha256sum bin/boltzmann{Foam,Initialise,FieldsCalc} lib/libBoltzmann.so VERSION > SHA256SUMS
           cd ../..
           tar -czf "$package.tar.gz" "programs/$package"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
