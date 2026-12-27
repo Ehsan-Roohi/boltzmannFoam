@@ -1,0 +1,202 @@
+Fresh suite directory: /home/runner/work/_temp/check/suite-WSV4HTQ2
+== parts without OpenFOAM
+  ok: checkMuscl
+  ok: checkMirror
+  ok: checkShakhov
+  ok: checkInitialMoments
+  ok: checkPositiveMoments
+  ok: testFastSpectral
+  ok: testVariableHardSphere
+== mass, momentum and energy of a gas in a periodic box
+  largest of all steps          collision term: before    after |  box: mass      px        py        pz      energy
+  HardSphere                                   6.0e-06   5.7e-17 |        2.8e-14   7.5e-15   5.2e-15   3.8e-15   2.6e-14  ok
+  HardSphere, near equilibrium                 7.2e-07   2.0e-17 |        1.9e-14   1.1e-14   1.1e-15   7.6e-15   2.6e-14  ok
+  HardSphere, two streams                      1.5e-03   2.5e-15 |        1.7e-14   3.8e-14   4.4e-15   2.3e-15   7.9e-15  ok
+  VariableHardSphere                           6.0e-06   5.6e-17 |        1.9e-14   1.1e-14   6.0e-15   1.1e-14   1.7e-14  ok
+  CarlemanHardSphere                           3.7e-16   3.7e-16 |        2.8e-14   1.1e-14   4.6e-15   7.5e-15   1.7e-14  ok
+  Shakhov                                      9.0e-06   1.3e-16 |        2.8e-14   7.6e-15   6.4e-15   7.5e-15   2.6e-14  ok
+  Shakhov, two streams                         4.4e-01   3.7e-14 |        1.9e-14   2.3e-13   7.9e-15   5.3e-15   1.6e-14  ok
+  Shakhov, two streams, keepFluxes             3.8e-02   5.2e-15 |        1.3e-14   1.4e-13   5.8e-15   6.8e-15   2.8e-14  ok
+  EllipsoidalBGK                               6.2e-06   1.8e-16 |        1.9e-14   7.6e-15   8.5e-15   7.6e-15   2.6e-14  ok
+  BGK                                          6.0e-06   1.3e-16 |        1.9e-14   7.6e-15   5.0e-15   7.5e-15   1.7e-14  ok
+== the start of a run against its fields
+  work folder /home/runner/work/_temp/check/suite-WSV4HTQ2/initialMoments/initialMoments.u7gq889c, build in double precision
+  == InitialMoments.H alone
+    compiled                                                                                          ok
+  U1, U2: a positive solution that is known
+    shares found                                                         1.4e-17  ok
+    their residuals, formed independently                                1.2e-16  ok
+    a second fit changes nothing                                         0.0e+00  ok
+    permuted nodes, unequal weights, density 2.5                         5.3e-17  ok
+    the same gas in motion, in m/s                                       1.4e-17  ok
+    one half of the nodes against all                                    2.8e-17  ok
+    velocity in a direction of symmetry: symmetry_mismatch               0.0e+00  ok
+  U3 to U8: what cannot be fitted
+    U3 six nodes that are too slow: outside_support                      0.0e+00  ok
+       nodes that are too fast: outside_support                          0.0e+00  ok
+       a velocity beyond the last node: outside_support                  0.0e+00  ok
+    U4 one shell with the right speed: rank_deficient                    0.0e+00  ok
+       nodes in one plane: rank_deficient                                0.0e+00  ok
+    U5 only the inner shell can carry it: boundary_support               0.0e+00  ok
+    U6 a negative sample: invalid_input                                  0.0e+00  ok
+       NaN: invalid_input                                                0.0e+00  ok
+       nothing at all: invalid_input                                     0.0e+00  ok
+       no density: invalid_input                                         0.0e+00  ok
+       no temperature: invalid_input                                     0.0e+00  ok
+       an empty node stays empty, the others are fitted                  2.2e-16  ok
+    U7 no iteration allowed: iteration_limit                             0.0e+00  ok
+       no step good enough: line_search                                  0.0e+00  ok
+    U8 lost when stored in single precision: storage                     0.0e+00  ok
+  all checks passed
+    known answers and failures                                                                        ok
+    33 Maxwellians against the fit in Python: size of the fit, fourth moment                 4.7e-13  ok
+    a ball of radius 2.5 passes the fit and is still seen to be too small                             ok
+  == periodic box against the fields of time 0
+    HardSphere, radius 4.5: energy of the start -2.650245896e-03, as computed outside        2.4e-16  ok
+        no entry, off and audit give the same totals                                         0.0e+00  ok
+        and audit finds it                                                                   1.2e-16  ok
+        match: five totals over 40 steps                                                     3.3e-15  ok
+        match: worst cell as stored, and at the first step                                   2.1e-14  ok
+    NoBinaryCollision, radius 4.5: energy of the start -2.650245896e-03, as computed outside   1.3e-16  ok
+        no entry, off and audit give the same files                                                   ok
+        and audit finds it                                                                   2.5e-16  ok
+        match: five totals over 40 steps                                                     3.3e-15  ok
+        match: worst cell as stored, and at the first step                                   2.1e-14  ok
+    HardSphere, radius 6: energy of the start -1.267385205e-05, as computed outside          3.6e-17  ok
+        no entry, off and audit give the same totals                                         0.0e+00  ok
+        and audit finds it                                                                   5.7e-16  ok
+        match: five totals over 40 steps                                                     4.2e-15  ok
+        match: worst cell as stored, and at the first step                                   2.3e-14  ok
+    NoBinaryCollision, radius 6: energy of the start -1.267385205e-05, as computed outside   3.6e-17  ok
+        no entry, off and audit give the same files                                                   ok
+        and audit finds it                                                                   5.7e-16  ok
+        match: five totals over 40 steps                                                     4.2e-15  ok
+        match: worst cell as stored, and at the first step                                   2.3e-14  ok
+    HardSphere, radius 7.5: energy of the start +7.077625213e-09, as computed outside        1.6e-16  ok
+        no entry, off and audit give the same totals                                         0.0e+00  ok
+        and audit finds it                                                                   1.3e-15  ok
+        match: five totals over 40 steps                                                     1.1e-15  ok
+        match: worst cell as stored, and at the first step                                   7.6e-15  ok
+    NoBinaryCollision, radius 7.5: energy of the start +7.077625396e-09, as computed outside   2.2e-17  ok
+        no entry, off and audit give the same files                                                   ok
+        and audit finds it                                                                   1.1e-15  ok
+        match: five totals over 40 steps                                                     1.5e-15  ok
+        match: worst cell as stored, and at the first step                                   7.6e-15  ok
+    a thousandth of the time step leaves the error                                           1.9e-13  ok
+    moving gas: energy -1.326e-06, momentum up to 3.092e-07                                           ok
+        no entry, off and audit give the same totals                                         0.0e+00  ok
+    the same with the Shakhov model: the same files                                                   ok
+    moving gas, match: five totals over 40 steps                                             9.9e-16  ok
+    shakhov gas, match: five totals over 40 steps                                            9.9e-16  ok
+        HardSphere_4.5_match: collisions keep the invariants                                 6.3e-17  ok
+        HardSphere_6_match: collisions keep the invariants                                   5.7e-17  ok
+        HardSphere_7.5_match: collisions keep the invariants                                 6.0e-17  ok
+        moving_match: collisions keep the invariants                                         5.3e-17  ok
+        shakhov_match: collisions keep the invariants                                        1.1e-16  ok
+  == start from a file
+    raw f in a file: read, and not fitted again                                                       ok
+    fitted f in a file: read, and not fitted again                                                    ok
+    raw f from a file has the same error as the start from the fields                        1.9e-13  ok
+    f fitted in Python holds the five totals                                                 5.5e-16  ok
+    and the solver's own fit gives the same totals                                           3.7e-15  ok
+    two streams go on from a file: 5 steps                                                            ok
+    match and audit do not touch them                                                                 ok
+  == several ranks
+    off on 2 ranks: totals of one rank                                                       1.3e-16  ok
+    match on 2 ranks: totals of one rank                                                     2.6e-16  ok
+    one cold cell on the last of 2 ranks ends all of them                                             ok
+  == what has to stop
+    unknown mode: "choose off, audit or match"                                                        ok
+    misspelled entry: "unknown entry celltable"                                                       ok
+    gas colder than the grid: "outside_support"                                                       ok
+        audit reports that the box starts with 1.17 % too much energy                        4.1e-16  ok
+  all checks passed
+== mass, momentum and energy that a steady flow leaves, limited one-sided fluxes
+  Fresh test directory /home/runner/work/_temp/check/suite-WSV4HTQ2/limitedFluxes/limitedFluxes.bzx87hqq
+    corrected has run to its end                                                                      ok
+    limited_1 has run to its end                                                                      ok
+    limited_2 has run to its end                                                                      ok
+    for comparison, corrected after 60 steps: not converged, negative part of f 7.9e-05,
+        sums over the boundaries 1.0e-04 (mass) 4.2e-05 (momentum) 3.8e-05 (energy)
+    the case has the fault that is looked for: corrected leaves more than 1e-6               1.0e-04  ok
+    limited: converged, residual of the full equation                                        3.8e-08  ok
+    limited: no node held above zero                                                         0.0e+00  ok
+    limited: sums of mass, momentum and energy over all boundaries                           1.1e-09  ok
+    limited: negative part of f, share of the density in the worst cell                      1.3e-07  ok
+    limited: force against corrected                                                         8.9e-04  ok
+    limited: heat against corrected                                                          6.4e-04  ok
+    limited, 2 ranks: converged, residual of the full equation                               6.6e-08  ok
+    limited, 2 ranks: no node held above zero                                                0.0e+00  ok
+    limited, 2 ranks: sums of mass, momentum and energy over all boundaries                  2.4e-09  ok
+    limited, 2 ranks: negative part of f, share of the density in the worst cell             2.7e-07  ok
+    limited, 2 ranks: force against corrected                                                8.9e-04  ok
+    limited, 2 ranks: heat against corrected                                                 6.4e-04  ok
+    limited: force and heat on 1 and 2 ranks                                                 2.8e-09  ok
+    refused: time steps                                                                               ok
+    refused: a wrong word                                                                             ok
+    all checks passed
+== long time steps with f >= 0 and the conserved sums
+  Fresh test directory /home/runner/work/_temp/check/suite-WSV4HTQ2/positiveTimeStep/run-xzd4ytm6
+                         without: steps  negative part | with: steps  negative part   change of sums  passes
+      maximum change from realized t=0 (walls use mass only) 1.221e-13
+  emptying                       0/6       0.0e+00   |         6/6       0.0e+00        2.1e-14        3   ok
+      maximum change from realized t=0 (walls use mass only) 1.994e-14
+  ripple                         9/12      1.3e-01   |        12/12      0.0e+00        8.5e-15        2   ok
+      maximum change from realized t=0 (walls use mass only) 3.777e-14
+  beams                          0/6       0.0e+00   |         6/6       0.0e+00        2.5e-14       18   ok
+      maximum change from realized t=0 (walls use mass only) 6.280e-15
+  beams, hard spheres            0/2       0.0e+00   |         2/2       0.0e+00        8.7e-15       11   ok
+      maximum change from realized t=0 (walls use mass only) 1.120e-11
+  blast                          0/6       0.0e+00   |         6/6       0.0e+00        3.5e-14       12   ok
+      maximum change from realized t=0 (walls use mass only) 8.637e-14
+  release                        0/6       0.0e+00   |         6/6       0.0e+00        8.1e-15       10   ok
+      maximum change from realized t=0 (walls use mass only) 1.657e-14
+  walls                          0/8       0.0e+00   |         8/8       0.0e+00        9.9e-15       14   ok
+  blast on two ranks: fields differ by 1.8e-11, negative part 0.0e+00   ok
+  short steps, f with and without the option: identical
+== equilibrium in polyhedral cells with oblique specular walls
+  equilibrium_Carleman: 1 steps, mass balance 2.2e-16, residual 3.3e-16 (diagonal)
+  equilibrium_FSM: 12 steps, mass balance 0.0e+00, residual 3.6e-16 (diagonal)
+== Carleman kernel against boltzmannFoam HS 0.7
+  couette_Carleman: 36 steps, mass balance 2.6e-07, residual 2.4e-07 (diagonal)
+  ok: force 1.1e-06, heat 6.1e-04  (limit 0.001)
+  fourier_Carleman: 27 steps, mass balance 2.8e-08, residual 6.7e-07 (diagonal)
+  ok: force 5.9e-07, heat 2.1e-05  (limit 0.0001)
+  tiltedDuct_Carleman: 32 steps, mass balance 1.0e-06, residual 5.9e-06 (diagonal)
+  ok: force 9.3e-07, heat 3.1e-06, mass flow 4.6e-07  (limit 0.0001)
+== spectral kernel against the Carleman kernel on 25^3 nodes
+  tiltedDuct_FSM: 48 steps, mass balance 7.8e-06, residual 3.5e-06 (diagonal)
+  ok: force 2.2e-04, heat 2.9e-03, mass flow 1.2e-04  (limit 0.01)
+== the same with a check of all fluxes, f >= 0 and more evaluations where the run stalls
+  tiltedDuct_options: 48 steps, mass balance 7.8e-06, residual 3.5e-06 (diagonal)
+  ok: force 7.3e-11, heat 3.5e-10, mass flow 1.9e-10  (limit 0.001)
+== one-sided fluxes, free-molecular plate
+  lattice 9^3, plain       0 deg, spacing  470.9 m/s: shear stress -24.173 %, heat flux -23.169 %
+  lattice 13^3, plain      0 deg, spacing  313.9 m/s: shear stress  -9.813 %, heat flux  -9.708 %
+  lattice 17^3, plain      0 deg, spacing  235.4 m/s: shear stress  -5.360 %, heat flux  -5.332 %
+  lattice 33^3, plain      0 deg, spacing  117.7 m/s: shear stress  -1.307 %, heat flux  -1.305 %
+  lattice 9^3, corrected   0 deg, spacing  470.9 m/s: shear stress  -6.704 %, heat flux  -5.141 %
+  lattice 13^3, corrected  0 deg, spacing  313.9 m/s: shear stress  -1.754 %, heat flux  -1.219 %
+  lattice 17^3, corrected  0 deg, spacing  235.4 m/s: shear stress  -0.464 %, heat flux  -0.476 %
+  lattice 10^3, corrected  0 deg, spacing  418.5 m/s: shear stress  +1.425 %, heat flux  +0.882 %
+  lattice 12^3, corrected  0 deg, spacing  342.4 m/s: shear stress  +0.144 %, heat flux  +0.157 %
+  lattice 18^3, corrected  0 deg, spacing  221.6 m/s: shear stress  +0.004 %, heat flux  +0.010 %
+  ball, plain              0 deg, spacing  270.0 m/s: shear stress  +3.685 %, heat flux  +3.665 %
+  ball, plain              0 deg, spacing  200.0 m/s: shear stress  +1.949 %, heat flux  +1.944 %
+  ball, plain              0 deg, spacing  150.0 m/s: shear stress  +1.077 %, heat flux  +1.075 %
+  ball, plain              0 deg, spacing  100.0 m/s: shear stress  +0.472 %, heat flux  +0.472 %
+  ball, corrected          0 deg, spacing  270.0 m/s: shear stress  +0.031 %, heat flux  +0.040 %
+  ball, corrected          0 deg, spacing  200.0 m/s: shear stress  +0.001 %, heat flux  +0.005 %
+  ball, corrected          0 deg, spacing  150.0 m/s: shear stress  -0.002 %, heat flux  -0.001 %
+  ball, corrected          0 deg, spacing  100.0 m/s: shear stress  -0.001 %, heat flux  -0.001 %
+  ball, plain              2 deg, spacing  270.0 m/s: shear stress  +1.977 %, heat flux  +1.951 %
+  ball, plain              5 deg, spacing  270.0 m/s: shear stress  -4.324 %, heat flux  -3.699 %
+  ball, plain             10 deg, spacing  270.0 m/s: shear stress  +2.123 %, heat flux  +2.431 %
+  ball, plain             20 deg, spacing  270.0 m/s: shear stress  +0.414 %, heat flux  +0.522 %
+  ball, plain             45 deg, spacing  270.0 m/s: shear stress  -3.483 %, heat flux  -3.472 %
+  ball, corrected          2 deg, spacing  270.0 m/s: shear stress  +0.190 %, heat flux  +0.158 %
+  ball, corrected          5 deg, spacing  270.0 m/s: shear stress  -0.524 %, heat flux  -0.503 %
+  ball, corrected         10 deg, spacing  270.0 m/s: shear stress  +0.021 %, heat flux  +0.071 %
+  ball, corrected         20 deg, spacing  270.0 m/s: shear stress  +0.018 %, heat flux  +0.068 %
+  ball, corrected         45 deg, spacing  270.0 m/s: shear stress  -0.243 %, heat flux  -0.221 %
+all passed

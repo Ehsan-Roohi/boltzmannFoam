@@ -10,7 +10,7 @@ the mesh, the patch types, the molecule and the free stream, and the solver retu
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
 cell, so there is no statistical noise and nothing to average. The native OpenFOAM solver runs on the CPU.
 
-**0.14.0-rc.1 — source preview.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
+**Version 0.14.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
 with the AI assistants Claude and Codex. Bijan Goshayeshi contributed the initial-moment fit,
 the steady jump-flux limiter and the positive time-step algorithm.
 
@@ -22,13 +22,12 @@ local profiles separately from changes in total loads.
 [Read the conservation guide](docs/conservation-014.md) for setup, acceptance tests and limitations.
 These options apply to the native OpenFOAM solver and are off by default.
 
-**New in 0.13** — [D1 lid-driven cavity](docs/cavity-d1.md). The optional command
+**Optional CUDA benchmark** — [D1 lid-driven cavity](docs/cavity-d1.md). The optional command
 `boltzmannRun cavity-d1` solves a fixed two-dimensional hard-sphere benchmark on an NVIDIA GPU.
 You can also [download the computed fields](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.13)
-and check them on a CPU. The D1 CUDA implementation is unchanged in this preview.
+and check them on a CPU. The D1 CUDA implementation is unchanged from v0.13.
 
-The preview installer compiles the library and all three programs together. See
-[the wedge checks](docs/wedge-verification.md) for the inputs, acceptance criteria and limits.
+See [the wedge checks](docs/wedge-verification.md) for the inputs, acceptance criteria and limits.
 
 Read the [conservation analysis](docs/conservation.md) and the
 [validation results and data](https://ehsan-roohi.github.io/Boltzmann-SI/boltzmannFoam/results-0.12.1/).
@@ -37,15 +36,23 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 ## Start
 
-For this preview, extract the source archive. From that directory, use a separate prefix
-to keep any existing installation. The Ubuntu/WSL build targets OpenFOAM v1912.
-The preview was tested on Linux with an existing OpenFOAM v2512 environment.
+Version 0.14 includes Ubuntu 24.04 binaries for OpenFOAM v1912. The installer selects
+an x86-64, AVX2/FMA or ARM64 build and checks its version and checksums. To use a separate
+prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/download/v0.14/boltzmannFoam-0.14.zip)
+or clone the tag. From the project directory run the last four commands below.
 
 ```sh
-bash install.sh --compile --prefix "$HOME/boltzmannFoam-014-rc1"
-export PATH="$HOME/boltzmannFoam-014-rc1/bin-links:$PATH"
+git clone --branch v0.14 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git boltzmannFoam-0.14
+cd boltzmannFoam-0.14
+bash install.sh --prefix "$HOME/boltzmannFoam-014"
+export PATH="$HOME/boltzmannFoam-014/bin-links:$PATH"
 boltzmannRun --version
+boltzmannRun grid-check --help
 ```
+
+The version command prints `0.14`. To rebuild from source, add `--compile` to the
+installation command. The native solver was also tested with OpenFOAM v2512 on Linux.
+See [release checks and known limits](docs/release-014.md).
 
 In the same shell, try the following commands.
 

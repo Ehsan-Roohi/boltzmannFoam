@@ -14,13 +14,14 @@ much it needs. Inside Windows, Ubuntu gets half of the memory unless it is told 
 restart, open "Ubuntu" from the start menu and choose a name and a password. Then go on as
 under Ubuntu. Files of Windows are in `/mnt/c/Users/<you>/`.
 
-**Ubuntu 24.04.** Open the extracted 0.14 preview source directory.
+**Ubuntu 24.04.** Open the extracted [0.14 directory](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.14).
 
-    bash install.sh --compile --prefix "$HOME/boltzmannFoam-014-rc1"
-    export PATH="$HOME/boltzmannFoam-014-rc1/bin-links:$PATH"
+    bash install.sh --prefix "$HOME/boltzmannFoam-014"
+    export PATH="$HOME/boltzmannFoam-014/bin-links:$PATH"
 
-The installer gets OpenFOAM v1912 from Ubuntu and builds the preview in double precision.
-The current test record covers a source build against OpenFOAM v2512 on Linux x86-64.
+Run `boltzmannRun --version` to check that the output is `0.14`.
+The installer gets OpenFOAM v1912 from Ubuntu and verifies the matching double-precision
+programs. Use `--compile` to rebuild the programs and library from source.
 Installing missing system packages requires administrator access.
 
 **Other Linux systems.** The installer expects a distribution package for OpenFOAM v1912.
@@ -34,7 +35,7 @@ For an existing OpenFOAM environment, use the build instructions in README.md.
 and open <http://localhost:8765>.
 
 The source build for the new wedge checks used OpenFOAM v2512 on Linux x86-64.
-The Ubuntu packages target OpenFOAM v1912. See the [release notes](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.12.1) for the platforms tested.
+The Ubuntu packages target OpenFOAM v1912. See the [release notes](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.14) for the platforms tested.
 
 ## Use
 

@@ -1,6 +1,6 @@
-# Conservation and positivity in the 0.14 source preview
+# Conservation and positivity in boltzmannFoam 0.14
 
-This preview integrates [Bijan Goshayeshi's branch](https://github.com/BijanGithub/boltzmannFoam/tree/f6ee25b) into version 0.13. His original commits are `cdfccea`, `bd66e8e` and `f6ee25b`. The three features are optional. The native solver continues to use the v0.12.1 collision correction. The CUDA D1 application follows a separate code path.
+Version 0.14 integrates [Bijan Goshayeshi's branch](https://github.com/BijanGithub/boltzmannFoam/tree/f6ee25b) into version 0.13. His original commits are `cdfccea`, `bd66e8e` and `f6ee25b`. The three features are optional. The native solver continues to use the v0.12.1 collision correction. The CUDA D1 application follows a separate code path.
 
 ## What to measure
 
@@ -68,6 +68,7 @@ bash tests/Alltest "$PWD/check-014"
 python3 tests/testConservationOptions.py
 python3 tests/testPositiveControls.py
 python3 tests/testCavityD1.py
+python3 tests/test_grid_check.py
 ```
 
 The suite uses fresh subdirectories. In each subdirectory of the long-step test, `totals.csv` reports the input mismatch, the first update relative to the realized distribution, and the largest drifts relative to initialization and step one. All five totals are normalized. The wall test evaluates mass only. For the multidimensional controls, choose empty output directories and run each command once.
@@ -82,4 +83,4 @@ mkdir box2d box3d boxhs
 
 The disabled controls deliberately include cases that stop with negative density. Only interpret measurements in a row with `complete=True`. The Shakhov density comparison uses the 64-step run on the same grid. It measures sensitivity to the time step. The 2D hard-sphere control checks positivity and conservation only.
 
-The original branch notes give useful background on [initial fitting](initial-moments.md), [jump fluxes](limited-fluxes.md) and [transient positivity](positive-time-steps.md). Their numerical tables describe the original branch. The attached preview test record describes this revision. Only `TimeStep.lean` is included. No independent Lean compilation is claimed.
+The original branch notes give useful background on [initial fitting](initial-moments.md), [jump fluxes](limited-fluxes.md) and [transient positivity](positive-time-steps.md). Their numerical tables describe the original branch. The [0.14 verification notes](release-014.md) cover the integrated changes. Only `TimeStep.lean` is included. No independent Lean compilation is claimed.
