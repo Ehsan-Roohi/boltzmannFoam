@@ -474,6 +474,8 @@ heat.
 - Where the free stream is colder than the nodes can resolve, collisions inside
   the beam follow the Shakhov model with the viscosity of the gas.
 - A standing shock wave in an open domain needs `acceleration none`.
+- A channel that chokes takes some hundred steps, because the shock has to run through it, a part of a cell in every step.
+  Such a run is not finished while `Mass balance` in the log is above 0.01.
 - The scheme does not turn into a Navier-Stokes scheme at small Knudsen number.
 
 ## Origin

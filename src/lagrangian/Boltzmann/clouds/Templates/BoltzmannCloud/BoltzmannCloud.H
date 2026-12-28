@@ -58,8 +58,9 @@ Description
     a steady run a relaxation model starts the solution, until the change in a
     step has dropped to surrogateTolerance or to a thousandth of the largest one,
     until it has not fallen for 12 steps after it was below 0.1, or for
-    surrogateStart steps. After that the full integral is evaluated only
-    in cells in which f has changed since their last evaluation, and only when
+    surrogateStart steps; in the last two cases not while more than one per cent
+    of the gas that enters does not leave, for five times surrogateStart steps at
+    most. After that the full integral is evaluated only in cells in which f has changed since their last evaluation, and only when
     the steps in between have reduced the change of the flow (fullReduction) or
     after fullInterval steps. Those steps bring the last collision term up to
     date, see BinaryCollisionModel::follow(). They shape the path, not the
@@ -72,7 +73,16 @@ Description
     same happens at the edge of the shock layer of a body in a very cold stream.
     So the acceleration is switched off when the change in a step has not fallen
     by a fifth for accelerationPatience steps; "acceleration none" does without
-    it from the start.
+    it from the start. It stays on while more than one per cent of the gas that
+    enters does not leave: then the flow is still on its way to the steady state,
+    a channel that fills up for instance, and without the acceleration it would
+    take for ever. If the flow swings meanwhile, the steps are made shorter, down
+    to macroCFLStart; if it still swings then, the acceleration ends.
+
+    Far from the solution long steps of the acceleration lead astray. It starts
+    with short ones (macroCFLStart) and finds their length by itself, up to
+    macroCFL, see BoltzmannCloudMacroscopic.C. A run cannot end before they have
+    reached their full length, because short steps make small changes as well.
 
     Single cells can swing between two states, next to an outflow or where layers
     of thin cells run out. A cell whose change of density, momentum and pressure
@@ -102,6 +112,10 @@ Description
                                         // limitedLinear, see muscl.hpp
         acceleration    macroscopic;    // none | kinetic
         accelerationPatience 25;        // 0: keep it in any case
+        macroCFL        1000;           // longest step of "macroscopic", in
+                                        // cell crossings
+        macroCFLStart   10;             // first one; as large as macroCFL:
+                                        // constant steps, as in 0.14
         cellDamping     yes;            // for cells that swing to and fro
         gainDamping     yes;            // the same between full evaluations
         startUpwind     10;             // steps of first order at the start
@@ -403,8 +417,13 @@ private:
             const label patience_;          // steps without progress before
             scalar changeBest_;             // the acceleration is given up
             label bestAt_;
+            label unbalancedAt_;            // last step with an open balance
+            scalar turning_;                // of the change from step to step
             const label nInner_;
-            const scalar innerTol_, macroCFL_;
+            const scalar innerTol_, macroCFL_, macroStart_;
+
+            //- CFL number of the next implicit step, and its bound
+            scalar cfl_, cflTop_;
 
 
         // State of the iteration
@@ -448,7 +467,7 @@ private:
             //- Relative error of the mass balance, and what fixMass() repaired
             scalar massBalance_, massDrift_;
             label innerCount_;
-            scalar innerSize_;
+            scalar innerSize_, innerCFL_;
 
 
         // Connectivity of the sweeps

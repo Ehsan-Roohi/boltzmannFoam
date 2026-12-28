@@ -280,13 +280,15 @@ void Foam::BoltzmannCloud<ParcelType>::writeHistory
     if (fresh)
     {
         os  << "step,time,evaluatedCells,changeRhoN,changeMomentum,changeP,"
-            << "massBalance,auditDiagonal,auditPerDensity\n";
+            << "massBalance,auditDiagonal,auditPerDensity,macroCFL\n";
     }
     os.precision(8);
     os  << nIter_ << ',' << mesh_.time().value() << ',' << nCells << ',' << dRho
         << ',' << dMom << ',' << dP << ',' << massBalance_ << ',';
     if (audited_) os << auditDiagonal_ << ',' << auditDensity_;
     else os << ',';
+    os  << ',';
+    if (acceleration_ == steadyAcceleration::macroscopic) os << innerCFL_;
     os  << '\n';
 }
 

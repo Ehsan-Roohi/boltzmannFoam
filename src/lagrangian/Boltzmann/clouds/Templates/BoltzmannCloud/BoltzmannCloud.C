@@ -814,12 +814,17 @@ void Foam::BoltzmannCloud<ParcelType>::collisions()
 
     // The surrogate until the flow is there, or until it gets no further
     // because some cell does not come to rest; then the full integral, and
-    // again when the change has dropped far enough or after fullInterval steps
+    // again when the change has dropped far enough or after fullInterval steps.
+    // While more gas enters than leaves the flow is still on its way, and the
+    // full integral would only make the way expensive
+    const bool underway =
+        massBalance_ > 0.01 && macroStart_ < macroCFL_
+     && nIter_ < 5*surrogateStart_;
     const bool there =
         change_ < max(surrogateTol_, 1e-3*changeMax_)
-     || (startBest_ < 0.1 && nIter_ - startBestAt_ >= 12);
+     || (startBest_ < 0.1 && nIter_ - startBestAt_ >= 12 && !underway);
     const bool alone =
-        two && lastFull_ < 0 && nIter_ < surrogateStart_
+        two && lastFull_ < 0 && (nIter_ < surrogateStart_ || underway)
      && !(there && nIter_ > startUpwind_);
     full_ =
         !two
@@ -1636,9 +1641,17 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     patience_(solution_.getOrDefault<label>("accelerationPatience", 25)),
     changeBest_(GREAT),
     bestAt_(0),
+    unbalancedAt_(0),
+    turning_(1),
     nInner_(solution_.getOrDefault<label>("innerIterations", 60)),
     innerTol_(solution_.getOrDefault<scalar>("innerTolerance", 0.05)),
     macroCFL_(solution_.getOrDefault<scalar>("macroCFL", 1000)),
+    macroStart_
+    (
+        min(solution_.getOrDefault<scalar>("macroCFLStart", 10), macroCFL_)
+    ),
+    cfl_(macroStart_),
+    cflTop_(macroCFL_),
     nIter_(0),
     restarted_(false),
     closed_(false),
@@ -1663,6 +1676,7 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     massDrift_(0),
     innerCount_(0),
     innerSize_(0),
+    innerCFL_(0),
     nBnd_(0),
     nHalo_(0),
     nLag_(0),
@@ -1674,10 +1688,16 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
     stepPass_ = nCutFluxes_ = 0;
     checkPositiveTimeStep();
     binwise_ = false;
+    if (!(macroStart_ > 0))
+    {
+        FatalIOErrorInFunction(solution_)
+            << "macroCFL and macroCFLStart have to be above zero"
+            << exit(FatalIOError);
+    }
+    if (steady_) lastChange_.setSize(5*mesh_.nCells(), 0.0);
     if (steady_ && solution_.getOrDefault<Switch>("cellDamping", true))
     {
         damp_.setSize(mesh_.nCells(), 1.0);
-        lastChange_.setSize(5*mesh_.nCells(), 0.0);
         swings_.setSize(mesh_.nCells(), 0);
         if (solution_.getOrDefault<Switch>("gainDamping", true))
         {
@@ -1964,6 +1984,7 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
     // almost a vacuum.
     const gasState& s = scales_.freeStream;
     scalar dr = 0, du = 0, dp = 0;
+    vector withLast(Zero);
     Tuple2<scalar, point> most(0, point::zero);
     forAll(rho_, c)
     {
@@ -1979,7 +2000,7 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
         const scalar m = max(r, max(u, p));
         if (m > most.first()) most = Tuple2<scalar, point>(m, mesh_.C()[c]);
 
-        if (damp_.size())
+        if (lastChange_.size())
         {
             // A cell whose change has turned round three times without getting
             // smaller would swing for ever: it takes less of the next ones
@@ -2000,7 +2021,10 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
                 bb += before[i]*before[i];
                 before[i] = now[i];
             }
-            if (restarted_ || nIter_ > startUpwind_)
+            withLast[0] += mesh_.V()[c]*nn;
+            withLast[1] += mesh_.V()[c]*nb;
+            withLast[2] += mesh_.V()[c]*bb;
+            if (damp_.size() && (restarted_ || nIter_ > startUpwind_))
             {
                 const bool turned =
                     nb < -0.5*Foam::sqrt(nn*bb) && nn > 0.36*bb;
@@ -2052,6 +2076,15 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
     reduce(dr, maxOp<scalar>());
     reduce(du, maxOp<scalar>());
     reduce(dp, maxOp<scalar>());
+    reduce(withLast, sumOp<vector>());
+    if (withLast[0]*withLast[2] > 0)
+    {
+        // 1: the flow goes on as in the step before; -1: it goes back. A mean
+        // over some ten steps.
+        turning_ =
+            0.9*turning_
+          + 0.1*withLast[1]/Foam::sqrt(withLast[0]*withLast[2]);
+    }
     combineReduce(most, maxFirstEqOp<scalar>());
     change_ = max(dr, max(du, dp));
     changeMax_ = max(changeMax_, change_);
@@ -2075,12 +2108,36 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
     {
         const bool fresh = nIter_ <= startUpwind_ || (full_ && !fullSeen_);
         fullSeen_ = fullSeen_ || full_;
+        const bool macro = acceleration_ == steadyAcceleration::macroscopic;
+        if (massBalance_ > 0.01) unbalancedAt_ = nIter_;
         if (fresh || change_ < 0.8*changeBest_)
         {
             changeBest_ = fresh ? GREAT : change_;
             bestAt_ = nIter_;
         }
-        else if (nIter_ - bestAt_ >= patience_)
+        else if (nIter_ - bestAt_ < patience_)
+        {}
+        else if
+        (
+            nIter_ - unbalancedAt_ < patience_
+         && !(macro && macroStart_ >= macroCFL_)
+         && (turning_ >= 0.5 || (macro && cflTop_ > macroStart_))
+        )
+        {
+            // More gas enters than leaves, or less: the flow is still on its
+            // way, and without the acceleration it would take for ever. If it
+            // swings instead, shorter steps will calm it.
+            bestAt_ = nIter_;
+            changeBest_ = change_;
+            if (turning_ < 0.5)
+            {
+                cflTop_ = max(macroStart_, cflTop_/3);
+                cfl_ = min(cfl_, cflTop_);
+                Info<< "    The flow swings: steps of the acceleration of at "
+                    << "most CFL " << cflTop_ << endl;
+            }
+        }
+        else
         {
             acceleration_ = steadyAcceleration::none;
             innerCount_ = 0;
@@ -2094,18 +2151,24 @@ void Foam::BoltzmannCloud<ParcelType>::evolve()
     if (acceleration_ != steadyAcceleration::none)
     {
         Info<< "    Acceleration (steps, size)      = " << innerCount_ << ' '
-            << innerSize_ << endl;
+            << innerSize_;
+        if (innerCFL_ > 0) Info<< " at CFL " << innerCFL_;
+        Info<< endl;
     }
     Info<< "    Change (rhoN, momentum, p)      = " << dr << ' ' << du << ' '
         << dp << " largest at " << most.second() << nl
         << "    Mass balance                    = " << massBalance_ << endl;
 
     // The end of a steady run: small changes right after an evaluation, the
-    // balance of mass, and the residual of the full equation
+    // balance of mass, and the residual of the full equation. Short steps of
+    // the acceleration make small changes too: it has to be at its longest ones.
     audited_ = false;
+    const bool longSteps =
+        acceleration_ != steadyAcceleration::macroscopic
+     || innerCFL_ > 0.99*cflTop_;
     converged_ =
         steady_ && full_ && change_ < tolerance_ && driftLeft_ < tolerance_
-     && massBalance_ < massTol_;
+     && massBalance_ < massTol_ && longSteps;
     if (converged_ && auditOn_)
     {
         converged_ = false;

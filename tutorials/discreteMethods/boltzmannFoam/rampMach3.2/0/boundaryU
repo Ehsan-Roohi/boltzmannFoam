@@ -1,0 +1,20 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      boundaryU;
+}
+
+dimensions [0 1 -1 0 0 0 0];
+internalField uniform (736.5 0 0);
+boundaryField
+{
+    flow { type fixedValue; value uniform (736.5 0 0); }
+    obstacle { type fixedValue; value uniform (0 0 0); }
+    lower-wall-diff { type fixedValue; value uniform (0 0 0); }
+    upper-wall { type fixedValue; value uniform (0 0 0); }
+    upper-wall-sym { type symmetryPlane; }
+    lower-wall-sym { type symmetryPlane; }
+    frontAndBack { type empty; }
+}

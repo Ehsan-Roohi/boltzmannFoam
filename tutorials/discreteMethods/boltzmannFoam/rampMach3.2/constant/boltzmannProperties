@@ -1,0 +1,41 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+
+// Channel with a ramp, argon at Mach 3.23 and 0.5 Pa, walls 150 K: the case ramp-0.5pa-fine of A. Divazi
+// (https://github.com/A-Divazi/dsmcFoamPlus-v2406), here with the Shakhov model on a coarse mesh
+
+velocityGrid
+{
+    radius          1850;
+    spacing         130;
+    oneSidedFluxes  corrected;
+}
+
+WallInteractionModel            MaxwellianThermal;
+
+BinaryCollisionModel            Shakhov;
+ShakhovCoeffs
+{
+    Tref            298.15;
+}
+
+InflowBoundaryModel             FreeStream;
+FreeStreamCoeffs { numberDensities { Ar 2.414324e+20; } }
+
+typeIdList                      (Ar);
+moleculeProperties
+{
+    Ar { mass 66.3e-27; diameter 4.17e-10; internalDegreesOfFreedom 0; omega 0.81; }
+}
+
+solution
+{
+    steady          yes;
+    tolerance       5e-3;
+    fullInterval    6;
+}

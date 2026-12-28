@@ -36,11 +36,24 @@ Description
     Gauss-Seidel preconditioning: five unknowns per cell, a small cost next to
     one transport step.
 
+    Length of the step. The equation is linear in dW, and far from the solution
+    a long step leads astray: in a channel with a throat at Mach 3 it asked for
+    ten times what a cell may take in one step (30 % of density and temperature,
+    half a thermal speed). Cut off cell by cell such a step balances nothing any
+    more, and the next one is larger. So the step is that of an implicit time
+    step of CFL cell crossings, d(V W)/dt being added to the left side. CFL
+    starts at macroCFLStart. While a step asks for more than a cell may take it
+    is computed again with a smaller CFL; after one that asks for less than half
+    of it, CFL grows by a half, up to macroCFL. Near the solution nothing of this
+    is left but the undamped step.
+
     \verbatim
     solution
     {
         acceleration        macroscopic;
-        macroCFL            1000;       // damping of the implicit step
+        macroCFL            1000;       // of the implicit step, at most
+        macroCFLStart       10;         // of the first one; as large as
+                                        // macroCFL: the same in all steps
         innerIterations     60;         // of BiCGStab
         innerTolerance      0.05;
     }
@@ -196,7 +209,7 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
     // Matrix
 
     dvec A(25*std::size_t(csrNbr_.size()), 0.0), D(25*std::size_t(nC), 0.0);
-    dvec rowScale(5*std::size_t(nC));
+    dvec rowScale(5*std::size_t(nC)), waves(nC);
 
     for (label c = 0; c < nC; ++c)
     {
@@ -301,19 +314,7 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
             }
         }
 
-        // Damping
-        const double dt = wave/macroCFL_;
-        d[0] += dt;
-        double u2 = 0;
-        for (int q = 0; q < 3; ++q)
-        {
-            d[5*(q + 1)] += dt*w[1 + q];
-            d[5*(q + 1) + 1 + q] += dt*w[0];
-            d[21 + q] += dt*w[0]*w[1 + q];
-            u2 += w[1 + q]*w[1 + q];
-        }
-        d[20] += dt*(0.5*u2 + 1.5*w[4]);
-        d[24] += dt*1.5*w[0];
+        waves[c] = wave;
 
         // Rows in units of rho a S, rho a^2 S and rho a^3 S
         double* rs = &rowScale[5*std::size_t(c)];
@@ -328,20 +329,11 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
         return j == 0 ? w[0] : j == 4 ? w[4] : std::sqrt(w[4]);
     };
     const label n5 = 5*nC;
-    dvec x(n5, 0.0), r(n5);
+    dvec x(n5), r(n5);
 
     for (label c = 0; c < nC; ++c)
     {
         const double* rs = &rowScale[5*std::size_t(c)];
-        double* d = &D[25*std::size_t(c)];
-        for (int i = 0; i < 5; ++i)
-        {
-            r[5*c + i] = rs[i]*b[5*c + i];
-            for (int j = 0; j < 5; ++j)
-            {
-                d[5*i + j] *= rs[i]*colScale(W.cdata() + 5*c, j);
-            }
-        }
         for (label p = csrStart_[c]; p < csrStart_[c + 1]; ++p)
         {
             const label nb = csrNbr_[p];
@@ -352,8 +344,37 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
             for (int i = 0; i < 5; ++i)
             for (int j = 0; j < 5; ++j) o[5*i + j] *= rs[i]*colScale(wn, j);
         }
-        invertBlock(d);
     }
+
+    // Diagonal of a step of cfl_ cell crossings, inverted
+    const dvec D0(D);
+    auto damp = [&]()
+    {
+        for (label c = 0; c < nC; ++c)
+        {
+            const double* w = W.cdata() + 5*c;
+            const double* rs = &rowScale[5*std::size_t(c)];
+            double* d = &D[25*std::size_t(c)];
+            std::copy(&D0[25*std::size_t(c)], &D0[25*std::size_t(c)] + 25, d);
+
+            const double dt = waves[c]/cfl_;
+            d[0] += dt;
+            double u2 = 0;
+            for (int q = 0; q < 3; ++q)
+            {
+                d[5*(q + 1)] += dt*w[1 + q];
+                d[5*(q + 1) + 1 + q] += dt*w[0];
+                d[21 + q] += dt*w[0]*w[1 + q];
+                u2 += w[1 + q]*w[1 + q];
+            }
+            d[20] += dt*(0.5*u2 + 1.5*w[4]);
+            d[24] += dt*1.5*w[0];
+
+            for (int i = 0; i < 5; ++i)
+            for (int j = 0; j < 5; ++j) d[5*i + j] *= rs[i]*colScale(w, j);
+            invertBlock(d);
+        }
+    };
 
 
     // BiCGStab, right preconditioned; the unknown of the block-Jacobi scaled
@@ -422,67 +443,126 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
         return s;
     };
 
-    // Block-Jacobi scaled residual of x = 0
-    for (label c = 0; c < nC; ++c)
+    // Solve for x; returns the number of steps
+    auto solve = [&]()
     {
-        double t[5] = {0, 0, 0, 0, 0};
-        subtractProduct(&D[25*std::size_t(c)], &r[5*c], t);
-        for (int i = 0; i < 5; ++i) r[5*c + i] = -t[i];
-    }
+        std::fill(x.begin(), x.end(), 0.0);
 
-    dvec r0(r), pv(n5, 0.0), v(n5, 0.0), y(n5), z(n5), t(n5);
-    scalar rhoK = 1, alpha = 1, omega = 1;
-    const scalar norm0 = std::sqrt(dot(r, r));
-    label it = 0;
+        // Block-Jacobi scaled residual of x = 0
+        for (label c = 0; c < nC; ++c)
+        {
+            const double* rs = &rowScale[5*std::size_t(c)];
+            double g[5], t[5] = {0, 0, 0, 0, 0};
+            for (int i = 0; i < 5; ++i) g[i] = rs[i]*b[5*c + i];
+            subtractProduct(&D[25*std::size_t(c)], g, t);
+            for (int i = 0; i < 5; ++i) r[5*c + i] = -t[i];
+        }
 
-    for (; it < nInner_ && norm0 > 0; ++it)
+        dvec r0(r), pv(n5, 0.0), v(n5, 0.0), y(n5), z(n5), t(n5);
+        scalar rhoK = 1, alpha = 1, omega = 1;
+        const scalar norm0 = std::sqrt(dot(r, r));
+        label it = 0;
+
+        for (; it < nInner_ && norm0 > 0; ++it)
+        {
+            const scalar rho1 = dot(r0, r);
+            if (mag(rho1) < 1e-300) break;
+            const scalar beta = rho1/rhoK*alpha/omega;
+            rhoK = rho1;
+            for (label i = 0; i < n5; ++i)
+            {
+                pv[i] = r[i] + beta*(pv[i] - omega*v[i]);
+            }
+            precondition(pv, y);
+            multiply(y, v);
+            const scalar rv = dot(r0, v);
+            if (mag(rv) < 1e-300) break;
+            alpha = rhoK/rv;
+            for (label i = 0; i < n5; ++i)
+            {
+                x[i] += alpha*y[i];
+                r[i] -= alpha*v[i];
+            }
+            if (std::sqrt(dot(r, r)) < innerTol_*norm0) { ++it; break; }
+            precondition(r, z);
+            multiply(z, t);
+            const scalar tt = dot(t, t);
+            if (tt < 1e-300) break;
+            omega = dot(t, r)/tt;
+            for (label i = 0; i < n5; ++i)
+            {
+                x[i] += omega*z[i];
+                r[i] -= omega*t[i];
+            }
+            if (std::sqrt(dot(r, r)) < innerTol_*norm0) { ++it; break; }
+            if (mag(omega) < 1e-300) break;
+        }
+        return it;
+    };
+
+
+    // Largest changes of a step: 30 % of density and temperature, half a
+    // thermal speed. The CFL number is made smaller until the step keeps within
+    // them; what is above them at the smallest one is cut off in its cell.
+    scalarField share(nC);
+    innerCount_ = 0;
+    innerCFL_ = 0;
+    const bool constant = macroStart_ >= macroCFL_;
+    const scalar low = min(scalar(1), macroStart_);
+    const gasState& ref = scales_.freeStream;
+
+    for (;;)
     {
-        const scalar rho1 = dot(r0, r);
-        if (mag(rho1) < 1e-300) break;
-        const scalar beta = rho1/rhoK*alpha/omega;
-        rhoK = rho1;
-        for (label i = 0; i < n5; ++i) pv[i] = r[i] + beta*(pv[i] - omega*v[i]);
-        precondition(pv, y);
-        multiply(y, v);
-        const scalar rv = dot(r0, v);
-        if (mag(rv) < 1e-300) break;
-        alpha = rhoK/rv;
-        for (label i = 0; i < n5; ++i) { x[i] += alpha*y[i]; r[i] -= alpha*v[i]; }
-        if (std::sqrt(dot(r, r)) < innerTol_*norm0) { ++it; break; }
-        precondition(r, z);
-        multiply(z, t);
-        const scalar tt = dot(t, t);
-        if (tt < 1e-300) break;
-        omega = dot(t, r)/tt;
-        for (label i = 0; i < n5; ++i) { x[i] += omega*z[i]; r[i] -= omega*t[i]; }
-        if (std::sqrt(dot(r, r)) < innerTol_*norm0) { ++it; break; }
-        if (mag(omega) < 1e-300) break;
+        damp();
+        innerCount_ += solve();
+        innerSize_ = 0;
+        for (label c = 0; c < nC; ++c)
+        {
+            double* e = &x[5*c];
+            if (!(mag(e[0] + e[1] + e[2] + e[3] + e[4]) < GREAT))
+            {
+                // Not a number: the solution has failed, no change here
+                std::fill(e, e + 5, 0.0);
+                share[c] = 0;
+                innerSize_ = GREAT;
+                continue;
+            }
+            const scalar s = max
+            (
+                max(mag(e[0]), mag(e[4]))/0.3,
+                Foam::sqrt(sqr(e[1]) + sqr(e[2]) + sqr(e[3]))/0.5
+            );
+            share[c] = s > 1 ? 1/s : 1;
+            if (damp_.size()) share[c] *= damp_[c];
+
+            // In the wake of a body a cell is almost empty. What counts there
+            // is the change in units of the free stream.
+            const scalar rho = rho_[c]/ref.rho, th = theta_[c]/ref.theta;
+            const scalar a = max
+            (
+                rho*max(mag(e[0]), th*mag(e[0] + e[4]))/0.3,
+                rho*Foam::sqrt(th*(sqr(e[1]) + sqr(e[2]) + sqr(e[3])))/0.5
+            );
+            innerSize_ = max(innerSize_, min(s, a));
+        }
+        reduce(innerSize_, maxOp<scalar>());
+        innerCFL_ = cfl_;
+
+        if (constant || innerSize_ <= 1 || cfl_ <= low) break;
+        cfl_ = max(low, cfl_*max(scalar(0.1), 0.7/innerSize_));
     }
-    innerCount_ = it;
+    if (!constant && innerSize_ < 0.5) cfl_ = min(1.5*cfl_, cflTop_);
+    if (innerSize_ >= GREAT)
+    {
+        Info<< "    No solution for the step of the acceleration in some cells: "
+            << "they are left as they are" << endl;
+    }
 
 
     // Add the difference of the Maxwellians
 
     const label nk = grid_->size();
     realList M0(nk), M1(nk);
-    innerSize_ = 0;
-
-    // Largest changes of a step: 30 % of density and temperature, half a
-    // thermal speed
-    scalarField share(nC);
-    for (label c = 0; c < nC; ++c)
-    {
-        const double* e = &x[5*c];
-        const scalar s = max
-        (
-            max(mag(e[0]), mag(e[4]))/0.3,
-            Foam::sqrt(sqr(e[1]) + sqr(e[2]) + sqr(e[3]))/0.5
-        );
-        share[c] = s > 1 ? 1/s : 1;
-        if (damp_.size()) share[c] *= damp_[c];
-        innerSize_ = max(innerSize_, s);
-    }
-    reduce(innerSize_, maxOp<scalar>());
 
     auto difference = [&](const label c)
     {

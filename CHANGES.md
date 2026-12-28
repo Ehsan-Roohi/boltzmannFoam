@@ -1,5 +1,26 @@
 # Changes
 
+## After 0.14: flows that take a long way to the steady state
+
+- The macroscopic acceleration starts with short steps and finds their length by itself. A new entry
+  `macroCFLStart` (10) of `solution` is the CFL number of the first step. A step that asks for more than a cell may take
+  (30 % of density and temperature, half a thermal speed) is computed again with a smaller number, and after one that asks
+  for less than half of it the number grows by a half, up to `macroCFL` (1000, as before). The log and a new last column of
+  `iterations.csv` show the number. With `macroCFLStart 1000` the steps and the rules below are those of 0.14.
+- The acceleration is not given up while more than 1 % of the gas that enters does not leave. Such a flow is still on its
+  way. If it swings meanwhile the longest step is shortened, and only if it still swings with the shortest the acceleration ends.
+- In that time the full integral does not start either because the change has stopped falling or after `surrogateStart` steps.
+- A run ends only with the acceleration at its full step, because short steps make small changes too.
+- Case for this: a channel that is contracted by 1.7 at Mach 3.23 and 0.5 Pa (A. Divazi, `ramp-0.5pa-fine`), new tutorial
+  `rampMach3.2`. It chokes, and the shock runs up to the inlet. With the default settings of 0.14 the change in a step grew
+  to 19 at step 30, inflow and outflow differed by up to 51 %, the acceleration was given up, and the fields were still patchy
+  at step 100. Now it converges in 235 steps; by hand (`macroCFL` 10, then 30) it had taken 609. With the full integral for
+  variable hard spheres it takes 251 steps from the same start; the first full evaluation is step 228. A coarser version
+  is among the tests.
+- Steps to convergence of other flows, 0.14 and now, with the Shakhov model: flat plate (case B, coarser) 22 and 22, lid-driven cavity 21
+  and 21. Two flows do not come to rest under the acceleration, and it is given up at some step: free-standing shock 59 and 115,
+  plate at Mach 20 (coarser) 70 and 121; their tutorials use `acceleration none`. The loads agree to 0.01 %.
+
 ## 0.14
 
 - Integrated [Bijan Goshayeshi's three contributions](https://github.com/BijanGithub/boltzmannFoam/tree/f6ee25b) while preserving their original Git authorship.

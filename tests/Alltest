@@ -84,6 +84,20 @@ run tiltedDuct_options tiltedDuct HardSphere "steadyFluxTolerance 1e-4; positive
     check tiltedDuct_options "$(ls -d tiltedDuct_FSM/postProcessing/boltzmannFoam/*/patchFlux.csv | sort -t/ -k4n | tail -1)" 1e-3
 grep -q "Balance over all boundaries .*, within" tiltedDuct_options/log.boltzmannFoam || { echo "  FAILED: no check of the fluxes"; bad=1; }
 
+echo "== a channel that chokes: from the uniform stream to the steady state with default settings"
+# Mesh and velocity grid are far too coarse for the result; the table holds what they give
+rm -rf rampMach3.2; cp -r "$CASES/../rampMach3.2" rampMach3.2
+sed -i 's/(8 40 1)/(4 20 1)/; s/(36 40 1)/(18 20 1)/; s/(40 40 1)/(20 20 1)/; s/(30 40 1)/(15 20 1)/' rampMach3.2/system/blockMeshDict
+sed -i 's/^    spacing .*/    spacing         260;/' rampMach3.2/constant/boltzmannProperties
+(cd rampMach3.2 && ./Allrun > log.Allrun 2>&1)
+if grep -q "^Converged" rampMach3.2/log.boltzmannFoam
+then
+    echo "  rampMach3.2: $(grep -c "Mass balance" rampMach3.2/log.boltzmannFoam) steps"
+    check rampMach3.2 "$HERE/reference/rampMach3.2_coarse.csv" 0.01
+else
+    echo "  FAILED: has not converged"; bad=1
+fi
+
 echo "== one-sided fluxes, free-molecular plate"
 rm -rf freePlate
 if python3 "$HERE/freePlate.py" freePlate > log.freePlate 2>&1

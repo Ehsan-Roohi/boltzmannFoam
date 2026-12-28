@@ -1,0 +1,12 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1                       # Run from this directory
+. $WM_PROJECT_DIR/bin/tools/RunFunctions     # Tutorial run functions
+
+runApplication blockMesh
+runApplication boltzmannInitialise
+
+# In parallel: replace the last line by
+#   runApplication decomposePar
+#   runParallel $(getApplication)
+#   runApplication reconstructPar -latestTime
+runApplication $(getApplication)
