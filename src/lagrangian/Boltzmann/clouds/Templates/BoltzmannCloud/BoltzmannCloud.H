@@ -45,7 +45,8 @@ Description
     One step in detail:
 
       1. residual  Res = V (G - nu f) - sum_faces phi f_face,
-         f_face second-order upwind with least-squares gradients
+         f_face second-order upwind with least-squares gradients, where layers of
+         stretched cells bend at a corner with differences along the layers
       2. implicit first-order upwind correction
            [V (nu + 1/dt) + sum phi+] df + sum phi- df_nb = Res,
          swept cell by cell in upwind order for each bin of directions
@@ -110,6 +111,9 @@ Description
         tolerance       1e-5;           // on the largest change in a step
         scheme          vanAlbada;      // upwind | linearUpwind | vanLeer |
                                         // limitedLinear, see muscl.hpp
+        cornerLayers    yes;            // at corners in layers of stretched
+                                        // cells: differences along the layer,
+                                        // see setLines(). vanAlbada, vanLeer
         acceleration    macroscopic;    // none | kinetic
         accelerationPatience 25;        // 0: keep it in any case
         macroCFL        1000;           // longest step of "macroscopic", in
@@ -495,6 +499,19 @@ private:
             //- Least-squares vectors of the gradient, owner and neighbour
             autoPtr<surfaceVectorField> lsP_, lsN_;
 
+            //- Upwind difference at a face along a line of cells: the cell
+            //  behind the upwind one (-1 none, -2-h halo), the ratio of the
+            //  distances, and the share of this difference; the rest comes
+            //  from the gradient. See setLines()
+            struct lineOfCells
+            {
+                label behind = -1;
+                scalar ratio = 0, share = 0;
+            };
+            //- For the owner and the neighbour of internal faces, and for the
+            //  cell at a coupled face
+            List<lineOfCells> lineP_, lineN_, lineH_;
+
             //- Share of its changes that a cell takes in a steady run, less
             //  than 1 where they have been going back and forth, the last
             //  change of density, momentum and pressure, and how many times in
@@ -641,6 +658,10 @@ private:
         //  scheme or upwind ones, into res_; sets the outgoing face values
         void residualBin(const label b, const bool second);
         void setGradientVectors();
+
+        //- Where the upwind difference is taken along a line of cells and not
+        //  from the gradient: at corners in layers of stretched cells
+        void setLines();
 
         //- What the jumps of f at walls add to it, for corrected one-sided
         //  fluxes, these jumps of the present f, and the planes they lie on

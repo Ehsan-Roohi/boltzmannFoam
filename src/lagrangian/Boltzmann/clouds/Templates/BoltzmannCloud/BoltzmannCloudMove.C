@@ -15,6 +15,7 @@ Description
 \*---------------------------------------------------------------------------*/
 
 #include "meshWavePatchDistMethod.H"
+#include "syncTools.H"
 #include "processorFvPatch.H"
 #include "cyclicFvPatch.H"
 #include "UIPstream.H"
@@ -140,6 +141,13 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
     auto grd = [&](const label c) { return grad_.data() + std::size_t(3)*c*nk; };
     auto res = [&](const label c) { return res_.data() + std::size_t(c)*nk; };
     auto bnd = [&](const label i) { return fb_.data() + i*nK + k0; };
+    // Cell behind the upwind one on its line of cells, see setLines()
+    auto behind = [&](const lineOfCells& l) -> const real*
+    {
+        return
+            l.behind >= 0 ? cell(l.behind)
+          : halo_.cdata() + std::size_t(-2 - l.behind)*nk;
+    };
 
     // Face correction from the differences a (upwind side) and d (across the
     // face); f is the value of the upwind cell, g its share of the distance.
@@ -191,7 +199,7 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
 
     if (second && !own1)
     {
-        if (!lsP_.valid()) setGradientVectors();
+        if (!lsP_.valid()) { setGradientVectors(); setLines(); }
         const surfaceVectorField& pV = lsP_();
         const surfaceVectorField& nV = lsN_();
 
@@ -397,6 +405,33 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
         {
             const vec d(C[N] - C[P]);
             const real wP = wt[i], wN = 1 - wP;
+            const real tP = lineP_[i].share, tN = lineN_[i].share;
+
+            // At a corner in layers of stretched cells, see setLines()
+            if (tP > 0 || tN > 0)
+            {
+                const real mP = lineP_[i].ratio, mN = lineN_[i].ratio;
+                const real* __restrict__ bP = tP > 0 ? behind(lineP_[i]) : fP;
+                const real* __restrict__ bN = tN > 0 ? behind(lineN_[i]) : fN;
+
+                #pragma omp simd
+                for (label k = 0; k < nk; ++k)
+                {
+                    const real phi = S.x*cx[k] + S.y*cy[k] + S.z*cz[k];
+                    const real df = fN[k] - fP[k];
+                    real sP =
+                        2*(d.x*gP[k] + d.y*gP[nk+k] + d.z*gP[2*nk+k]) - df;
+                    real sN =
+                        2*(d.x*gN[k] + d.y*gN[nk+k] + d.z*gN[2*nk+k]) - df;
+                    sP += tP*(mP*(fP[k] - bP[k]) - sP);
+                    sN += tN*(mN*(bN[k] - fN[k]) - sN);
+                    const real eP = fP[k] + limited(sP, df, fP[k], wN);
+                    const real eN = fN[k] - limited(sN, df, fN[k], wP);
+                    const real q = phi*(phi > 0 ? eP : eN);
+                    rP[k] -= q; rN[k] += q;
+                }
+                continue;
+            }
 
             #pragma omp simd
             for (label k = 0; k < nk; ++k)
@@ -504,11 +539,16 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
                 }
                 else
                 {
+                    const lineOfCells& l = lineH_[hStart_[patchi] + i];
+                    const real t = l.share, m = l.ratio;
+                    const real* __restrict__ fB = t > 0 ? behind(l) : fP;
+
                     for (label k = 0; k < nk; ++k)
                     {
                         const real df = fN[k] - fP[k];
-                        const real s =
+                        real s =
                             2*(d.x*g[k] + d.y*g[nk+k] + d.z*g[2*nk+k]) - df;
+                        s += t*(m*(fP[k] - fB[k]) - s);
                         e[k] = fP[k] + limited(s, df, fP[k], wN);
                     }
                 }
@@ -624,6 +664,174 @@ void Foam::BoltzmannCloud<ParcelType>::setGradientVectors()
             const scalar share = bm[patchi].coupled() ? 1 - wp[i] : 1;
             p[i] = (share*a[i]/magSqr(d[i]))*(I[fc[i]] & d[i]);
         }
+    }
+}
+
+
+template<class ParcelType>
+void Foam::BoltzmannCloud<ParcelType>::setLines()
+{
+    // Next to a wall f changes across the layers of cells and hardly along
+    // them. At a corner of the wall, as at the end of a ramp, the next cell of
+    // a layer is off the straight line through the last two. A gradient takes
+    // that for a change of f along the layer. With cells of 26 mm x 0.5 mm and
+    // a corner of 10 degrees the next cell is five cells nearer to the wall
+    // than the line, the values at both ends of the cell come out wrong, and
+    // the heat to the wall was 10 % too high in the last cell before the
+    // corner. There the difference to the cell behind, on the same line of
+    // cells, takes the place of the one from the gradient.
+    //
+    // Its share grows from 0 to 1 as the next cell is 0.2 to 0.6 times the
+    // width of the layer off the line, as the cell is 2.5 to 5 times as long as
+    // the layer is wide, and as the line turns 50 to 100 % more or less in this
+    // cell than in the next or the last one. Nothing changes on straight lines,
+    // in cells that are not stretched, where a gradient is right for every
+    // linear f, and in layers around a cylinder, which turn by about the same
+    // angle in every cell: there the errors at both ends of a cell cancel.
+    //
+    // What is left at a corner is the turn of the flow itself. Near the wall it
+    // is shorter than the cells, and an upwind flux carries the flow through
+    // the face as it was before the turn: the normal stress is too high before
+    // the corner and too low behind it, by 2 to 3 % with 26 mm and 1 % with
+    // 3.5 mm. Only shorter cells help there.
+    const label nI = mesh_.nInternalFaces();
+    const labelUList& own = mesh_.faceOwner();
+    const labelUList& nei = mesh_.faceNeighbour();
+    const vectorField& C = mesh_.C().primitiveField();
+    const vectorField& Cf = mesh_.faceCentres();
+    const vectorField& S = mesh_.faceAreas();
+    const scalarField& V = mesh_.V();
+    const fvBoundaryMesh& bm = mesh_.boundary();
+
+    // Vectors to the cells behind coupled faces
+    vectorField halo(nHalo_);
+    forAll(bm, patchi)
+    {
+        if (hStart_[patchi] < 0) continue;
+        SubField<vector>(halo, bm[patchi].size(), hStart_[patchi]) =
+            bm[patchi].delta();
+    }
+
+    // Cell on the other side of a face, and the vector to it
+    auto across = [&](const label f, const label c, label& cell, vector& to)
+    {
+        if (f < nI)
+        {
+            cell = own[f] == c ? nei[f] : own[f];
+            to = C[cell] - C[c];
+            return true;
+        }
+        const label patchi = mesh_.boundaryMesh().whichPatch(f);
+        if (hStart_[patchi] < 0) return false;
+        const label h =
+            hStart_[patchi] + f - mesh_.boundaryMesh()[patchi].start();
+        cell = -2 - h;
+        to = halo[h];
+        return true;
+    };
+
+    // A line of three cells: from the one behind to c, and on through face f
+    struct lineOfThree { label opposite, behind; vector last, next; };
+    auto through = [&](const label f, const label c, lineOfThree& l)
+    {
+        l.opposite = mesh_.cells()[c].opposingFaceLabel(f, mesh_.faces());
+        label cell;
+        if
+        (
+            l.opposite < 0 || !across(f, c, cell, l.next)
+         || !across(l.opposite, c, l.behind, l.last)
+        ) return false;
+        l.last = -l.last;
+        return (l.next & l.last) > 0;
+    };
+
+    // Turn of the line in the cell, the same for both ways through it; on the
+    // side of the owner and on that of the neighbour of a face
+    const vector none(GREAT, 0, 0);
+    vectorField turnP(mesh_.nFaces(), none), turnN(mesh_.nFaces(), none);
+    lineOfThree l;
+    auto turn = [&](const label f, const label c)
+    {
+        return through(f, c, l) ? normalised(l.next) - normalised(l.last) : none;
+    };
+    forAll(turnP, f)
+    {
+        turnP[f] = turn(f, own[f]);
+        if (f < nI) turnN[f] = turn(f, nei[f]);
+    }
+    if (nHalo_)
+    {
+        List<vector> other(SubList<vector>(turnP, mesh_.nFaces() - nI, nI));
+        syncTools::swapBoundaryFaceList(mesh_, other);
+        forAll(bm, patchi)
+        {
+            if (hStart_[patchi] < 0) continue;
+            const label start = mesh_.boundaryMesh()[patchi].start();
+            forAll(bm[patchi], i) turnN[start + i] = other[start + i - nI];
+        }
+    }
+
+    label n = 0;
+    auto line = [&](const label f, const label c)
+    {
+        lineOfCells s;
+        if (!through(f, c, l)) return s;
+        const vector off
+        (
+            l.next - ((l.next & l.last)/magSqr(l.last))*l.last
+        );
+        const scalar size = mag(off);
+        if (size < 1e-6*mag(l.next)) return s;
+
+        const scalar length = mag(Cf[f] - Cf[l.opposite]);
+        scalar width = 0;
+        for (const label i : mesh_.cells()[c]) width += 0.5*mag(S[i] & off)/size;
+        width = V[c]/width;
+
+        const vector here(normalised(l.next) - normalised(l.last));
+        scalar corner = 0;
+        for (const label i : {f, l.opposite})
+        {
+            const vector& there = i < nI && own[i] != c ? turnP[i] : turnN[i];
+            if (there != none) corner = max(corner, mag(there - here)/mag(here));
+        }
+
+        auto ramp = [](const scalar x, const scalar a, const scalar b)
+        {
+            return min(max((x - a)/(b - a), scalar(0)), scalar(1));
+        };
+        s.behind = l.behind;
+        s.ratio = mag(l.next)/mag(l.last);
+        s.share =
+            ramp(size/width, 0.2, 0.6)*ramp(length/width, 2.5, 5)
+           *ramp(corner, 0.5, 1);
+        if (s.share > 0) ++n;
+        return s;
+    };
+
+    lineP_ = List<lineOfCells>(nI);
+    lineN_ = List<lineOfCells>(nI);
+    lineH_ = List<lineOfCells>(nHalo_);
+    if (!solution_.getOrDefault<Switch>("cornerLayers", true)) return;
+    for (label f = 0; f < nI; ++f)
+    {
+        lineP_[f] = line(f, own[f]);
+        lineN_[f] = line(f, nei[f]);
+    }
+    forAll(bm, patchi)
+    {
+        if (hStart_[patchi] < 0) continue;
+        forAll(bm[patchi], i)
+        {
+            const label f = mesh_.boundaryMesh()[patchi].start() + i;
+            lineH_[hStart_[patchi] + i] = line(f, own[f]);
+        }
+    }
+    reduce(n, sumOp<label>());
+    if (n)
+    {
+        Info<< "    Corners of stretched layers     = " << n
+            << " sides of faces with differences along the layers" << endl;
     }
 }
 

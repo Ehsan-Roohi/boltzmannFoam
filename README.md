@@ -207,7 +207,9 @@ difference between friction and conduction, and then ten times as sensitive as t
 The mesh has to resolve the mean free path where the gradients are large: next
 to walls about half the local mean free path. The scheme is of second order, but
 a cell of two or three mean free paths at a wall raises shear stress and heat
-flux noticeably (see case E below).
+flux noticeably (see case E below). Along a wall the cells can be longer, but not
+at a corner: next to it loads change within a few mean free paths, so let the
+cells shrink towards it from both sides.
 
 A steady run stops when three things hold: the largest change of density, momentum
 and pressure in a step, in units of the free stream, is below `solution/tolerance`
@@ -249,7 +251,9 @@ headers `BoltzmannCloud.H`, `VelocityGrid.H` and `HardSphere.H`.
 - **Unknown.** f at the nodes of a uniform velocity grid inside a ball, in every
   cell, in single precision. In a plane flow only half of the nodes is stored.
 - **Transport.** Finite volumes on any mesh, second-order upwind. `scheme
-  vanAlbada` (default): least-squares gradients and a smooth bounded limiter;
+  vanAlbada` (default): least-squares gradients and a smooth bounded limiter; at
+  a corner in layers of stretched cells the difference to the cell behind on the
+  same layer in place of the gradient (`cornerLayers no` leaves that out);
   `limitedLinear`: the limited face values of HS 0.7, van Leer on rows of cells and
   least squares limited to the neighbours elsewhere. Implicit upwind sweeps, one
   order of cells for each of 8 or 24 bins of directions.

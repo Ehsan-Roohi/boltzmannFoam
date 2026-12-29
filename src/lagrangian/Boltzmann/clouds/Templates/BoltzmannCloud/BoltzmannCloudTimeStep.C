@@ -292,6 +292,13 @@ void Foam::BoltzmannCloud<ParcelType>::limitIncrements
     auto row = [nk](real* a, const label i) { return a + std::size_t(i)*nk; };
     auto cell = [&](const label c) { return f_.cdata() + c*nK + k0; };
     auto grd = [&](const label c) { return grad_.cdata() + std::size_t(3)*c*nk; };
+    // Cell behind the upwind one on its line of cells, see setLines()
+    auto behind = [&](const lineOfCells& l) -> const real*
+    {
+        return
+            l.behind >= 0 ? cell(l.behind)
+          : halo_.cdata() + std::size_t(-2 - l.behind)*nk;
+    };
     const limitedIncrement<real> limited(scheme_, sqr(limiterEps_));
 
 
@@ -342,15 +349,21 @@ void Foam::BoltzmannCloud<ParcelType>::limitIncrements
         {
             const vec d(C[N] - C[P]);
             const real wP = wt[i], wN = 1 - wP;
+            const real tP = lineP_[i].share, tN = lineN_[i].share;
+            const real mP = lineP_[i].ratio, mN = lineN_[i].ratio;
+            const real* __restrict__ bP = tP > 0 ? behind(lineP_[i]) : fP;
+            const real* __restrict__ bN = tN > 0 ? behind(lineN_[i]) : fN;
             #pragma omp simd
             for (label k = 0; k < nk; ++k)
             {
                 const real phi = S.x*cx[k] + S.y*cy[k] + S.z*cz[k];
                 const real df = fN[k] - fP[k];
-                const real sP =
+                real sP =
                     2*(d.x*gP[k] + d.y*gP[nk+k] + d.z*gP[2*nk+k]) - df;
-                const real sN =
+                real sN =
                     2*(d.x*gN[k] + d.y*gN[nk+k] + d.z*gN[2*nk+k]) - df;
+                sP += tP*(mP*(fP[k] - bP[k]) - sP);
+                sN += tN*(mN*(bN[k] - fN[k]) - sN);
                 const real eP = limited(sP, df, fP[k], wN);
                 const real eN = -limited(sN, df, fN[k], wP);
                 A[k] += phi*(phi > 0 ? eP : eN);

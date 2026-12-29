@@ -1,5 +1,32 @@
 # Changes
 
+## After 0.14: corners in layers of stretched cells
+
+- At a corner of the wall the layers of cells next to it bend, and the next cell of a layer lies off the straight line through the
+  last two. The gradient took that for a change of f along the layer. At the end of the ramp in the tutorial `rampMach3.2`
+  (10 degrees, cells of 33 mm x 2 mm at the wall) the heat to the last cell before the corner was 11 % too high, and so was the
+  shear stress behind it. Where layers of stretched cells bend at a corner, the upwind difference of `vanAlbada` and `vanLeer` now
+  comes from the cell behind on the same layer. `cornerLayers no` in `solution` gives the scheme as it was.
+- Errors on the two faces at the corner, the one before it and the one behind it, in %. Reference: cells of 1 mm there, averaged over
+  the same faces; Shakhov model, 0.5 Pa.
+
+  | cells at the corner | | heat | shear stress | normal stress |
+  |---|---|---|---|---|
+  | 33 mm x 2 mm | before the change | +11.4, +2.0 | +6.9, +11.1 | +2.0, -3.1 |
+  | | now | +7.3, -1.6 | -0.9, +5.8 | +2.5, -2.8 |
+  | 26 mm x 0.5 mm | before the change | +9.3, -0.5 | +6.4, +10.3 | +2.4, -2.5 |
+  | | now | +4.9, -4.4 | -0.9, +4.7 | +3.0, -2.2 |
+  | 3.5 mm x 0.5 mm | before the change | +3.4, +0.2 | +3.4, +4.9 | +0.8, -0.9 |
+  | | now | +1.5, -1.9 | +0.1, +1.7 | +0.9, -0.9 |
+
+  What is left is the turn of the flow itself within one cell. Loads next to a corner need short cells on both sides of it.
+- Nothing else changes. The log tells how many sides of faces take the new difference (`Corners of stretched layers`), and without any
+  the scheme is the old one. For the cylinders of case D at Kn 0.01 and 0.25, the sphere, the plates of case B and at Mach 20 and
+  the cavity every file that the solver writes is the same to the last byte (Shakhov model).
+- The loads agree within 2e-5 on one and on two processes, with the cut between them at the corner or beside it. Twenty time steps from
+  the steady solution move the loads by 0.3 % at most, as they do without the change, with and without `positiveTimeStep`.
+  `tests/Alltest` checks the corner of the ramp; without the change that check fails.
+
 ## After 0.14: flows that take a long way to the steady state
 
 - The macroscopic acceleration starts with short steps and finds their length by itself. A new entry

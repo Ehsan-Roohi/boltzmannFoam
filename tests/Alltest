@@ -94,6 +94,17 @@ if grep -q "^Converged" rampMach3.2/log.boltzmannFoam
 then
     echo "  rampMach3.2: $(grep -c "Mass balance" rampMach3.2/log.boltzmannFoam) steps"
     check rampMach3.2 "$HERE/reference/rampMach3.2_coarse.csv" 0.01
+    # The end of the ramp, a corner in layers of stretched cells. A mesh with cells
+    # of 1 mm there, averaged over the same faces, gives 1.283; without the
+    # differences along the layers (cornerLayers no) it is 1.385 here
+    python3 -c "
+import csv, glob, sys
+last = max(glob.glob('rampMach3.2/postProcessing/boltzmannFoam/*/surfaceFlux.csv'), key=lambda p: float(p.split('/')[-2]))
+ramp = sorted((float(r['x']), float(r['tangentStress'])) for r in csv.DictReader(open(last)) if r['patch'] == 'obstacle')
+ratio = ramp[-1][1]/ramp[-2][1]
+bad = abs(ratio/1.283 - 1) > 0.04
+print('  %s: shear stress in the last cell of the ramp over the one before it %.3f, fine mesh 1.283  (limit 4 %%)' % ('FAILED' if bad else 'ok', ratio))
+sys.exit(bad)" || bad=1
 else
     echo "  FAILED: has not converged"; bad=1
 fi
