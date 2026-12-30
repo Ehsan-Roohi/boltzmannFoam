@@ -311,12 +311,14 @@ class Problem:
         at = self.box[0] + self.h0*np.array([.313, 0, 0])
         at[1] = self.box[1][1] - .371*self.h0
         at[2] = self.box[1][2] - .419*self.h0
-        w('system/snappyHexMeshDict', header('snappyHexMeshDict') + SNAPPY % dict(
+        snappy = SNAPPY % dict(
             regions='\n'.join('            %s { name %s; }' % (n, n) for n in self.walls), level=k,
             near='body { mode distance; levels ((%s %d)); }' % (num(.35*self.D), max(k - 1, 1)) if near else '',
             between=self.Q['between'], at=vec(at), edges=self._edges(case), add='true' if self.layers else 'false',
-            determinant='1e-6' if self.layers > 5 else '0.001',
-            layers=' '.join('%s { nSurfaceLayers %d; }' % (n, self.layers) for n in self.walls) if self.layers else ''))
+            layers=' '.join('%s { nSurfaceLayers %d; }' % (n, self.layers) for n in self.walls) if self.layers else '')
+        if self.layers > 5:                     # many layers of thin cells have flat cells at the wall
+            snappy = snappy.replace('minDeterminant 0.001;', 'minDeterminant 1e-6;')
+        w('system/snappyHexMeshDict', header('snappyHexMeshDict') + snappy)
         w('system/controlDict', header('controlDict') + CONTROL % int(self.input['steps']))
         w('system/fvSchemes', header('fvSchemes') + ''.join('%s { default %s; }\n' % (a, b) for a, b in (
             ('ddtSchemes', 'none'), ('gradSchemes', 'none'), ('divSchemes', 'none'), ('laplacianSchemes', 'none'),
@@ -471,7 +473,7 @@ addLayersControls
 meshQualityControls
 {
     maxNonOrtho 65; maxBoundarySkewness 20; maxInternalSkewness 4; maxConcave 80; minVol 1e-30; minTetQuality 1e-30;
-    minArea -1; minTwist 0.02; minDeterminant %(determinant)s; minFaceWeight 0.05; minVolRatio 0.01; minTriangleTwist -1;
+    minArea -1; minTwist 0.02; minDeterminant 0.001; minFaceWeight 0.05; minVolRatio 0.01; minTriangleTwist -1;
     nSmoothScale 4; errorReduction 0.75;
 }
 
