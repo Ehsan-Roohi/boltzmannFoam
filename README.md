@@ -4,18 +4,24 @@ Rarefied gas flow around bodies of any shape, from the Boltzmann equation itself
 
 ![The page boltzmannStudio with a satellite at Mach 3.8](docs/boltzmannStudio.png)
 
-boltzmannFoam is a deterministic solver of the Boltzmann equation for hard spheres and variable hard
-spheres on arbitrary three-dimensional OpenFOAM meshes. It is organised like dsmcFoam: a case gives the geometry and
+boltzmannFoam is a deterministic solver of the Boltzmann equation for a single monatomic gas
+on arbitrary three-dimensional OpenFOAM meshes. It is organised like dsmcFoam: a case gives the geometry and
 the mesh, the patch types, the molecule and the free stream, and the solver returns the same
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
 cell, so there is no statistical noise and nothing to average. The native OpenFOAM solver runs on the CPU.
 
-**Version 0.15.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
+**Version 0.15.1.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
 with the AI assistants Claude and Codex. Bijan Goshayeshi contributed the initial-moment fit,
 the steady jump-flux limiter and the positive time-step algorithm.
 
-New in 0.15: the heat flux at a stagnation point on a plane of symmetry, loads next to corners of the wall,
-flows that choke converge with the default settings, and a gas at rest starts right from a file. What changed
+The native solver now offers **ten collision choices**. The new models are Variable Soft Sphere
+(VSS), Generalized Soft Sphere (GSS) for nonpolar gases and classical Lennard–Jones 12–6.
+Choose a model in boltzmannStudio, with the command line or in an OpenFOAM case.
+The [model guide](docs/collision-models.md) explains the parameters and gives three argon examples.
+See [validation and limits](docs/release-0151.md) for the checks on this release.
+
+Version 0.15 improved the heat flux on symmetry planes and the loads near wall corners.
+Choked flows converge with the default settings, and a gas at rest starts from a file. What changed
 and by how much is in [CHANGES.md](CHANGES.md).
 
 [Compare cavity accuracy and timing with the Perspective](https://ehsan-roohi.github.io/Boltzmann-SI/boltzmannFoam/results-0.14/#perspective)
@@ -40,23 +46,23 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 ## Start
 
-Version 0.15 includes Ubuntu 24.04 binaries for OpenFOAM v1912. The installer selects
+Version 0.15.1 includes Ubuntu 24.04 binaries for OpenFOAM v1912. The installer selects
 an x86-64, AVX2/FMA or ARM64 build and checks its version and checksums. To use a separate
-prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.15.zip)
+prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.15.1.zip)
 or clone the tag. From the project directory run the last four commands below.
 
 ```sh
-git clone --branch v0.15 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git boltzmannFoam-0.15
-cd boltzmannFoam-0.15
-bash install.sh --prefix "$HOME/boltzmannFoam-015"
-export PATH="$HOME/boltzmannFoam-015/bin-links:$PATH"
+git clone --branch v0.15.1 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git boltzmannFoam-0.15.1
+cd boltzmannFoam-0.15.1
+bash install.sh --prefix "$HOME/boltzmannFoam-0151"
+export PATH="$HOME/boltzmannFoam-0151/bin-links:$PATH"
 boltzmannRun --version
 boltzmannRun grid-check --help
 ```
 
-The version command prints `0.15`. To rebuild from source, add `--compile` to the
-installation command. Version 0.14 of the native solver was also tested with OpenFOAM v2512 on Linux.
-See [release checks and known limits](docs/release-015.md).
+The version command prints `0.15.1`. To rebuild from source, add `--compile` to the
+installation command. Version 0.15.1 of the native solver was also tested with OpenFOAM v2512 on Linux.
+See [release checks and known limits](docs/release-0151.md).
 
 In the same shell, try the following commands.
 
@@ -76,12 +82,15 @@ docker run --rm -p 127.0.0.1:8765:8765 -v "$HOME/boltzmannRuns:/root/boltzmannRu
 and open <http://localhost:8765>.
 
 [LAPTOP.md](LAPTOP.md) has every step, says what has been tried and what not, and how good the
-automatic grids are. Seven methods can be chosen for the same body:
+automatic grids are. Ten methods can be chosen for the same body.
 
 | `BinaryCollisionModel` | collisions |
 |---|---|
 | `HardSphere` | full Boltzmann integral, fast spectral method |
 | `VariableHardSphere` | the same for a viscosity that goes with a power of the temperature, as most DSMC programs have it |
+| `VariableSoftSphere` | VSS with a scattering exponent and a power-law total cross section |
+| `GeneralizedSoftSphere` | nonpolar Fan GSS with two energy powers |
+| `LennardJones` | classical scattering from the 12–6 potential at finite impact cutoff |
 | `CarlemanHardSphere` | full Boltzmann integral, pairs of discrete velocities |
 | `Shakhov`, `EllipsoidalBGK`, `BGK` | relaxation models |
 | `NoBinaryCollision` | none, free-molecular flow |
@@ -97,7 +106,7 @@ What follows is for those who set up their own cases, or change the code.
 | start | dsmcInitialise, system/dsmcInitialiseDict | boltzmannInitialise, system/boltzmannInitialiseDict |
 | boundary data | boundaryT, boundaryU | the same, and optionally boundaryRhoN |
 | solver | dsmcFoam | boltzmannFoam |
-| collisions | BinaryCollisionModel | BinaryCollisionModel: HardSphere, VariableHardSphere, CarlemanHardSphere, Shakhov, EllipsoidalBGK, BGK, NoBinaryCollision |
+| collisions | BinaryCollisionModel | BinaryCollisionModel: HardSphere, VariableHardSphere, VariableSoftSphere, GeneralizedSoftSphere, LennardJones, CarlemanHardSphere, Shakhov, EllipsoidalBGK, BGK, NoBinaryCollision |
 | walls | WallInteractionModel | MaxwellianThermal, SpecularReflection, MixedDiffuseSpecular; other models on single patches with patchWallInteractionModels |
 | inflow | InflowBoundaryModel FreeStream | the same, face by face if wanted |
 | openings with a pressure | dsmcFoam+: dsmcWangPressureInlet and others | InflowBoundaryModel SubsonicPressure |
@@ -290,7 +299,7 @@ headers `BoltzmannCloud.H`, `VelocityGrid.H` and `HardSphere.H`.
   spacing of the nodes. It is split off. For hard spheres the gain of its collisions
   with the other molecules is an integral over a plane for every node (Carleman), and
   no node has to resolve the beam; see `HardSphere.H`.
-- **Steady iteration.** Start with the Shakhov model, then full evaluations only in
+- **Steady iteration for power-law kernels.** Start with the Shakhov model, then full evaluations only in
   cells whose f has changed, cheap steps in between (for the Carleman kernel the
   predictor of HS 0.7, `surrogate Shakhov` and `fullInterval`), and an implicit step
   of the conservation laws that removes the slow modes at small Knudsen number. None

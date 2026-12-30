@@ -14,12 +14,12 @@ much it needs. Inside Windows, Ubuntu gets half of the memory unless it is told 
 restart, open "Ubuntu" from the start menu and choose a name and a password. Then go on as
 under Ubuntu. Files of Windows are in `/mnt/c/Users/<you>/`.
 
-**Ubuntu 24.04.** Open the extracted [0.15 directory](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.15).
+**Ubuntu 24.04.** Open the extracted [0.15.1 directory](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.15.1).
 
-    bash install.sh --prefix "$HOME/boltzmannFoam-015"
-    export PATH="$HOME/boltzmannFoam-015/bin-links:$PATH"
+    bash install.sh --prefix "$HOME/boltzmannFoam-0151"
+    export PATH="$HOME/boltzmannFoam-0151/bin-links:$PATH"
 
-Run `boltzmannRun --version` to check that the output is `0.15`.
+Run `boltzmannRun --version` to check that the output is `0.15.1`.
 The installer gets OpenFOAM v1912 from Ubuntu and verifies the matching double-precision
 programs. Use `--compile` to rebuild the programs and library from source.
 Installing missing system packages requires administrator access.
@@ -35,7 +35,7 @@ For an existing OpenFOAM environment, use the build instructions in README.md.
 and open <http://localhost:8765>.
 
 The source build for the new wedge checks used OpenFOAM v2512 on Linux x86-64.
-The Ubuntu packages target OpenFOAM v1912. See the [release notes](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.15) for the platforms tested.
+The Ubuntu packages target OpenFOAM v1912. See the [release notes](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.15.1) for the platforms tested.
 
 ## Use
 
@@ -72,7 +72,7 @@ With Docker, start a shell in the folder with the case and load `/opt/boltzmannF
 | choice | what is there |
 |---|---|
 | bodies | 7 solids, 6 plane shapes, every four-digit NACA aerofoil, any closed STL file, any closed line of x y points |
-| methods | `HardSphere`, `VariableHardSphere` and `CarlemanHardSphere` (full Boltzmann integral), `Shakhov`, `EllipsoidalBGK`, `BGK` (models), `NoBinaryCollision` (free molecules) |
+| methods | `HardSphere`, `VariableHardSphere`, `VariableSoftSphere`, `GeneralizedSoftSphere`, `LennardJones` and `CarlemanHardSphere` (full Boltzmann integral), `Shakhov`, `EllipsoidalBGK`, `BGK` (models), `NoBinaryCollision` (free molecules) |
 | gas | Ar, He, Ne, Kr, Xe; N2 and air as gases without rotation |
 | walls | one temperature, diffuse or partly specular (`--accommodation`) |
 | flow | from the side of x, any speed, any angle of attack |
@@ -80,6 +80,9 @@ With Docker, start a shell in the folder with the case and load `/opt/boltzmannF
 The page and `boltzmannRun` are for flow around a body. Flow inside channels, several walls at
 different temperatures, unsteady runs and everything else that `boltzmannFoam` can do need a
 case of their own; start from `tutorials/`.
+
+Use the [collision model guide](docs/collision-models.md) to select VSS, GSS or Lennard–Jones in Studio or on the command line.
+For the pair potentials, the diameter is the potential length σ. Use `--density` to compare cases at the same density.
 
 Which method? `VariableHardSphere` has the viscosity of the gas (for argon it goes with the power
 0.81 of the temperature) in the full Boltzmann integral: take it to compare with measurements or

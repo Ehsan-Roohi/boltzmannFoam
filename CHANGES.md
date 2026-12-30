@@ -1,5 +1,15 @@
 # Changes
 
+## 0.15.1
+
+The native CPU solver now supports three more elastic collision laws. The command line, Studio
+and OpenFOAM dictionaries accept VariableSoftSphere, GeneralizedSoftSphere and LennardJones.
+See [collision parameters and examples](docs/collision-models.md) and [the validation notes](docs/release-0151.md).
+
+The startup diagnostic caps the perturbation so the trial distribution stays positive in the tails.
+The physical time step and acceptance thresholds are unchanged. Rebuild the native library and the
+applications together if compiling from source. The Ubuntu installer checks for version 0.15.1.
+
 ## 0.15
 
 Four corrections of the native solver, each with a check in `tests/Alltest` that fails without it: planes of symmetry, a gas at
