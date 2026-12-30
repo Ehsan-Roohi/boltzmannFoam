@@ -5,7 +5,7 @@ those of the case `ramp-0.5pa-fine` of [A. Divazi](https://github.com/A-Divazi/d
 of 1.7 is beyond what a stream of this Mach number can pass once a shock stands in the channel (1.3), so the steady flow is
 subsonic nearly everywhere, with 3.9 times the density of the stream on average, and the shock stands at the inlet.
 
-    ./Allrun            # 235 steps, 8 minutes on one core with 0.14 and the change of its acceleration
+    ./Allrun            # 235 steps, 8 minutes on one core with 0.15
 
 The way there is long, because the shock has to run through the whole channel. Look at `Mass balance` in the log: while
 it is above 0.01 the channel still fills up, and the fields are no solution. A DSMC run from the same uniform start

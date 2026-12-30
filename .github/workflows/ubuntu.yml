@@ -2,7 +2,7 @@ name: Ubuntu 24.04 builds
 on:
   workflow_dispatch:
   push:
-    branches: ['build/v0.14-packaged']
+    branches: ['build/v0.15-packaged']
 permissions:
   contents: read
 jobs:
@@ -61,7 +61,7 @@ jobs:
           python3 tests/testConservationOptions.py
           python3 tests/testCavityD1.py
           python3 tests/test_grid_check.py
-          test "$("$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version)" = 0.14
+          test "$("$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version)" = 0.15
           "$RUNNER_TEMP/bf/bin-links/boltzmannRun" grid-check --help >/dev/null
       - name: Pack the tested files
         shell: bash
@@ -106,7 +106,7 @@ jobs:
           source "$prefix/env.sh"
           "$prefix/bin-links/boltzmannRun" --help >/dev/null
           "$prefix/bin-links/boltzmannStudio" --help >/dev/null
-          test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.14
+          test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.15
           "$prefix/bin-links/boltzmannRun" grid-check --help >/dev/null
           python3 tests/conservation.py "$RUNNER_TEMP/box"
       - name: Check the generic x86-64 fallback without the optimized package

@@ -10,9 +10,13 @@ the mesh, the patch types, the molecule and the free stream, and the solver retu
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
 cell, so there is no statistical noise and nothing to average. The native OpenFOAM solver runs on the CPU.
 
-**Version 0.14.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
+**Version 0.15.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
 with the AI assistants Claude and Codex. Bijan Goshayeshi contributed the initial-moment fit,
 the steady jump-flux limiter and the positive time-step algorithm.
+
+New in 0.15: the heat flux at a stagnation point on a plane of symmetry, loads next to corners of the wall,
+flows that choke converge with the default settings, and a gas at rest starts right from a file. What changed
+and by how much is in [CHANGES.md](CHANGES.md).
 
 [Compare cavity accuracy and timing with the Perspective](https://ehsan-roohi.github.io/Boltzmann-SI/boltzmannFoam/results-0.14/#perspective)
 or [inspect grid sensitivity for the wedge, cavity and X-38](https://ehsan-roohi.github.io/Boltzmann-SI/boltzmannFoam/results-0.14/).
@@ -36,23 +40,23 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 ## Start
 
-Version 0.14 includes Ubuntu 24.04 binaries for OpenFOAM v1912. The installer selects
+Version 0.15 includes Ubuntu 24.04 binaries for OpenFOAM v1912. The installer selects
 an x86-64, AVX2/FMA or ARM64 build and checks its version and checksums. To use a separate
-prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/download/v0.14/boltzmannFoam-0.14.zip)
+prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/download/v0.15/boltzmannFoam-0.15.zip)
 or clone the tag. From the project directory run the last four commands below.
 
 ```sh
-git clone --branch v0.14 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git boltzmannFoam-0.14
-cd boltzmannFoam-0.14
-bash install.sh --prefix "$HOME/boltzmannFoam-014"
-export PATH="$HOME/boltzmannFoam-014/bin-links:$PATH"
+git clone --branch v0.15 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git boltzmannFoam-0.15
+cd boltzmannFoam-0.15
+bash install.sh --prefix "$HOME/boltzmannFoam-015"
+export PATH="$HOME/boltzmannFoam-015/bin-links:$PATH"
 boltzmannRun --version
 boltzmannRun grid-check --help
 ```
 
-The version command prints `0.14`. To rebuild from source, add `--compile` to the
-installation command. The native solver was also tested with OpenFOAM v2512 on Linux.
-See [release checks and known limits](docs/release-014.md).
+The version command prints `0.15`. To rebuild from source, add `--compile` to the
+installation command. Version 0.14 of the native solver was also tested with OpenFOAM v2512 on Linux.
+See [release checks and known limits](docs/release-015.md).
 
 In the same shell, try the following commands.
 
@@ -261,6 +265,9 @@ headers `BoltzmannCloud.H`, `VelocityGrid.H` and `HardSphere.H`.
   Specular walls and symmetry planes in any direction: exact on a normal along an
   axis, otherwise by interpolation with the fluxes of mass, energy and tangential
   momentum restored (HS 0.7).
+  Behind a symmetry plane normal to an axis lies the mirror image of the cell in
+  front of it, in the gradient and in the limiter (`imageCells no` leaves that out).
+  The heat at a stagnation point on the plane needs it.
 - **Collisions, HardSphere.** The full hard-sphere integral by the fast spectral
   method (Mouhot and Pareschi 2006), with a kernel fixed by diameter and mass. The
   number of Fourier modes is chosen cell by cell from the local temperature and
@@ -403,6 +410,20 @@ six cases of A. J. Lofthouse's thesis: `docs/wedge_tip.md`.
 | `EllipsoidalBGK`, same viscosity | +5.8 % | +7.7 % | | |
 | `HardSphere` | -17.4 % | -19.5 % | | |
 
+The same gas around the cylinder at Mach 10 down to Kn 0.002, `VariableHardSphere`, 19 209 velocity nodes, half of the
+flow on meshes whose first cell is one mean free path of the gas at the wall thick. The reference is SPARTA.
+[Profiles, all numbers and the comparison with Lofthouse's thesis](https://ehsan-roohi.github.io/Boltzmann-SI/boltzmannFoam/).
+
+| Kn | cells | first cell | drag [N/m] | SPARTA | difference | stagnation heat flux [kW/m^2] | SPARTA | difference |
+|---|---|---|---|---|---|---|---|---|
+| 0.25 | 2376 | 0.7 mm | 2.061 | 2.062 | 0.0 % | 5.77 | 5.80 | -0.4 % |
+| 0.05 | 3360 | 0.15 mm | 8.809 | 8.775 | +0.4 % | 15.55 | 15.62 | -0.4 % |
+| 0.01 | 4352 | 0.055 mm | 39.57 | 39.1 | +1.2 % | 37.65 | 37.6 | +0.1 % |
+| 0.002 | 5120 | 0.012 mm | 186.2 | 184.2 | +1.1 % | 87.28 | 86.4 | +1.0 % |
+
+With cells of 1 mm at the wall, as `boltzmannRun` makes them for this body with quality `normal`, the stagnation heat flux
+at Kn 0.01 and 0.002 came out 7 and 38 % too high.
+
 The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
 takes that away, drag and heat of a cylinder at Mach 3 and Kn 0.5 change by 0.05 and 0.02 %.
 
@@ -467,7 +488,11 @@ heat.
 
 - One monatomic gas. No mixtures, internal energy or reactions. The full integral is there
   for hard spheres and variable hard spheres, not for other potentials.
-- Tested with OpenFOAM v1912, on CPUs; with v2412 only one run.
+- Tested with OpenFOAM v1912, on CPUs. With v2412 only the checks of a gas at rest and of a plane of symmetry have been run
+  with this version.
+- The meshes of `boltzmannRun` and `boltzmannStudio` do not follow the thin layer of dense gas at a cold wall below Kn 0.05.
+  The heat to a blunt nose is then too high, see the cylinder at Mach 10 above; the summary of a run says how thick the
+  first cell is. For heat at small Knudsen numbers make a mesh that starts with one mean free path of the gas at the wall.
 - Oblique specular walls keep the fluxes exactly but the shape of f only
   approximately. The one-sided fluxes at oblique walls that are partly specular are
   not corrected. Coupled patches: processor and translational cyclic.

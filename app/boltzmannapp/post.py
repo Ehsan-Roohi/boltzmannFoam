@@ -171,12 +171,13 @@ def summary(problem, parts, tot, solver=None, cells=None):
     if len(parts) > 1:
         s += [row(n, o) for n, o in parts.items()]
     s.append(row('all', tot))
-    r = problem.h/problem.lam
+    r, w = problem.h/problem.lam, problem.first/problem.lamw
     s.append('')
-    if I['method'] != 'NoBinaryCollision' and problem.M > 1.2 and r > .9:
-        s.append('Note: the cells next to the body are %.1f mean free paths of the free stream long, and the shock' % r)
-        s.append('layer is only a few cells thick. Heat to a blunt nose can then come out 20 % too high. Compare')
-        s.append('with a finer quality.')
+    if I['method'] != 'NoBinaryCollision' and problem.M > 1.2 and (r > .9 or w > 5):
+        s.append('Note: the cells next to the body are %.2g mean free paths of the free stream long, and the first one at' % r)
+        s.append('the wall is %.2g mean free paths of the gas in front of a blunt nose thick. The heat there can then come' % w)
+        s.append('out too high, on a cylinder at Mach 10 by 7 % with 17 and by 38 % with 82 of these. Compare with a finer')
+        s.append('quality.')
     if I['gas'] in ('N2', 'air'):
         s.append('Note: %s is treated as a monatomic gas, without rotation of the molecules.' % I['gas'])
     return '\n'.join(s) + '\n'

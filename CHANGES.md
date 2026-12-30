@@ -1,6 +1,45 @@
 # Changes
 
-## After 0.14: corners in layers of stretched cells
+## 0.15
+
+Four corrections of the native solver, each with a check in `tests/Alltest` that fails without it: planes of symmetry, a gas at
+rest that is read from a file, corners in layers of stretched cells, and flows that take a long way to the steady state. The
+installer brings programs with all four. What the build checks and what stays open is in
+[the notes on this version](docs/release-015.md).
+
+### Planes of symmetry
+
+- Behind every face of a plane of symmetry now lies the mirror image of the cell in front of it, f with the velocity normal to the
+  plane reversed. The image takes part in the gradient and in the limiter like a cell of the other half of the gas. Until now the face
+  value of the molecules that arrive at such a plane was extrapolated from one side, while every other face has a cell on both.
+  Total loads hardly notice it, the stagnation point does. Cylinder at Mach 10 and Kn 0.01, Shakhov model, 60 x 64 cells for one
+  half: heat to the wall face next to the plane 4.1 % too low and to the second one 0.8 % too high against the whole circle without a
+  plane; with the images both differ by less than 0.05 %.
+- This holds for planes normal to an axis whose nodes map onto each other and for the schemes with gradients (`vanAlbada`, `vanLeer`,
+  `linearUpwind`). `imageCells no` in `solution` gives the scheme as it was. A run needs the memory of one more layer of cells at these planes.
+- Loads of the Mach 10 cylinder of Lofthouse (argon, VHS, full integral) on meshes that start with one mean free path of the gas at the
+  wall, against DSMC with SPARTA:
+
+  | Kn | cells of one half | first cell | drag | stagnation heat flux |
+  |---|---|---|---|---|
+  | 0.25 | 2376 | 0.7 mm | 0.0 % | -0.4 % |
+  | 0.05 | 3360 | 0.15 mm | +0.4 % | -0.4 % |
+  | 0.01 | 4352 | 0.055 mm | +1.2 % | +0.1 % |
+  | 0.002 | 5120 | 0.012 mm | +1.1 % | +1.0 % |
+
+- The mesh of `boltzmannRun` does not follow the gas at the wall that far. With quality `normal` its first cell is 1 mm thick at each of
+  these Knudsen numbers. At Kn 0.01 and 0.002 that gave 7 and 38 % too much heat at the stagnation point. The summary of a run now
+  names the thickness of the first cell in mean free paths of the gas in front of a blunt nose.
+
+### A gas at rest that is read from a file
+
+- A gas at rest that starts from a file of `boltzmannInitialise` starts right. The momentum of such a gas is not zero but the rounding of
+  zero; it moved the centre of the velocity grid in its last digits, the order of nodes with equal components changed, and the values of the
+  file went to other nodes. Case A of `scanlon2010` started from 378 K in place of 273 K. Whether it happened depended on the rounding
+  of a build: the packaged programs of 0.12.1 and 0.14 both did it, the build of the published run of case A (`results/logs-0.12.1`)
+  did not. A gas that moves, or a uniform start, was not touched by this.
+
+### Corners in layers of stretched cells
 
 - At a corner of the wall the layers of cells next to it bend, and the next cell of a layer lies off the straight line through the
   last two. The gradient took that for a change of f along the layer. At the end of the ramp in the tutorial `rampMach3.2`
@@ -27,7 +66,7 @@
   the steady solution move the loads by 0.3 % at most, as they do without the change, with and without `positiveTimeStep`.
   `tests/Alltest` checks the corner of the ramp; without the change that check fails.
 
-## After 0.14: flows that take a long way to the steady state
+### Flows that take a long way to the steady state
 
 - The macroscopic acceleration starts with short steps and finds their length by itself. A new entry
   `macroCFLStart` (10) of `solution` is the CFL number of the first step. A step that asks for more than a cell may take
