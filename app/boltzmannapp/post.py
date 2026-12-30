@@ -144,7 +144,14 @@ def summary(problem, parts, tot, solver=None, cells=None):
     per = '' if problem.dim == 3 else ' per metre of depth'
     s = ['boltzmannFoam: %s' % problem.name, '']
     a = lambda k, v: s.append('%-26s %s' % (k, v))
-    a('gas', '%s as hard spheres' % I['gas'] if problem.omega == .5 else '%s, viscosity ~ T^%g' % (I['gas'], problem.omega))
+    if I['method'] in ('GeneralizedSoftSphere', 'LennardJones'):
+        a('gas', '%s, %s, sigma %g m, epsilon/k %g K, nominal Kn based on sigma' % (I['gas'], I['method'], problem.d, I['epsilon_over_k']))
+    else:
+        a('gas', '%s as hard spheres' % I['gas'] if problem.omega == .5 and I['method'] != 'VariableSoftSphere' else '%s, viscosity ~ T^%g' % (I['gas'], problem.omega))
+    if I.get('scattering_alpha') is not None:
+        a('scattering exponent', str(I['scattering_alpha']))
+    if I.get('b_max_sigma') is not None:
+        a('impact cutoff / sigma', str(I['b_max_sigma']))
     a('method', '%s, %s' % (I['method'], problem_method(I['method'])))
     a('Mach number', '%.4g   (%.5g m/s, %.4g K)' % (problem.M, problem.U, problem.T))
     a('Knudsen number', '%.4g   (mean free path %.4g m, length %.4g m)' % (problem.kn, problem.lam, problem.lref))

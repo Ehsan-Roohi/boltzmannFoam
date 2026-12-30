@@ -8,7 +8,7 @@ extrapolation), and the error of the last run: its distance from the limit with 
 on the first mesh gives the share of the velocity grid; if that is too large, all further runs have the
 closer nodes.
 
-With a full collision integral the meshes are compared with the Shakhov model of the same viscosity,
+For power-law collision kernels the meshes are compared with the Shakhov model of the same viscosity,
 which is much cheaper and has nearly the same discretisation error. The full integral is then computed
 once, on the coarsest mesh but the first that will do, and gets the distance of the model from its limit
 on that mesh. For a cylinder at Mach 3 and Kn 0.5 this gave the same drag within 0.02 % and the same heat
@@ -53,10 +53,10 @@ def study(arguments, case, target, prepare, follow, say=print, most=None):
     k = dict(arguments)
     cores = k.pop('cores', None) or run.cores()
     first = setup.Problem(**k)
-    full = first.input['method'] in setup.FULL
+    full = first.input['method'] in setup.FULL and first.input['method'] not in setup.PAIR
     k['method'] = 'Shakhov' if full else first.input['method']
     if full:
-        k.update(omega=first.omega, tref=first.Tref, diameter=first.d)
+        k.update(omega=first.omega, tref=first.Tref, diameter=first.d, scattering_alpha=first.input['scattering_alpha'])
     k['still'] = min(first.Q['steady'], target/10)
     r, most = (1.5, most or 5) if first.dim == 2 else (1.35, most or 4)
     rows, cases, last, short = [], [], None, ''

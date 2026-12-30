@@ -52,6 +52,7 @@
 #include "angularRule.H"
 #include "fftwTraits.H"
 #include "radialIntegral.H"
+#include "pairPotential.H"
 #include <array>
 #include <complex>
 #include <vector>
@@ -104,10 +105,15 @@ private:
     static int wrap(const int i, const int n) { return i <= n/2 ? i : i - n; }
 
     void setShift();
+    void setPotential(const pairPotential&,const std::vector<int>&);
 
     //- phi, psi and beta for a cross-section that goes with g^(-2 s); slot has
     //  the place of each direction of the rule among those evaluated, or -2
-    void setKernel(const double s, const int terms, const std::vector<int>& slot);
+    void setKernel
+    (
+        const double s, const int terms, const std::vector<int>& slot,
+        const double alpha
+    );
 
 public:
 
@@ -121,7 +127,9 @@ public:
         const angularRule& rule,
         const std::array<bool,3>& even = {{false, false, false}},
         const double s = 0,         // cross-section ~ g^(-2 s), 0 to 1/2
-        const int terms = 1         // of the kernel, see above
+        const int terms = 1,        // of the kernel, see above
+        const double alpha = 1,     // VSS angular exponent, 1 recovers VHS
+        const pairPotential* potential = nullptr
     );
 
     //- Gain and loss frequency on the Nv^3 cube.

@@ -1,3 +1,0 @@
-ef2db15d379b091c8bdbc4611109392ef4bafe25
--O3 -march=armv8-a
-DP

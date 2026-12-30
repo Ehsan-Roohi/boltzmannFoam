@@ -26,8 +26,11 @@ def parser():
     p.add_argument('--method', choices=list(setup.METHODS), help='[%s]' % D['method'])
     p.add_argument('--quality', choices=list(setup.QUALITY), help='[%s]' % D['quality'])
     p.add_argument('--gas', choices=list(setup.GAS), help='[Ar]')
-    p.add_argument('--omega', type=float, help='exponent of the viscosity, mu ~ T^omega, for VariableHardSphere [that of the gas, 0.81 for argon] and the relaxation models [0.5, hard spheres]')
-    p.add_argument('--diameter', type=float, help='diameter of the molecules in m, at the temperature --tref if omega is not 0.5 [that of the gas]')
+    p.add_argument('--scattering-alpha', type=float, help='soft-sphere scattering exponent in [1,2], VSS default 1.4 and GSS default 1.5')
+    p.add_argument('--epsilon-over-k', type=float, help='pair energy scale in kelvin, GSS or LennardJones [Ar 119.8]')
+    p.add_argument('--b-max-sigma', type=float, help='LennardJones impact parameter cutoff in sigma [3.5]')
+    p.add_argument('--omega', type=float, help='exponent of the viscosity, mu ~ T^omega, for VHS or VSS [that of the gas, 0.81 for argon] and the relaxation models [0.5, hard spheres]')
+    p.add_argument('--diameter', type=float, help='diameter in m (GSS/LJ sigma, Ar 3.405e-10), at the temperature --tref if omega is not 0.5 [that of the gas]')
     p.add_argument('--tref', type=float, help='temperature in K that the diameter belongs to [273]')
     p.add_argument('--temperature', type=float, help='of the free stream in K [%g]' % D['temperature'])
     p.add_argument('--wall', type=float, help='temperature of the wall in K [%g]' % D['wall'])
@@ -93,6 +96,8 @@ def main(argv=None):
             if not a['yes'] or not os.path.exists(os.path.join(case, 'constant/boltzmannProperties')):
                 sys.exit('The folder %s exists. Give another one with --case, or --yes to overwrite a run.' % case)
             shutil.rmtree(case)
+        if p.input['method'] in setup.PAIR:
+            say('Pair potential. Kn and the quoted mean free path use the nominal area pi*sigma^2. Use --density to match gas density.')
         say('%s: Mach %.3g (%.0f m/s), mean free path %.3g m, Knudsen number %.3g, %s' % (p.name, p.M, p.U, p.lam, p.kn, p.input['method']))
         if p.cut:
             say('symmetric about %s: %s of the flow is computed' % (' and '.join('xyz'[c] + ' = 0' for c in p.cut), {1: 'one half', 2: 'a quarter'}[len(p.cut)]))

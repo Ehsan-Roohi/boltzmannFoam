@@ -110,6 +110,9 @@ private:
 
         //- Reference temperature of the molecular diameter
         const scalar Tref_;
+        const scalar scatteringAlpha_;
+        const scalar angularTransport_;  // 1 - E[P2(cos chi)]
+
 
         collisionProjection projection_;
 
@@ -267,10 +270,12 @@ public:
         const dictionary& coeffDict() const;
 
         //- Viscosity at theta = R T
-        scalar mu(const scalar theta) const;
+        virtual scalar mu(const scalar theta) const;
 
         //- Temperature that the diameter of the molecules belongs to
         scalar Tref() const { return Tref_; }
+        scalar scatteringAlpha() const { return scatteringAlpha_; }
+        scalar angularTransport() const { return angularTransport_; }
 
 
     // Member Functions

@@ -1774,6 +1774,7 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
             // The Carleman kernel is cheap on the lattices that it is used on
             binaryCollision().type() == "HardSphere"
          || binaryCollision().type() == "VariableHardSphere"
+         || binaryCollision().type() == "VariableSoftSphere"
           ? "Shakhov" : "none"
         )
     );
@@ -1786,6 +1787,10 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
         const word name(surrogate + "Coeffs");
         dictionary coeffs(d.subOrEmptyDict(name));
         if (!coeffs.found("Tref")) coeffs.set("Tref", binaryCollision().Tref());
+        if (binaryCollision().type() == "VariableSoftSphere")
+        {
+            coeffs.set("scatteringAlpha", binaryCollision().scatteringAlpha());
+        }
         d.set(name, coeffs);
         surrogateModel_ =
             BinaryCollisionModel<BoltzmannCloud<ParcelType>>::New

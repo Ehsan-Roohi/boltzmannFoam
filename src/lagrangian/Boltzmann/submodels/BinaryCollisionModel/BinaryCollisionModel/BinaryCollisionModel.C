@@ -26,6 +26,8 @@ Foam::BinaryCollisionModel<CloudType>::BinaryCollisionModel(CloudType& owner)
     owner_(owner),
     coeffDict_(dictionary::null),
     Tref_(273),
+    scatteringAlpha_(1),
+    angularTransport_(1),
     projection_(collisionProjection::none),
     rawDefect_(0),
     cellDefect_(0),
@@ -48,6 +50,18 @@ Foam::BinaryCollisionModel<CloudType>::BinaryCollisionModel
     owner_(owner),
     coeffDict_(dict.subOrEmptyDict(type + "Coeffs")),
     Tref_(coeffDict_.getOrDefault<scalar>("Tref", 273)),
+    scatteringAlpha_
+    (
+        type == "VariableSoftSphere"
+      ? coeffDict_.get<scalar>("scatteringAlpha")
+      : coeffDict_.getOrDefault<scalar>("scatteringAlpha", type=="GeneralizedSoftSphere" ? 1.5 : 1.)
+    ),
+    angularTransport_
+    (
+        scatteringAlpha_ >= 1
+      ? 6*scatteringAlpha_/((scatteringAlpha_ + 1)*(scatteringAlpha_ + 2))
+      : 1
+    ),
     projection_
     (
         collisionProjectionNames
@@ -61,7 +75,21 @@ Foam::BinaryCollisionModel<CloudType>::BinaryCollisionModel
     limited_(0),
     failed_(0),
     work_(owner.velocityGrid().size())
-{}
+{
+    if (!std::isfinite(scatteringAlpha_) || scatteringAlpha_ < 1 || scatteringAlpha_ > 2)
+    {
+        FatalIOErrorInFunction(coeffDict_)
+            << "This VSS implementation requires 1 <= scatteringAlpha <= 2"
+            << exit(FatalIOError);
+    }
+    if (scatteringAlpha_ != 1 && type != "VariableSoftSphere" && type != "GeneralizedSoftSphere"
+        && type != "Shakhov" && type != "BGK" && type != "EllipsoidalBGK")
+    {
+        FatalIOErrorInFunction(coeffDict_)
+            << "Use VariableSoftSphere for anisotropic scattering"
+            << exit(FatalIOError);
+    }
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -100,7 +128,8 @@ Foam::scalar Foam::BinaryCollisionModel<CloudType>::mu(const scalar theta) const
     const typename CloudType::parcelType::constantProperties& cP =
         owner_.constProps(0);
 
-    return cP.muRef(Tref_)*::pow(theta/(cP.R()*Tref_), cP.omega());
+    // VHS higher-Sonine estimate with the VSS first-Sonine angular ratio.
+    return cP.muRef(Tref_)*::pow(theta/(cP.R()*Tref_), cP.omega())/angularTransport_;
 }
 
 
@@ -744,6 +773,7 @@ void Foam::BinaryCollisionModel<CloudType>::audit
     auto rate = [&](const bool heat)
     {
         scalarField p(n);
+        scalar amplitude = eps;
         forAll(p, k)
         {
             const vector C(r*(grid.c(k) - s.U));
@@ -751,7 +781,14 @@ void Foam::BinaryCollisionModel<CloudType>::audit
             p[k] =
                 heat ? C[d1]*(0.5*c2 - 2.5)
               : d2 >= 0 ? C[d1]*C[d2] : sqr(C[d1]) - c2/3;
-            f[k] = M[k]*(1 + eps*p[k]);
+            // A signed tail would be clipped by conserve() and bias the
+            // measured rates, especially for forward scattering. Keep
+            // the prescribed shape and reduce only the probe amplitude.
+            if (amplitude*mag(p[k]) > 0.5) amplitude = 0.5/mag(p[k]);
+        }
+        forAll(p, k)
+        {
+            f[k] = M[k]*(1 + amplitude*p[k]);
         }
         collide(f.cdata(), grid.state(f.cdata()), G.data(), nu.data());
         scalar num = 0, den = 0;
