@@ -54,6 +54,14 @@ echo "== the start of a run against its fields"
 python3 "$HERE/initialMoments.py" --work initialMoments | sed 's/^/  /'
 [ "${PIPESTATUS[0]}" = 0 ] || bad=1
 
+echo "== a gas at rest that is read from a file: the same nodes in the same order"
+python3 "$HERE/gasAtRest.py" --work gasAtRest | sed 's/^/  /'
+[ "${PIPESTATUS[0]}" = 0 ] || bad=1
+
+echo "== half of a flow with a plane of symmetry against the whole flow"
+python3 "$HERE/symmetryPlane.py" --work symmetryPlane | sed 's/^/  /'
+[ "${PIPESTATUS[0]}" = 0 ] || bad=1
+
 echo "== mass, momentum and energy that a steady flow leaves, limited one-sided fluxes"
 mkdir -p limitedFluxes
 echo retained > limitedFluxes/preserve.txt

@@ -114,6 +114,9 @@ Description
         cornerLayers    yes;            // at corners in layers of stretched
                                         // cells: differences along the layer,
                                         // see setLines(). vanAlbada, vanLeer
+        imageCells      yes;            // behind a symmetry plane normal to an
+                                        // axis: the mirror image of the cell,
+                                        // see setImages()
         acceleration    macroscopic;    // none | kinetic
         accelerationPatience 25;        // 0: keep it in any case
         macroCFL        1000;           // longest step of "macroscopic", in
@@ -328,6 +331,9 @@ private:
             //- The same on wall, inflow and symmetry faces, [face*nParcels + k]
             realList fb_;
 
+            //- What lies behind the symmetry planes with images, setImages()
+            realList image_;
+
             //- State of the gas in the cells
             scalarField rho_, theta_;
             vectorField U_;
@@ -479,6 +485,9 @@ private:
             //- First face of a patch in fb_ or in the halo arrays, -1 if none
             labelList bStart_, hStart_, facePatch_;
             label nBnd_, nHalo_;
+
+            //- First face of a symmetry plane in image_, -1 if it has no images
+            labelList iStart_;
 
             //- Coupled faces with another cell behind them
             label nLag_;
@@ -658,6 +667,10 @@ private:
         //  scheme or upwind ones, into res_; sets the outgoing face values
         void residualBin(const label b, const bool second);
         void setGradientVectors();
+
+        //- Symmetry planes as if the other half of the gas were there: behind
+        //  a face lies the mirror image of the cell in front of it
+        void setImages();
 
         //- Where the upwind difference is taken along a line of cells and not
         //  from the gradient: at corners in layers of stretched cells

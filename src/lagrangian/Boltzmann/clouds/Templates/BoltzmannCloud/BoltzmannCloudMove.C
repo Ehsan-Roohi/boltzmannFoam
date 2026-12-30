@@ -141,6 +141,7 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
     auto grd = [&](const label c) { return grad_.data() + std::size_t(3)*c*nk; };
     auto res = [&](const label c) { return res_.data() + std::size_t(c)*nk; };
     auto bnd = [&](const label i) { return fb_.data() + i*nK + k0; };
+    auto img = [&](const label i) { return image_.cdata() + i*nK + k0; };
     // Cell behind the upwind one on its line of cells, see setLines()
     auto behind = [&](const lineOfCells& l) -> const real*
     {
@@ -232,7 +233,9 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
             {
                 const real* __restrict__ fP = cell(fc[i]);
                 const real* __restrict__ fN =
-                    bStart_[patchi] >= 0
+                    iStart_[patchi] >= 0
+                  ? img(iStart_[patchi] + i)
+                  : bStart_[patchi] >= 0
                   ? bnd(bStart_[patchi] + i)
                   : halo_.cdata() + std::size_t(hStart_[patchi] + i)*nk;
                 real* __restrict__ g = grd(fc[i]);
@@ -254,7 +257,7 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
         // Left in, it follows its own extrapolation, slowly.
         forAll(bm, patchi)
         {
-            if (bStart_[patchi] < 0) continue;
+            if (bStart_[patchi] < 0 || iStart_[patchi] >= 0) continue;
             const labelUList& fc = bm[patchi].faceCells();
             const vectorField& p = pV.boundaryField()[patchi];
             const vectorField& S = Sf.boundaryField()[patchi];
@@ -469,7 +472,30 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
             real* __restrict__ r = res(P);
             const vec s(S[i]);
 
-            if (second)
+            if
+            (
+                second && iStart_[patchi] >= 0
+             && lim != transportScheme::linearUpwind
+            )
+            {
+                // As on an internal face half way to the image
+                const real* __restrict__ g = grd(P);
+                const real* __restrict__ fN = img(iStart_[patchi] + i);
+                const vec d(2*((X[i] - C[P]) & S[i])/magSqr(S[i])*S[i]);
+
+                #pragma omp simd
+                for (label k = 0; k < nk; ++k)
+                {
+                    const real phi = s.x*cx[k] + s.y*cy[k] + s.z*cz[k];
+                    const real df = fN[k] - fP[k];
+                    const real sP =
+                        2*(d.x*g[k] + d.y*g[nk+k] + d.z*g[2*nk+k]) - df;
+                    const real eP = fP[k] + limited(sP, df, fP[k], real(0.5));
+                    fF[k] = phi > 0 ? eP : fF[k];
+                    r[k] -= phi*fF[k];
+                }
+            }
+            else if (second)
             {
                 const real* __restrict__ g = grd(P);
                 const vec a(X[i] - C[P]);
@@ -617,10 +643,23 @@ void Foam::BoltzmannCloud<ParcelType>::setGradientVectors()
     const surfaceScalarField& A = mesh_.magSf();
     const fvBoundaryMesh& bm = mesh_.boundary();
 
+    // To the cell behind a coupled face, to the image behind a symmetry plane,
+    // to the centre of any other face; and the share of the gradient that the
+    // value there has
     auto toFace = [&](const label patchi) -> tmp<vectorField>
     {
         if (bm[patchi].coupled()) return bm[patchi].delta();
-        return bm[patchi].Cf() - vectorField(C, bm[patchi].faceCells());
+        tmp<vectorField> d
+        (
+            bm[patchi].Cf() - vectorField(C, bm[patchi].faceCells())
+        );
+        if (iStart_[patchi] < 0) return d;
+        const vectorField n(bm[patchi].nf());
+        return 2*(d & n)*n;
+    };
+    auto shareOf = [&](const label patchi, const scalar wp) -> scalar
+    {
+        return bm[patchi].coupled() ? 1 - wp : iStart_[patchi] < 0 ? 1 : 0.5;
     };
 
     symmTensorField dd(mesh_.nCells(), Zero);
@@ -639,7 +678,7 @@ void Foam::BoltzmannCloud<ParcelType>::setGradientVectors()
         const labelUList& fc = bm[patchi].faceCells();
         forAll(d, i)
         {
-            const scalar share = bm[patchi].coupled() ? 1 - wp[i] : 1;
+            const scalar share = shareOf(patchi, wp[i]);
             dd[fc[i]] += (share*a[i]/magSqr(d[i]))*sqr(d[i]);
         }
     }
@@ -661,8 +700,44 @@ void Foam::BoltzmannCloud<ParcelType>::setGradientVectors()
         vectorField& p = P.boundaryFieldRef()[patchi];
         forAll(d, i)
         {
-            const scalar share = bm[patchi].coupled() ? 1 - wp[i] : 1;
+            const scalar share = shareOf(patchi, wp[i]);
             p[i] = (share*a[i]/magSqr(d[i]))*(I[fc[i]] & d[i]);
+        }
+    }
+}
+
+
+template<class ParcelType>
+void Foam::BoltzmannCloud<ParcelType>::setImages()
+{
+    // At a symmetry plane the molecules that come back are those that arrive,
+    // mirrored. That alone leaves the face value of the arriving ones to an
+    // extrapolation from one side, while every other face has a cell on both.
+    // At the stagnation point of a blunt body, where the velocity along the
+    // wall changes its sign, the difference is of the order of the flow itself:
+    // the heat to the first cell was 4 % too low on a cylinder at Mach 10 and
+    // Kn 0.01, and right without the plane, on the whole circle.
+    //
+    // So behind each face lies the image of the cell in front of it, f with the
+    // velocity normal to the plane reversed. It takes part in the gradient and
+    // in the limiter like a cell of the other half of the gas. The images are
+    // those of the f at the start of a step, for all bins.
+    if (image_.empty()) return;
+    const std::size_t nk = grid_->size();
+    forAll(iStart_, patchi)
+    {
+        if (iStart_[patchi] < 0) continue;
+        const labelList& mirror = grid_->mirror(patchAxis_[patchi]);
+        const labelUList& fc = mesh_.boundary()[patchi].faceCells();
+        forAll(fc, i)
+        {
+            const real* __restrict__ f = f_.cdata() + std::size_t(fc[i])*nk;
+            real* __restrict__ to =
+                image_.data() + std::size_t(iStart_[patchi] + i)*nk;
+            for (std::size_t k = 0; k < nk; ++k)
+            {
+                to[k] = mirror[k] >= 0 ? f[mirror[k]] : real(0);
+            }
         }
     }
 }

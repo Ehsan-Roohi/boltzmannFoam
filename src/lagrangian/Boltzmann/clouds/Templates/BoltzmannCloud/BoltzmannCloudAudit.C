@@ -79,6 +79,7 @@ void Foam::BoltzmannCloud<ParcelType>::auditResidual()
     // Molecules that leave the gas, those that come back, and with both of them
     // the residual
     updateJumps();
+    setImages();
     for (label b = 0; b < grid_->nBins(); ++b)
     {
         collideBin(b);

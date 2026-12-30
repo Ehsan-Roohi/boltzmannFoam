@@ -277,6 +277,13 @@ void Foam::BoltzmannCloud<ParcelType>::setVelocityGrid()
     }
     dict.readIfPresent("centre", size.centre);
 
+    // A gas at rest leaves the rounding of its momentum here. The nodes of the
+    // distribution that is read from a file must be the same to the last digit
+    for (direction d = 0; d < 3; ++d)
+    {
+        if (mag(size.centre[d]) < 1e-9*aMax) size.centre[d] = 0;
+    }
+
     size.radius = max
     (
         (4.5 + 1.5*iso)*aMax + mag(s.U)/8,
@@ -578,6 +585,21 @@ void Foam::BoltzmannCloud<ParcelType>::setGeometry()
     const bool gradients =
         scheme_ != transportScheme::upwind
      && scheme_ != transportScheme::limitedLinear;
+
+    // Mirror images behind symmetry planes, on nodes that map onto each other
+    iStart_.setSize(bm.size(), -1);
+    label nImages = 0;
+    if (gradients && solution_.getOrDefault<Switch>("imageCells", true))
+    {
+        for (const label patchi : symmetryPatches_)
+        {
+            const label a = patchAxis_[patchi];
+            if (a < 0 || grid_->mirror(a).empty()) continue;
+            iStart_[patchi] = nImages;
+            nImages += bm[patchi].size();
+        }
+    }
+    image_.setSize(std::size_t(nImages)*nk);
     // limitedJumpFluxes() works in the room of the gradients
     grad_.setSize(gradients || limited_ ? 3*nC*nkMax_ : 0);
     res_.setSize(nC*nkMax_);
@@ -590,6 +612,7 @@ void Foam::BoltzmannCloud<ParcelType>::setGeometry()
         sizeof(real)
        *(
             scalar(f_.size()) + gain_.size() + nu_.size() + fb_.size()
+          + image_.size()
           + grad_.size() + res_.size() + df_.size() + 3.0*halo_.size()
         );
     Info<< "    arrays of the parcels: "
@@ -1062,6 +1085,7 @@ void Foam::BoltzmannCloud<ParcelType>::move()
     lag_ = 0;
 
     updateJumps();
+    setImages();
     if (positiveStep_) positiveTimeStep(rDeltaT);
     else for (label b = 0; b < grid_->nBins(); ++b) moveBin(b, rDeltaT);
 

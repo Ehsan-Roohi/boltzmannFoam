@@ -115,9 +115,11 @@ Foam::VelocityGrid<Real>::VelocityGrid
         {
             label dom = -1;
             scalar vm = -1;
+            // The first of equal components, whatever the rounding: the order
+            // of the nodes is also that of the values in a file
             for (direction d = 0; d < 3; ++d)
             {
-                if (geometricD[d] > 0 && mag(v[d]) > vm)
+                if (geometricD[d] > 0 && mag(v[d]) > vm + 1e-9*h_)
                 {
                     vm = mag(v[d]);
                     dom = d;
