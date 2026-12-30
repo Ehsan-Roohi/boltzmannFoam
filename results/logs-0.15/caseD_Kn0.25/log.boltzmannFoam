@@ -1,0 +1,1280 @@
+/*---------------------------------------------------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:                                        |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+Build  : OPENFOAM=1912 patch=200626
+Arch   : "LSB;label=32;scalar=64"
+Exec   : boltzmannFoam -parallel
+Date   : Dec 30 2026
+Time   : 11:46:03
+Host   : cloud machine, two cores
+PID    : 27319
+I/O    : uncollated
+Case   : caseD_cylinderKn0.25
+nProcs : 2
+Hosts  :
+(
+    (vm 2)
+)
+Pstream initialized with:
+    floatTransfer      : 0
+    nProcsSimpleSum    : 0
+    commsType          : nonBlocking
+    polling iterations : 0
+trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
+fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)
+allowSystemOperations : Allowing user-supplied system call operations
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+Create time
+
+Create mesh for time = 0
+
+
+Constructing boltzmannCloud 
+
+Constructing constant properties for
+    Ar
+Selecting InflowBoundaryModel FreeStream
+Velocity grid [m/s]
+    ball about (500 0 0), radius 5600, spacing 230
+    parcels per cell 30284 of a cube of 80^3 nodes with half width 9200
+    direction bins 60
+    3072 cells x 30284 parcels = 93032448 unknowns
+Selecting BinaryCollisionModel HardSphere
+    fast spectral method: modes per direction 7(16 24 32 40 48 64 80), cutoff 7200 m/s, Lebedev or product rule with 25 directions on the half sphere
+    at T = 500: stress relaxation 1, heat-flux relaxation 1.000001 of the exact rate, residue at equilibrium 3.6204563e-15
+    at T = 5493.0946: stress relaxation 0.99913036, heat-flux relaxation 0.99777367 of the exact rate, residue at equilibrium 1.277572e-13
+Selecting surrogate Shakhov
+Selecting WallInteractionModel MaxwellianThermal
+    arrays of the parcels: 2.3825459 GB in all
+Steady run: scheme vanAlbada, acceleration macroscopic, open domain
+
+Starting time loop
+
+Time = 1
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 1.4917607e-09 before the correction, 8.620703e-18 after it
+    Acceleration (steps, size)      = 5 0.79454061 at CFL 10
+    Change (rhoN, momentum, p)      = 6.8444605 9.035406 71.790168 largest at (-0.15198206 0.014967392 0.005)
+    Mass balance                    = 0.0070343003
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.4500158e+17
+    Mass in system                  = 4.2763605e-08
+    Average linear momentum         = (1.7149076e-22 4.0203893e-25 0)
+   |Average linear momentum|        = 1.7149123e-22
+    Average linear kinetic energy   = 2.3056971e-19
+    cylinder: force (0.013460184 -0.0010018783 0)  heat 15.265227
+
+ExecutionTime = 8.34 s  ClockTime = 13 s
+
+Time = 2
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.35755985 before the correction, 5.8410987e-15 after it
+    Loss frequency at its limit     = in 693 cells, the gain takes the rest
+    Acceleration (steps, size)      = 3 0.84278745 at CFL 10
+    Change (rhoN, momentum, p)      = 5.9104469 4.3448722 20.970058 largest at (-0.14453351 0.054399057 0.005)
+    Mass balance                    = 0.02015235
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.396787e+17
+    Mass in system                  = 4.2410698e-08
+    Average linear momentum         = (1.714484e-22 6.6623297e-25 0)
+   |Average linear momentum|        = 1.714497e-22
+    Average linear kinetic energy   = 2.3045564e-19
+    cylinder: force (0.010478611 -0.0021403621 0)  heat 10.412001
+
+ExecutionTime = 12.35 s  ClockTime = 19 s
+
+Time = 3
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.34036209 before the correction, 6.4162996e-15 after it
+    Loss frequency at its limit     = in 81 cells, the gain takes the rest
+    Acceleration (steps, size)      = 2 0.43323785 at CFL 10
+    Change (rhoN, momentum, p)      = 1.9297786 2.0584661 19.337337 largest at (-0.15432301 0.025476442 0.005)
+    Mass balance                    = 0.033870906
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.3700267e+17
+    Mass in system                  = 4.2233277e-08
+    Average linear momentum         = (1.7109141e-22 1.1770752e-24 0)
+   |Average linear momentum|        = 1.7109546e-22
+    Average linear kinetic energy   = 2.3024927e-19
+    cylinder: force (0.010579802 -0.0025892253 0)  heat 10.480446
+
+ExecutionTime = 16.89 s  ClockTime = 26 s
+
+Time = 4
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.31206613 before the correction, 4.8298751e-15 after it
+    Loss frequency at its limit     = in 26 cells, the gain takes the rest
+    Acceleration (steps, size)      = 3 0.5714766 at CFL 15
+    Change (rhoN, momentum, p)      = 2.5013945 2.1374301 19.605181 largest at (-0.15658211 0.025849077 0.005)
+    Mass balance                    = 0.047186633
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.3565803e+17
+    Mass in system                  = 4.2144128e-08
+    Average linear momentum         = (1.7051124e-22 1.7622258e-24 0)
+   |Average linear momentum|        = 1.7052034e-22
+    Average linear kinetic energy   = 2.2976585e-19
+    cylinder: force (0.011052204 -0.0028425014 0)  heat 10.784427
+
+ExecutionTime = 20.81 s  ClockTime = 32 s
+
+Time = 5
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.31983492 before the correction, 5.9051291e-15 after it
+    Loss frequency at its limit     = in 85 cells, the gain takes the rest
+    Acceleration (steps, size)      = 2 0.48098835 at CFL 15
+    Change (rhoN, momentum, p)      = 2.4726207 2.0095079 15.260165 largest at (-0.15435453 0.0050508503 0.005)
+    Mass balance                    = 0.055517825
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.3586358e+17
+    Mass in system                  = 4.2157755e-08
+    Average linear momentum         = (1.6979822e-22 2.3186382e-24 0)
+   |Average linear momentum|        = 1.6981405e-22
+    Average linear kinetic energy   = 2.2903846e-19
+    cylinder: force (0.011470763 -0.0030195999 0)  heat 10.969084
+
+ExecutionTime = 24.99 s  ClockTime = 38 s
+
+Time = 6
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.35390678 before the correction, 1.329127e-14 after it
+    Loss frequency at its limit     = in 155 cells, the gain takes the rest
+    Acceleration (steps, size)      = 3 0.59743083 at CFL 22.5
+    Change (rhoN, momentum, p)      = 2.1068476 2.0774964 12.98054 largest at (-0.15919309 0.026280166 0.005)
+    Mass balance                    = 0.059561398
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.3802246e+17
+    Mass in system                  = 4.2300889e-08
+    Average linear momentum         = (1.6885049e-22 2.963943e-24 0)
+   |Average linear momentum|        = 1.688765e-22
+    Average linear kinetic energy   = 2.2797218e-19
+    cylinder: force (0.011668916 -0.0031436961 0)  heat 10.928803
+
+ExecutionTime = 29.41 s  ClockTime = 45 s
+
+Time = 7
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.36872183 before the correction, 2.5169178e-14 after it
+    Loss frequency at its limit     = in 138 cells, the gain takes the rest
+    Acceleration (steps, size)      = 4 0.49924182 at CFL 22.5
+    Change (rhoN, momentum, p)      = 1.2623803 1.6670054 9.4065951 largest at (-0.17197477 0.028395398 0.005)
+    Mass balance                    = 0.06025585
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.4121402e+17
+    Mass in system                  = 4.2512489e-08
+    Average linear momentum         = (1.6784624e-22 3.6035088e-24 0)
+   |Average linear momentum|        = 1.6788492e-22
+    Average linear kinetic energy   = 2.2684534e-19
+    cylinder: force (0.011564531 -0.0031926278 0)  heat 10.636448
+
+ExecutionTime = 33.79 s  ClockTime = 52 s
+
+Time = 8
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.37405429 before the correction, 2.6968856e-14 after it
+    Loss frequency at its limit     = in 87 cells, the gain takes the rest
+    Acceleration (steps, size)      = 4 0.53144071 at CFL 33.75
+    Change (rhoN, momentum, p)      = 0.77256556 1.5258795 11.198818 largest at (-0.18212063 0.0059622035 0.005)
+    Mass balance                    = 0.057181824
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.464875e+17
+    Mass in system                  = 4.2862121e-08
+    Average linear momentum         = (1.6660803e-22 4.3965611e-24 0)
+   |Average linear momentum|        = 1.6666603e-22
+    Average linear kinetic energy   = 2.2545376e-19
+    cylinder: force (0.011309781 -0.0032307741 0)  heat 10.212859
+
+ExecutionTime = 37.08 s  ClockTime = 55 s
+
+Time = 9
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.37605922 before the correction, 7.4155385e-15 after it
+    Loss frequency at its limit     = in 48 cells, the gain takes the rest
+    Acceleration (steps, size)      = 6 0.40232308 at CFL 33.75
+    Change (rhoN, momentum, p)      = 0.53273318 1.1786722 10.305082 largest at (-0.19191777 0.0062853168 0.005)
+    Mass balance                    = 0.05285067
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.5207773e+17
+    Mass in system                  = 4.3232753e-08
+    Average linear momentum         = (1.6539996e-22 5.1674513e-24 0)
+   |Average linear momentum|        = 1.6548066e-22
+    Average linear kinetic energy   = 2.2416238e-19
+    cylinder: force (0.01102146 -0.0032743292 0)  heat 9.7523985
+
+ExecutionTime = 42.05 s  ClockTime = 62 s
+
+Time = 10
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.37780656 before the correction, 6.1904901e-15 after it
+    Loss frequency at its limit     = in 65 cells, the gain takes the rest
+    Acceleration (steps, size)      = 7 0.517078 at CFL 50.625
+    Change (rhoN, momentum, p)      = 0.41070387 1.3101236 11.800964 largest at (-0.19568372 0.0064096732 0.005)
+    Mass balance                    = 0.045812641
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.5944433e+17
+    Mass in system                  = 4.3721159e-08
+    Average linear momentum         = (1.639296e-22 6.099624e-24 0)
+   |Average linear momentum|        = 1.6404304e-22
+    Average linear kinetic energy   = 2.2260842e-19
+    cylinder: force (0.010704504 -0.0033066339 0)  heat 9.3003629
+
+ExecutionTime = 46.34 s  ClockTime = 69 s
+
+Time = 11
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.37778655 before the correction, 5.9120302e-15 after it
+    Loss frequency at its limit     = in 75 cells, the gain takes the rest
+    Acceleration (steps, size)      = 6 0.47507266 at CFL 50.625
+    Change (rhoN, momentum, p)      = 0.74977087 1.4783242 7.6449759 largest at (-0.18649506 0.084545717 0.005)
+    Mass balance                    = 0.040181019
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.6540196e+17
+    Mass in system                  = 4.411615e-08
+    Average linear momentum         = (1.6268294e-22 6.9250151e-24 0)
+   |Average linear momentum|        = 1.6283026e-22
+    Average linear kinetic energy   = 2.213463e-19
+    cylinder: force (0.01046553 -0.0034422263 0)  heat 8.7726254
+
+ExecutionTime = 52.41 s  ClockTime = 78 s
+
+Time = 12
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.38471586 before the correction, 5.5719128e-15 after it
+    Loss frequency at its limit     = in 169 cells, the gain takes the rest
+    Acceleration (steps, size)      = 7 0.56091729 at CFL 75.9375
+    Change (rhoN, momentum, p)      = 1.0105487 1.5149804 10.440514 largest at (-0.20408166 0.0066872553 0.005)
+    Mass balance                    = 0.034814462
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.7210697e+17
+    Mass in system                  = 4.4560692e-08
+    Average linear momentum         = (1.6113892e-22 7.8203786e-24 0)
+   |Average linear momentum|        = 1.6132858e-22
+    Average linear kinetic energy   = 2.197485e-19
+    cylinder: force (0.010259562 -0.003477549 0)  heat 8.4335983
+
+ExecutionTime = 58.94 s  ClockTime = 88 s
+
+Time = 13
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39129877 before the correction, 5.5889675e-15 after it
+    Loss frequency at its limit     = in 106 cells, the gain takes the rest
+    Acceleration (steps, size)      = 9 0.5007586 at CFL 75.9375
+    Change (rhoN, momentum, p)      = 0.45952339 1.1931995 7.6137293 largest at (-0.21378278 0.0070083298 0.005)
+    Mass balance                    = 0.029186623
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.7835687e+17
+    Mass in system                  = 4.4975061e-08
+    Average linear momentum         = (1.5976946e-22 8.5104493e-24 0)
+   |Average linear momentum|        = 1.5999596e-22
+    Average linear kinetic energy   = 2.1827942e-19
+    cylinder: force (0.01008297 -0.0035382059 0)  heat 8.1125044
+
+ExecutionTime = 64.46 s  ClockTime = 95 s
+
+Time = 14
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39403258 before the correction, 6.3522097e-15 after it
+    Loss frequency at its limit     = in 125 cells, the gain takes the rest
+    Acceleration (steps, size)      = 9 0.42390487 at CFL 75.9375
+    Change (rhoN, momentum, p)      = 0.31302325 0.97019631 5.6861801 largest at (-0.21918405 0.0071872678 0.005)
+    Mass balance                    = 0.024251432
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.8386563e+17
+    Mass in system                  = 4.5340291e-08
+    Average linear momentum         = (1.5860551e-22 9.0335855e-24 0)
+   |Average linear momentum|        = 1.5886256e-22
+    Average linear kinetic energy   = 2.1696835e-19
+    cylinder: force (0.0099787296 -0.0036030376 0)  heat 7.8715125
+
+ExecutionTime = 68.15 s  ClockTime = 99 s
+
+Time = 15
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39615256 before the correction, 5.5350932e-15 after it
+    Loss frequency at its limit     = in 142 cells, the gain takes the rest
+    Acceleration (steps, size)      = 33 0.87741379 at CFL 113.90625
+    Change (rhoN, momentum, p)      = 0.41851984 0.94069768 4.6638838 largest at (-0.2249893 0.0073797161 0.005)
+    Mass balance                    = 0.019220211
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.8998321e+17
+    Mass in system                  = 4.5745887e-08
+    Average linear momentum         = (1.5733181e-22 9.5175513e-24 0)
+   |Average linear momentum|        = 1.5761942e-22
+    Average linear kinetic energy   = 2.1536338e-19
+    cylinder: force (0.0099068929 -0.0036656639 0)  heat 7.6466272
+
+ExecutionTime = 71.74 s  ClockTime = 102 s
+
+Time = 16
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39748513 before the correction, 6.6147935e-15 after it
+    Loss frequency at its limit     = in 156 cells, the gain takes the rest
+    Acceleration (steps, size)      = 26 0.71283752 at CFL 113.90625
+    Change (rhoN, momentum, p)      = 0.52677747 0.72745779 2.8110316 largest at (-0.23122874 0.0075866955 0.005)
+    Mass balance                    = 0.015580677
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.9486035e+17
+    Mass in system                  = 4.6069241e-08
+    Average linear momentum         = (1.5632741e-22 9.8496834e-24 0)
+   |Average linear momentum|        = 1.566374e-22
+    Average linear kinetic energy   = 2.1405918e-19
+    cylinder: force (0.009877559 -0.0037579385 0)  heat 7.4606422
+
+ExecutionTime = 75.53 s  ClockTime = 106 s
+
+Time = 17
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39781089 before the correction, 6.444959e-15 after it
+    Loss frequency at its limit     = in 172 cells, the gain takes the rest
+    Acceleration (steps, size)      = 22 0.39694742 at CFL 113.90625
+    Change (rhoN, momentum, p)      = 0.1808571 0.63235844 3.115986 largest at (-0.23122874 0.0075866955 0.005)
+    Mass balance                    = 0.012702065
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 6.9900585e+17
+    Mass in system                  = 4.6344088e-08
+    Average linear momentum         = (1.5546337e-22 1.0156831e-23 0)
+   |Average linear momentum|        = 1.557948e-22
+    Average linear kinetic energy   = 2.1299389e-19
+    cylinder: force (0.0098562594 -0.0038115671 0)  heat 7.3398044
+
+ExecutionTime = 79.22 s  ClockTime = 110 s
+
+Time = 18
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39794545 before the correction, 5.9837106e-15 after it
+    Loss frequency at its limit     = in 170 cells, the gain takes the rest
+    Acceleration (steps, size)      = 27 0.74650351 at CFL 170.85938
+    Change (rhoN, momentum, p)      = 0.30632708 0.60807505 2.7841258 largest at (-0.23122874 0.0075866955 0.005)
+    Mass balance                    = 0.0097580724
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.0348565e+17
+    Mass in system                  = 4.6641099e-08
+    Average linear momentum         = (1.5455062e-22 1.0454794e-23 0)
+   |Average linear momentum|        = 1.5490383e-22
+    Average linear kinetic energy   = 2.1182367e-19
+    cylinder: force (0.0098240769 -0.0038648724 0)  heat 7.2120171
+
+ExecutionTime = 82.69 s  ClockTime = 113 s
+
+Time = 19
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39827763 before the correction, 7.4609342e-15 after it
+    Loss frequency at its limit     = in 164 cells, the gain takes the rest
+    Acceleration (steps, size)      = 26 0.35317472 at CFL 170.85938
+    Change (rhoN, momentum, p)      = 0.094106599 0.5175871 2.6000059 largest at (-0.23793484 0.0078093034 0.005)
+    Mass balance                    = 0.0071746016
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.0727686e+17
+    Mass in system                  = 4.6892456e-08
+    Average linear momentum         = (1.5381306e-22 1.0706357e-23 0)
+   |Average linear momentum|        = 1.5418523e-22
+    Average linear kinetic energy   = 2.1092356e-19
+    cylinder: force (0.0097995853 -0.0038957903 0)  heat 7.1246185
+
+ExecutionTime = 86.29 s  ClockTime = 117 s
+
+Time = 20
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39838505 before the correction, 5.2798266e-15 after it
+    Loss frequency at its limit     = in 167 cells, the gain takes the rest
+    Acceleration (steps, size)      = 28 0.49199143 at CFL 256.28906
+    Change (rhoN, momentum, p)      = 0.15751024 0.4758179 2.1253561 largest at (-0.23793484 0.0078093034 0.005)
+    Mass balance                    = 0.0046482998
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1097139e+17
+    Mass in system                  = 4.7137403e-08
+    Average linear momentum         = (1.5311345e-22 1.0924643e-23 0)
+   |Average linear momentum|        = 1.5350269e-22
+    Average linear kinetic energy   = 2.1004165e-19
+    cylinder: force (0.0097753046 -0.0039275345 0)  heat 7.0418989
+
+ExecutionTime = 90.13 s  ClockTime = 121 s
+
+Time = 21
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39834136 before the correction, 6.8962304e-15 after it
+    Loss frequency at its limit     = in 166 cells, the gain takes the rest
+    Acceleration (steps, size)      = 30 0.46556424 at CFL 384.43359
+    Change (rhoN, momentum, p)      = 0.088317005 0.41499755 1.7852893 largest at (-0.23793484 0.0078093034 0.005)
+    Mass balance                    = 0.002354739
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1423945e+17
+    Mass in system                  = 4.7354076e-08
+    Average linear momentum         = (1.5251109e-22 1.1110821e-23 0)
+   |Average linear momentum|        = 1.5291528e-22
+    Average linear kinetic energy   = 2.0928669e-19
+    cylinder: force (0.0097552394 -0.0039512668 0)  heat 6.9776674
+
+ExecutionTime = 94.25 s  ClockTime = 125 s
+
+Time = 22
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.3981777 before the correction, 6.8297048e-15 after it
+    Loss frequency at its limit     = in 169 cells, the gain takes the rest
+    Acceleration (steps, size)      = 28 0.36097551 at CFL 576.65039
+    Change (rhoN, momentum, p)      = 0.044132744 0.32455735 1.2441737 largest at (-0.24514251 0.0080487209 0.005)
+    Mass balance                    = 0.00072101189
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1667283e+17
+    Mass in system                  = 4.7515409e-08
+    Average linear momentum         = (1.5205558e-22 1.1249459e-23 0)
+   |Average linear momentum|        = 1.5247115e-22
+    Average linear kinetic energy   = 2.0872125e-19
+    cylinder: force (0.0097411142 -0.0039662658 0)  heat 6.9306224
+
+ExecutionTime = 98.73 s  ClockTime = 130 s
+
+Time = 23
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39779136 before the correction, 7.3393182e-15 after it
+    Loss frequency at its limit     = in 178 cells, the gain takes the rest
+    Acceleration (steps, size)      = 33 0.38884406 at CFL 864.97559
+    Change (rhoN, momentum, p)      = 0.045425227 0.22775212 0.68549359 largest at (-0.25288925 0.0083062176 0.005)
+    Mass balance                    = 0.00021124712
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1831433e+17
+    Mass in system                  = 4.762424e-08
+    Average linear momentum         = (1.5173429e-22 1.1341082e-23 0)
+   |Average linear momentum|        = 1.5215753e-22
+    Average linear kinetic energy   = 2.0831617e-19
+    cylinder: force (0.0097308944 -0.003975776 0)  heat 6.8955427
+
+ExecutionTime = 104.36 s  ClockTime = 138 s
+
+Time = 24
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39766077 before the correction, 5.6587217e-15 after it
+    Loss frequency at its limit     = in 183 cells, the gain takes the rest
+    Acceleration (steps, size)      = 36 0.40414305 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.019324454 0.15034213 0.36710371 largest at (-0.23260543 0.1243985 0.005)
+    Mass balance                    = 0.00056806881
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1927866e+17
+    Mass in system                  = 4.7688175e-08
+    Average linear momentum         = (1.5152406e-22 1.1399616e-23 0)
+   |Average linear momentum|        = 1.5195227e-22
+    Average linear kinetic energy   = 2.0805347e-19
+    cylinder: force (0.0097250081 -0.0039789535 0)  heat 6.874938
+
+ExecutionTime = 110.31 s  ClockTime = 147 s
+
+Time = 25
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39778111 before the correction, 7.5056975e-15 after it
+    Loss frequency at its limit     = in 187 cells, the gain takes the rest
+    Acceleration (steps, size)      = 25 0.074316701 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.031265411 0.099677804 0.28317353 largest at (-0.19887153 0.019603182 0.005)
+    Mass balance                    = 0.00063078579
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1974993e+17
+    Mass in system                  = 4.7719421e-08
+    Average linear momentum         = (1.5140416e-22 1.1436531e-23 0)
+   |Average linear momentum|        = 1.5183548e-22
+    Average linear kinetic energy   = 2.0791485e-19
+    cylinder: force (0.0097253012 -0.0039765338 0)  heat 6.8622735
+
+ExecutionTime = 116.2 s  ClockTime = 156 s
+
+Time = 26
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39776458 before the correction, 6.777726e-15 after it
+    Loss frequency at its limit     = in 192 cells, the gain takes the rest
+    Acceleration (steps, size)      = 22 0.057387627 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.03550323 0.071819943 0.19321797 largest at (-0.20320788 0.020034098 0.005)
+    Mass balance                    = 0.0005232749
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1998511e+17
+    Mass in system                  = 4.7735013e-08
+    Average linear momentum         = (1.5132652e-22 1.1459485e-23 0)
+   |Average linear momentum|        = 1.517598e-22
+    Average linear kinetic energy   = 2.0782694e-19
+    cylinder: force (0.0097240412 -0.0039750891 0)  heat 6.8527293
+
+ExecutionTime = 122.49 s  ClockTime = 166 s
+
+Time = 27
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39773265 before the correction, 6.6184308e-15 after it
+    Loss frequency at its limit     = in 194 cells, the gain takes the rest
+    Acceleration (steps, size)      = 22 0.037085755 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.027358163 0.052783045 0.133545 largest at (-0.18434542 0.018161706 0.005)
+    Mass balance                    = 0.00039085831
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2011387e+17
+    Mass in system                  = 4.774355e-08
+    Average linear momentum         = (1.5127567e-22 1.147364e-23 0)
+   |Average linear momentum|        = 1.5171016e-22
+    Average linear kinetic energy   = 2.0776965e-19
+    cylinder: force (0.0097236714 -0.0039740226 0)  heat 6.846361
+
+ExecutionTime = 128.46 s  ClockTime = 175 s
+
+Time = 28
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39772384 before the correction, 6.9063538e-15 after it
+    Loss frequency at its limit     = in 195 cells, the gain takes the rest
+    Acceleration (steps, size)      = 22 0.032424371 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.01982276 0.037873764 0.095456608 largest at (-0.17589809 0.017325162 0.005)
+    Mass balance                    = 0.00026774654
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2019978e+17
+    Mass in system                  = 4.7749245e-08
+    Average linear momentum         = (1.5123854e-22 1.1483144e-23 0)
+   |Average linear momentum|        = 1.5167385e-22
+    Average linear kinetic energy   = 2.0772739e-19
+    cylinder: force (0.0097236746 -0.0039733182 0)  heat 6.8421842
+
+ExecutionTime = 134.38 s  ClockTime = 184 s
+
+Time = 29
+
+    Collision term                  = Shakhov
+    Defect of the invariants        = 0.39772249 before the correction, 7.3362936e-15 after it
+    Loss frequency at its limit     = in 195 cells, the gain takes the rest
+    Acceleration (steps, size)      = 27 0.10147176 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.011500531 0.026498781 0.071661328 largest at (-0.034679859 0.14872919 0.005)
+    Mass balance                    = 0.00017058186
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2028729e+17
+    Mass in system                  = 4.7755047e-08
+    Average linear momentum         = (1.5120559e-22 1.14903e-23 0)
+   |Average linear momentum|        = 1.5164154e-22
+    Average linear kinetic energy   = 2.0768785e-19
+    cylinder: force (0.0097226354 -0.0039735574 0)  heat 6.8393227
+
+ExecutionTime = 140.44 s  ClockTime = 193 s
+
+Time = 30
+
+    Collision term                  = HardSphere in 3072 cells, 24^3 x 12, 32^3 x 353, 40^3 x 1408, 48^3 x 1611, 64^3 x 1542, 80^3 x 2552
+    Defect of the invariants        = 0.00086998332 before the correction, 5.268131e-15 after it
+    Acceleration (steps, size)      = 18 0.67248668 at CFL 1000
+    Change (rhoN, momentum, p)      = 2.0043957 1.2292715 8.059348 largest at (-0.15368977 0.015134978 0.005)
+    Mass balance                    = 0.0080314927
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1933268e+17
+    Mass in system                  = 4.7691757e-08
+    Average linear momentum         = (1.5014981e-22 1.1827849e-23 0)
+   |Average linear momentum|        = 1.5061495e-22
+    Average linear kinetic energy   = 2.0683964e-19
+    cylinder: force (0.0097683832 -0.0040238816 0)  heat 6.7438257
+
+ExecutionTime = 578.1 s  ClockTime = 822 s
+
+Time = 31
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.0004164206 before the correction, 3.4226961e-15 after it
+    Acceleration (steps, size)      = 13 0.26751887 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.38020113 0.75550714 2.9587342 largest at (-0.24076614 0.1498365 0.005)
+    Mass balance                    = 0.0086622173
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1938465e+17
+    Mass in system                  = 4.7695202e-08
+    Average linear momentum         = (1.4999864e-22 1.1859845e-23 0)
+   |Average linear momentum|        = 1.5046676e-22
+    Average linear kinetic energy   = 2.0671293e-19
+    cylinder: force (0.009745183 -0.0040101422 0)  heat 6.7078956
+
+ExecutionTime = 597 s  ClockTime = 842 s
+
+Time = 32
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00022406609 before the correction, 3.5694407e-15 after it
+    Acceleration (steps, size)      = 6 0.15305386 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.28548819 0.43966288 3.3066635 largest at (-0.2249893 0.0073797161 0.005)
+    Mass balance                    = 0.0081874079
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1984041e+17
+    Mass in system                  = 4.7725419e-08
+    Average linear momentum         = (1.5006869e-22 1.1796396e-23 0)
+   |Average linear momentum|        = 1.5053161e-22
+    Average linear kinetic energy   = 2.0669603e-19
+    cylinder: force (0.0096694883 -0.0039868114 0)  heat 6.6816196
+
+ExecutionTime = 613.14 s  ClockTime = 858 s
+
+Time = 33
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00016940768 before the correction, 3.3202039e-15 after it
+    Acceleration (steps, size)      = 16 0.1266469 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.43902621 0.39796113 3.881765 largest at (-0.23027869 0.022729168 0.005)
+    Mass balance                    = 0.0068277105
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.1974993e+17
+    Mass in system                  = 4.7719421e-08
+    Average linear momentum         = (1.5043066e-22 1.1654938e-23 0)
+   |Average linear momentum|        = 1.5088148e-22
+    Average linear kinetic energy   = 2.0698381e-19
+    cylinder: force (0.0095998675 -0.0039789288 0)  heat 6.6880744
+
+ExecutionTime = 631.09 s  ClockTime = 876 s
+
+Time = 34
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00023555746 before the correction, 3.1304028e-15 after it
+    Acceleration (steps, size)      = 5 0.11912438 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.55199197 0.22502139 2.0029584 largest at (-0.18132392 0.017862322 0.005)
+    Mass balance                    = 0.0054352449
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2051306e+17
+    Mass in system                  = 4.7770016e-08
+    Average linear momentum         = (1.5050783e-22 1.1626114e-23 0)
+   |Average linear momentum|        = 1.509562e-22
+    Average linear kinetic energy   = 2.0699165e-19
+    cylinder: force (0.0095061701 -0.0039494162 0)  heat 6.67213
+
+ExecutionTime = 649.7 s  ClockTime = 896 s
+
+Time = 35
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00016266746 before the correction, 2.9353403e-15 after it
+    Acceleration (steps, size)      = 11 0.079225406 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.31360837 0.29748822 1.8275726 largest at (-0.19483746 0.019202539 0.005)
+    Mass balance                    = 0.0040460234
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2074699e+17
+    Mass in system                  = 4.7785525e-08
+    Average linear momentum         = (1.5069514e-22 1.1544923e-23 0)
+   |Average linear momentum|        = 1.5113673e-22
+    Average linear kinetic energy   = 2.0711457e-19
+    cylinder: force (0.0094770111 -0.0039521799 0)  heat 6.6826188
+
+ExecutionTime = 664.62 s  ClockTime = 911 s
+
+Time = 36
+
+    Collision term                  = HardSphere in 3072 cells, 24^3 x 262, 32^3 x 528, 40^3 x 758, 48^3 x 760, 64^3 x 849, 80^3 x 1985
+    Defect of the invariants        = 0.00016014257 before the correction, 5.2630873e-15 after it
+    Acceleration (steps, size)      = 6 0.3837589 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.21604059 0.44905902 1.3071266 largest at (-0.11341907 0.10622529 0.005)
+    Mass balance                    = 0.0026607694
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2532038e+17
+    Mass in system                  = 4.8088741e-08
+    Average linear momentum         = (1.5078116e-22 1.1546943e-23 0)
+   |Average linear momentum|        = 1.5122265e-22
+    Average linear kinetic energy   = 2.071418e-19
+    cylinder: force (0.0095333788 -0.0039933895 0)  heat 6.6891325
+
+ExecutionTime = 1031.65 s  ClockTime = 1280 s
+
+Time = 37
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.0001360026 before the correction, 5.6781849e-15 after it
+    Acceleration (steps, size)      = 5 0.44794769 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.082546139 0.3662911 0.98168683 largest at (-0.23122874 0.0075866955 0.005)
+    Mass balance                    = 0.0067642654
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2845718e+17
+    Mass in system                  = 4.8296711e-08
+    Average linear momentum         = (1.5090576e-22 1.1525938e-23 0)
+   |Average linear momentum|        = 1.5134529e-22
+    Average linear kinetic energy   = 2.0727562e-19
+    cylinder: force (0.009545419 -0.0039994892 0)  heat 6.6886923
+
+ExecutionTime = 1052.14 s  ClockTime = 1301 s
+
+Time = 38
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00014694327 before the correction, 4.312049e-15 after it
+    Acceleration (steps, size)      = 5 0.49946748 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.16783358 0.3076977 0.80206266 largest at (-0.15633929 0.0051156951 0.005)
+    Mass balance                    = 0.0098814368
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.3072323e+17
+    Mass in system                  = 4.844695e-08
+    Average linear momentum         = (1.5103909e-22 1.1490727e-23 0)
+   |Average linear momentum|        = 1.5147555e-22
+    Average linear kinetic energy   = 2.0742369e-19
+    cylinder: force (0.0095603788 -0.0040041191 0)  heat 6.6947741
+
+ExecutionTime = 1068.2 s  ClockTime = 1317 s
+
+Time = 39
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00015053998 before the correction, 3.9062629e-15 after it
+    Acceleration (steps, size)      = 4 0.52245176 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.18222591 0.22610538 0.79981522 largest at (-0.15633929 0.0051156951 0.005)
+    Mass balance                    = 0.012537469
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.3235654e+17
+    Mass in system                  = 4.8555238e-08
+    Average linear momentum         = (1.5115133e-22 1.1463422e-23 0)
+   |Average linear momentum|        = 1.515854e-22
+    Average linear kinetic energy   = 2.075529e-19
+    cylinder: force (0.0095843261 -0.0040135007 0)  heat 6.7067865
+
+ExecutionTime = 1085.79 s  ClockTime = 1334 s
+
+Time = 40
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00012153509 before the correction, 4.1205868e-15 after it
+    Acceleration (steps, size)      = 4 0.51945671 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.135499 0.15037827 0.61594678 largest at (-0.15566295 0.015328819 0.005)
+    Mass balance                    = 0.014490473
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.331628e+17
+    Mass in system                  = 4.8608694e-08
+    Average linear momentum         = (1.5123453e-22 1.1446717e-23 0)
+   |Average linear momentum|        = 1.516671e-22
+    Average linear kinetic energy   = 2.0765165e-19
+    cylinder: force (0.0096087853 -0.0040247356 0)  heat 6.7216857
+
+ExecutionTime = 1103.38 s  ClockTime = 1352 s
+
+Time = 41
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00011148214 before the correction, 3.6578635e-15 after it
+    Acceleration (steps, size)      = 5 0.49826246 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.094336675 0.15837942 0.57511042 largest at (-0.15744433 0.0051518244 0.005)
+    Mass balance                    = 0.015627945
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.331275e+17
+    Mass in system                  = 4.8606353e-08
+    Average linear momentum         = (1.5133776e-22 1.1431354e-23 0)
+   |Average linear momentum|        = 1.5176888e-22
+    Average linear kinetic energy   = 2.0775635e-19
+    cylinder: force (0.0096321696 -0.0040354554 0)  heat 6.7394277
+
+ExecutionTime = 1117.73 s  ClockTime = 1367 s
+
+Time = 42
+
+    Collision term                  = HardSphere in 2938 cells, 24^3 x 73, 32^3 x 671, 40^3 x 854, 48^3 x 673, 64^3 x 756, 80^3 x 1791
+    Defect of the invariants        = 0.001847721 before the correction, 5.6872496e-15 after it
+    Acceleration (steps, size)      = 4 0.54657352 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.045663341 0.15394778 0.56288258 largest at (-0.23083426 0.16572359 0.005)
+    Mass balance                    = 0.017131409
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.3403836e+17
+    Mass in system                  = 4.8666743e-08
+    Average linear momentum         = (1.5135662e-22 1.1455565e-23 0)
+   |Average linear momentum|        = 1.5178951e-22
+    Average linear kinetic energy   = 2.0781546e-19
+    cylinder: force (0.0096495353 -0.0040427735 0)  heat 6.7491149
+
+ExecutionTime = 1442.93 s  ClockTime = 1778 s
+
+Time = 43
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 9.8765379e-05 before the correction, 3.8628669e-15 after it
+    Acceleration (steps, size)      = 4 0.54184886 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.035531376 0.11075305 0.38039073 largest at (-0.26121539 0.0085831594 0.005)
+    Mass balance                    = 0.017620375
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.3396363e+17
+    Mass in system                  = 4.8661788e-08
+    Average linear momentum         = (1.5137166e-22 1.1467248e-23 0)
+   |Average linear momentum|        = 1.5180539e-22
+    Average linear kinetic energy   = 2.0784136e-19
+    cylinder: force (0.0096577068 -0.0040406535 0)  heat 6.7567549
+
+ExecutionTime = 1460.07 s  ClockTime = 1806 s
+
+Time = 44
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 8.7603444e-05 before the correction, 4.0507775e-15 after it
+    Acceleration (steps, size)      = 4 0.53074667 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.047345699 0.16126236 0.30994482 largest at (-0.15744433 0.0051518244 0.005)
+    Mass balance                    = 0.017156207
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.3308081e+17
+    Mass in system                  = 4.8603258e-08
+    Average linear momentum         = (1.5137908e-22 1.1472462e-23 0)
+   |Average linear momentum|        = 1.5181318e-22
+    Average linear kinetic energy   = 2.0785155e-19
+    cylinder: force (0.0096640568 -0.0040359573 0)  heat 6.7640895
+
+ExecutionTime = 1476.75 s  ClockTime = 1839 s
+
+Time = 45
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 8.8586684e-05 before the correction, 3.3262578e-15 after it
+    Acceleration (steps, size)      = 3 0.49758326 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.037973733 0.20425439 0.22827164 largest at (-0.15744433 0.0051518244 0.005)
+    Mass balance                    = 0.015913892
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.3163635e+17
+    Mass in system                  = 4.850749e-08
+    Average linear momentum         = (1.5137131e-22 1.1476045e-23 0)
+   |Average linear momentum|        = 1.5180571e-22
+    Average linear kinetic energy   = 2.0784338e-19
+    cylinder: force (0.0096665016 -0.0040308033 0)  heat 6.7700811
+
+ExecutionTime = 1492.06 s  ClockTime = 1864 s
+
+Time = 46
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 9.256471e-05 before the correction, 4.4633676e-15 after it
+    Acceleration (steps, size)      = 3 0.44756101 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.029411826 0.24005146 0.17374358 largest at (-0.48954303 0.35273986 0.005)
+    Mass balance                    = 0.01412177
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2990049e+17
+    Mass in system                  = 4.8392403e-08
+    Average linear momentum         = (1.5135809e-22 1.1480113e-23 0)
+   |Average linear momentum|        = 1.5179283e-22
+    Average linear kinetic energy   = 2.0782639e-19
+    cylinder: force (0.0096636396 -0.0040248397 0)  heat 6.7743819
+
+ExecutionTime = 1507.98 s  ClockTime = 1889 s
+
+Time = 47
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 8.880697e-05 before the correction, 3.3610175e-15 after it
+    Acceleration (steps, size)      = 3 0.38932095 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.04820058 0.2557904 0.17630112 largest at (-0.46303652 0.33355153 0.005)
+    Mass balance                    = 0.011995957
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2808954e+17
+    Mass in system                  = 4.8272337e-08
+    Average linear momentum         = (1.5134027e-22 1.148561e-23 0)
+   |Average linear momentum|        = 1.5177548e-22
+    Average linear kinetic energy   = 2.0780316e-19
+    cylinder: force (0.0096537685 -0.0040163979 0)  heat 6.7758946
+
+ExecutionTime = 1521.97 s  ClockTime = 1904 s
+
+Time = 48
+
+    Collision term                  = HardSphere in 2277 cells, 32^3 x 550, 40^3 x 572, 48^3 x 589, 64^3 x 445, 80^3 x 1314
+    Defect of the invariants        = 0.0015887256 before the correction, 3.8980855e-15 after it
+    Acceleration (steps, size)      = 3 0.29708824 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.078315753 0.25746044 0.27788846 largest at (-0.14872722 0.034677873 0.005)
+    Mass balance                    = 0.010191727
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2664616e+17
+    Mass in system                  = 4.817664e-08
+    Average linear momentum         = (1.5131724e-22 1.1494377e-23 0)
+   |Average linear momentum|        = 1.5175318e-22
+    Average linear kinetic energy   = 2.0778087e-19
+    cylinder: force (0.0096400849 -0.0040075749 0)  heat 6.7749238
+
+ExecutionTime = 1746.16 s  ClockTime = 2130 s
+
+Time = 49
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 8.9225887e-05 before the correction, 4.1508592e-15 after it
+    Acceleration (steps, size)      = 3 0.25040827 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.086007701 0.22538768 0.28697047 largest at (-0.15149217 0.025010043 0.005)
+    Mass balance                    = 0.0082567774
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2525684e+17
+    Mass in system                  = 4.8084528e-08
+    Average linear momentum         = (1.5129418e-22 1.1499712e-23 0)
+   |Average linear momentum|        = 1.5173059e-22
+    Average linear kinetic energy   = 2.077478e-19
+    cylinder: force (0.0096236273 -0.0039972464 0)  heat 6.7715801
+
+ExecutionTime = 1762.11 s  ClockTime = 2146 s
+
+Time = 50
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 8.9473189e-05 before the correction, 3.2377843e-15 after it
+    Acceleration (steps, size)      = 3 0.21184455 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.076439655 0.17060614 0.27475455 largest at (-0.15346449 0.0050217915 0.005)
+    Mass balance                    = 0.006371185
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2402715e+17
+    Mass in system                  = 4.8003e-08
+    Average linear momentum         = (1.5127862e-22 1.1502826e-23 0)
+   |Average linear momentum|        = 1.5171531e-22
+    Average linear kinetic energy   = 2.0772099e-19
+    cylinder: force (0.0096055642 -0.0039851883 0)  heat 6.7663889
+
+ExecutionTime = 1779.96 s  ClockTime = 2164 s
+
+Time = 51
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 9.6494001e-05 before the correction, 3.1647601e-15 after it
+    Acceleration (steps, size)      = 4 0.17442753 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.06064748 0.12150199 0.23935619 largest at (-0.14453351 0.054399057 0.005)
+    Mass balance                    = 0.004779353
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2307563e+17
+    Mass in system                  = 4.7939914e-08
+    Average linear momentum         = (1.5126494e-22 1.150651e-23 0)
+   |Average linear momentum|        = 1.5170195e-22
+    Average linear kinetic energy   = 2.0769625e-19
+    cylinder: force (0.0095881615 -0.0039717945 0)  heat 6.7599313
+
+ExecutionTime = 1796.34 s  ClockTime = 2180 s
+
+Time = 52
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 9.9693774e-05 before the correction, 3.8235197e-15 after it
+    Acceleration (steps, size)      = 3 0.1444867 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.029596277 0.077566336 0.16588746 largest at (-0.20875736 0.006841953 0.005)
+    Mass balance                    = 0.0036307128
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.224624e+17
+    Mass in system                  = 4.7899257e-08
+    Average linear momentum         = (1.5125041e-22 1.150957e-23 0)
+   |Average linear momentum|        = 1.5168769e-22
+    Average linear kinetic energy   = 2.0767042e-19
+    cylinder: force (0.0095794579 -0.0039642579 0)  heat 6.7551101
+
+ExecutionTime = 1812.29 s  ClockTime = 2196 s
+
+Time = 53
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 9.7623055e-05 before the correction, 4.7247019e-15 after it
+    Acceleration (steps, size)      = 3 0.12122549 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.017338186 0.06138605 0.15338021 largest at (-0.21918405 0.0071872678 0.005)
+    Mass balance                    = 0.0026419174
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2198089e+17
+    Mass in system                  = 4.7867333e-08
+    Average linear momentum         = (1.5124119e-22 1.1509991e-23 0)
+   |Average linear momentum|        = 1.5167853e-22
+    Average linear kinetic energy   = 2.0765004e-19
+    cylinder: force (0.0095737638 -0.0039586539 0)  heat 6.7508775
+
+ExecutionTime = 1830.2 s  ClockTime = 2214 s
+
+Time = 54
+
+    Collision term                  = HardSphere in 2963 cells, 32^3 x 537, 40^3 x 818, 48^3 x 881, 64^3 x 825, 80^3 x 1735
+    Defect of the invariants        = 0.004089145 before the correction, 3.9500022e-15 after it
+    Acceleration (steps, size)      = 3 0.077851487 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.014432991 0.045080771 0.14952455 largest at (-0.23122874 0.0075866955 0.005)
+    Mass balance                    = 0.0019939187
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2172886e+17
+    Mass in system                  = 4.7850623e-08
+    Average linear momentum         = (1.512288e-22 1.1511419e-23 0)
+   |Average linear momentum|        = 1.5166628e-22
+    Average linear kinetic energy   = 2.0762607e-19
+    cylinder: force (0.0095731152 -0.0039560413 0)  heat 6.7486171
+
+ExecutionTime = 2221.22 s  ClockTime = 2608 s
+
+Time = 55
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.0001291108 before the correction, 4.2096283e-15 after it
+    Acceleration (steps, size)      = 3 0.051481401 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.015417444 0.045960369 0.11730908 largest at (-0.24514251 0.0080487209 0.005)
+    Mass balance                    = 0.0013565055
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2148903e+17
+    Mass in system                  = 4.7834723e-08
+    Average linear momentum         = (1.5121969e-22 1.1510566e-23 0)
+   |Average linear momentum|        = 1.5165714e-22
+    Average linear kinetic energy   = 2.0760432e-19
+    cylinder: force (0.0095720434 -0.0039538757 0)  heat 6.7462538
+
+ExecutionTime = 2239.04 s  ClockTime = 2626 s
+
+Time = 56
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00014640334 before the correction, 4.5052443e-15 after it
+    Acceleration (steps, size)      = 3 0.049678086 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.0084908462 0.032633668 0.081112384 largest at (-0.24514251 0.0080487209 0.005)
+    Mass balance                    = 0.00094266374
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2135763e+17
+    Mass in system                  = 4.7826011e-08
+    Average linear momentum         = (1.5121193e-22 1.1511432e-23 0)
+   |Average linear momentum|        = 1.5164947e-22
+    Average linear kinetic energy   = 2.0758699e-19
+    cylinder: force (0.0095721036 -0.0039528105 0)  heat 6.7445728
+
+ExecutionTime = 2255.77 s  ClockTime = 2642 s
+
+Time = 57
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00013106187 before the correction, 3.8690652e-15 after it
+    Acceleration (steps, size)      = 3 0.050369964 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.01282917 0.02906712 0.06978214 largest at (-0.2249893 0.0073797161 0.005)
+    Mass balance                    = 0.00057585286
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2124465e+17
+    Mass in system                  = 4.781852e-08
+    Average linear momentum         = (1.5120505e-22 1.1511474e-23 0)
+   |Average linear momentum|        = 1.5164261e-22
+    Average linear kinetic energy   = 2.075719e-19
+    cylinder: force (0.0095735001 -0.0039524758 0)  heat 6.743605
+
+ExecutionTime = 2273.01 s  ClockTime = 2660 s
+
+Time = 58
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00015979651 before the correction, 4.0933885e-15 after it
+    Acceleration (steps, size)      = 3 0.048036586 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.014836255 0.019473696 0.06827349 largest at (-0.13468449 0.071992406 0.005)
+    Mass balance                    = 0.00029564109
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2117083e+17
+    Mass in system                  = 4.7813626e-08
+    Average linear momentum         = (1.5119823e-22 1.1511534e-23 0)
+   |Average linear momentum|        = 1.5163581e-22
+    Average linear kinetic energy   = 2.0755828e-19
+    cylinder: force (0.0095756543 -0.0039526339 0)  heat 6.7431586
+
+ExecutionTime = 2287.14 s  ClockTime = 2674 s
+
+Time = 59
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.0001580418 before the correction, 4.1016817e-15 after it
+    Acceleration (steps, size)      = 3 0.043676042 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.014099274 0.019040309 0.065865677 largest at (-0.1303937 0.081081956 0.005)
+    Mass balance                    = 9.6948802e-05
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2113222e+17
+    Mass in system                  = 4.7811066e-08
+    Average linear momentum         = (1.5119173e-22 1.1511623e-23 0)
+   |Average linear momentum|        = 1.5162934e-22
+    Average linear kinetic energy   = 2.0754643e-19
+    cylinder: force (0.0095781229 -0.0039531445 0)  heat 6.7431354
+
+ExecutionTime = 2302.53 s  ClockTime = 2689 s
+
+Time = 60
+
+    Collision term                  = HardSphere in 1140 cells, 24^3 x 6, 32^3 x 435, 40^3 x 283, 48^3 x 309, 64^3 x 187, 80^3 x 198
+    Defect of the invariants        = 0.00015577757 before the correction, 3.94105e-15 after it
+    Acceleration (steps, size)      = 3 0.050342099 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.013523976 0.019053243 0.064251721 largest at (-0.1303937 0.081081956 0.005)
+    Mass balance                    = 6.5410003e-05
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2118262e+17
+    Mass in system                  = 4.7814408e-08
+    Average linear momentum         = (1.5118247e-22 1.1513836e-23 0)
+   |Average linear momentum|        = 1.5162027e-22
+    Average linear kinetic energy   = 2.0753169e-19
+    cylinder: force (0.0095811458 -0.0039541492 0)  heat 6.7436568
+
+ExecutionTime = 2409.45 s  ClockTime = 2797 s
+
+Time = 61
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00015039312 before the correction, 4.4812542e-15 after it
+    Acceleration (steps, size)      = 2 0.044349354 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.0088654554 0.01293011 0.041701811 largest at (-0.11938168 0.097971468 0.005)
+    Mass balance                    = 9.984615e-06
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2118744e+17
+    Mass in system                  = 4.7814727e-08
+    Average linear momentum         = (1.5117916e-22 1.1513848e-23 0)
+   |Average linear momentum|        = 1.5161698e-22
+    Average linear kinetic energy   = 2.0752628e-19
+    cylinder: force (0.0095832749 -0.0039550784 0)  heat 6.7443175
+
+ExecutionTime = 2428.44 s  ClockTime = 2816 s
+
+Time = 62
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00014746306 before the correction, 4.3806432e-15 after it
+    Acceleration (steps, size)      = 2 0.039593526 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.0067195344 0.01412719 0.035042128 largest at (-0.11938168 0.097971468 0.005)
+    Mass balance                    = 7.6759924e-05
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2117995e+17
+    Mass in system                  = 4.7814231e-08
+    Average linear momentum         = (1.5117725e-22 1.1513369e-23 0)
+   |Average linear momentum|        = 1.5161503e-22
+    Average linear kinetic energy   = 2.0752337e-19
+    cylinder: force (0.0095852015 -0.003956015 0)  heat 6.745161
+
+ExecutionTime = 2444.83 s  ClockTime = 2833 s
+
+Time = 63
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00014474325 before the correction, 3.9311256e-15 after it
+    Acceleration (steps, size)      = 2 0.034925905 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.0041931721 0.011453181 0.024087645 largest at (-0.11938168 0.097971468 0.005)
+    Mass balance                    = 0.00011751958
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2117596e+17
+    Mass in system                  = 4.7813966e-08
+    Average linear momentum         = (1.5117593e-22 1.1512958e-23 0)
+   |Average linear momentum|        = 1.5161369e-22
+    Average linear kinetic energy   = 2.075219e-19
+    cylinder: force (0.0095865806 -0.0039566183 0)  heat 6.7459492
+
+ExecutionTime = 2459.23 s  ClockTime = 2847 s
+
+Time = 64
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00014360586 before the correction, 3.980766e-15 after it
+    Acceleration (steps, size)      = 2 0.029642364 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.0021245936 0.0073718295 0.015633252 largest at (-0.1271539 0.09111418 0.005)
+    Mass balance                    = 0.00013794434
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2117602e+17
+    Mass in system                  = 4.781397e-08
+    Average linear momentum         = (1.511751e-22 1.151265e-23 0)
+   |Average linear momentum|        = 1.5161284e-22
+    Average linear kinetic energy   = 2.0752152e-19
+    cylinder: force (0.0095874155 -0.0039568782 0)  heat 6.746611
+
+ExecutionTime = 2476.14 s  ClockTime = 2864 s
+
+Time = 65
+
+    Collision term                  = last gain, brought up to date
+    Defect of the invariants        = 0.00014303509 before the correction, 3.8955409e-15 after it
+    Acceleration (steps, size)      = 2 0.025137648 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.0012861857 0.0047337781 0.0099828972 largest at (0.12015986 0.098619034 0.005)
+    Mass balance                    = 0.000144719
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.211777e+17
+    Mass in system                  = 4.7814082e-08
+    Average linear momentum         = (1.5117471e-22 1.151233e-23 0)
+   |Average linear momentum|        = 1.5161242e-22
+    Average linear kinetic energy   = 2.0752192e-19
+    cylinder: force (0.0095878618 -0.003956891 0)  heat 6.7471388
+
+ExecutionTime = 2492.61 s  ClockTime = 2881 s
+
+Time = 66
+
+    Collision term                  = HardSphere in 745 cells, 32^3 x 198, 40^3 x 295, 48^3 x 223, 64^3 x 151, 80^3 x 254
+    Defect of the invariants        = 0.00014264918 before the correction, 4.3285121e-15 after it
+    Acceleration (steps, size)      = 2 0.023698646 at CFL 1000
+    Change (rhoN, momentum, p)      = 0.0014361788 0.0056225491 0.014481701 largest at (-0.31456585 0.50697879 0.005)
+    Mass balance                    = 0.00012886279
+    Audit of the full equation      = 0.016065774 (diagonal) 23.173222 (per density, L = 1 m), largest at (0.12413679 0.088957574 0.005)
+Cloud name: boltzmann
+    Number of parcels               = 93032448
+    Number of molecules             = 7.2119527e+17
+    Mass in system                  = 4.7815246e-08
+    Average linear momentum         = (1.5117419e-22 1.1512782e-23 0)
+   |Average linear momentum|        = 1.5161194e-22
+    Average linear kinetic energy   = 2.0752269e-19
+    cylinder: force (0.0095880585 -0.003956819 0)  heat 6.7476168
+
+Converged
+Sum over all boundaries: mass -6.2201098e-09 kg/s, force (-2.6164327e-05 3.7510025e-06 0) N, energy -0.0452742 W (heat into walls 6.7476161 W)
+
+ExecutionTime = 2940.6 s  ClockTime = 3331 s
+
+End
+
+Finalising parallel run

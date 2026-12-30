@@ -351,6 +351,9 @@ molecules at all times.
   state, it was steady after 70 iterations, with a mass balance of 2e-5. The start is
   `run.start` in `app/boltzmannapp/run.py`, the option `--start` of `boltzmannRun`. The
   table counts both parts. The reason has not been looked for.
+- **D at Kn 0.25 with 0.15.** Repeated on the same mesh with the images of the cells behind the plane of symmetry
+  (`results/logs-0.15`): drag and heat stay within 0.02 % of the table. The heat flux next to the stagnation point
+  rises by 0.6 % and is now the largest of the body; before, that cell was a little below its neighbour.
 - **D, cell weights.** Earlier references used `global weight cell volume` of SPARTA.
   At Kn 0.25 that raised drag and heat by 2 to 3 %; the runs in the table do without.
 - **F.** The side of the cylinder gets 2.4 % more shear stress and 2.6 % more heat than
@@ -379,7 +382,7 @@ velocities (`docs/wedge-verification.md`). The limit has nothing to act on in ca
 transport, and in cases B, C and E, whose walls lie along the axes. At curved walls it can act: case D at
 Kn 0.25, started from its earlier solution, and a sphere at Mach 2 and a cylinder of argon at Mach 10, both
 from the start, were repeated with the released source and gave the same drag and heat within 0.05 %
-(`results/logs-0.12.1/limiter.csv`). Case D at Kn 0.01 and case F have not been repeated.
+(`results/logs-0.12.1/limiter.csv`). Case D at Kn 0.01 and case F have not been repeated. With 0.15 only case D at Kn 0.25 has.
 
 ### The cases of the dsmcFoam+ paper
 
