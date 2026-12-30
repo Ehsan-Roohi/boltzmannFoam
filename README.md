@@ -42,7 +42,7 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 Version 0.15 includes Ubuntu 24.04 binaries for OpenFOAM v1912. The installer selects
 an x86-64, AVX2/FMA or ARM64 build and checks its version and checksums. To use a separate
-prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/download/v0.15/boltzmannFoam-0.15.zip)
+prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.15.zip)
 or clone the tag. From the project directory run the last four commands below.
 
 ```sh
