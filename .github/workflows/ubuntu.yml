@@ -86,7 +86,11 @@ jobs:
     if: github.event_name == 'push'
     name: Install packaged programs on ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
     strategy:
       fail-fast: false
       matrix:
@@ -109,7 +113,19 @@ jobs:
           test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.15
           "$prefix/bin-links/boltzmannRun" grid-check --help >/dev/null
           python3 tests/conservation.py "$RUNNER_TEMP/box"
-      - name: Check the generic x86-64 fallback without the optimized package
+      - name: Run the complete regression suite with the installed programs
+        shell: bash
+        run: |
+          sudo apt-get install -y --no-install-recommends g++ libfftw3-dev >/dev/null
+          source "$RUNNER_TEMP/installed/env.sh"
+          test "$(command -v boltzmannFoam)" = "$RUNNER_TEMP/installed/bin/boltzmannFoam"
+          bash tests/Alltest "$RUNNER_TEMP/check" | tee "$RUNNER_TEMP/checks.txt"
+          grep -Fx 'all passed' "$RUNNER_TEMP/checks.txt"
+          python3 tests/testPositiveControls.py
+          python3 tests/testConservationOptions.py
+          python3 tests/testCavityD1.py
+          python3 tests/test_grid_check.py
+      - name: Check the generic x86-64 fallback without the optimized package, with the whole suite
         if: runner.arch == 'X64'
         shell: bash
         run: |
@@ -119,6 +135,10 @@ jobs:
           cp -r programs/ubuntu24.04-x86_64-generic "$pkg/programs/"
           bash "$pkg/install.sh" --no-apt --prefix "$RUNNER_TEMP/fallback" | tee "$RUNNER_TEMP/fallback.txt"
           grep -F 'Installed verified programs for x86_64-generic' "$RUNNER_TEMP/fallback.txt"
+          source "$RUNNER_TEMP/fallback/env.sh"
+          test "$(command -v boltzmannFoam)" = "$RUNNER_TEMP/fallback/bin/boltzmannFoam"
+          bash tests/Alltest "$RUNNER_TEMP/check-generic" | tee "$RUNNER_TEMP/checks-generic.txt"
+          grep -Fx 'all passed' "$RUNNER_TEMP/checks-generic.txt"
       - name: Check the container and CLI
         shell: bash
         run: |
