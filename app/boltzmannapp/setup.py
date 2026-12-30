@@ -29,10 +29,11 @@ FULL = ('HardSphere', 'VariableHardSphere', 'CarlemanHardSphere')
 
 QUALITY = {
     # cells over the thickness and at most over the length of the body (space, plane);
-    # radius and spacing of the velocity nodes in thermal speeds; tolerance
-    'fast':   dict(cells=(12, 60, 20, 120), radius=4.2, spacing=.95, tol=2e-2, rule=26, eq=1e-3, far=5, between=2, lam=2., layers=3, room=4., steady=1e-3, budget=(12000, 5000)),
-    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=4, room=5., steady=5e-4, budget=(30000, 14000)),
-    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=5, room=6., steady=2e-4, budget=(100000, 40000))}
+    # radius and spacing of the velocity nodes in thermal speeds; tolerance; at most so many
+    # layers of thin cells at a cold wall in space and in the plane, where they cost little
+    'fast':   dict(cells=(12, 60, 20, 120), radius=4.2, spacing=.95, tol=2e-2, rule=26, eq=1e-3, far=5, between=2, lam=2., layers=(3, 6), room=4., steady=1e-3, budget=(12000, 5000)),
+    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=(4, 13), room=5., steady=5e-4, budget=(30000, 14000)),
+    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=(5, 14), room=6., steady=2e-4, budget=(100000, 40000))}
 
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
                 kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', accommodation=1.,
@@ -198,7 +199,7 @@ class Problem:
         # thin layers of cells along the wall where the gas in front of it is dense and cold
         n = 0
         if M > 1.2 and h > 2*self.lamw and self.input['method'] != 'NoBinaryCollision':
-            n = int(min(max(math.ceil(1 + math.log(.45*h/(2*self.lamw))/math.log(1.6)), 2), self.Q['layers']))
+            n = int(min(max(math.ceil(1 + math.log(.45*h/(2*self.lamw))/math.log(1.6)), 2), self.Q['layers'][self.dim == 2]))
         self.layers = n
         self.first = .45*h/1.6**(n - 1) if n else h     # height of the first cell
 
@@ -314,6 +315,7 @@ class Problem:
             regions='\n'.join('            %s { name %s; }' % (n, n) for n in self.walls), level=k,
             near='body { mode distance; levels ((%s %d)); }' % (num(.35*self.D), max(k - 1, 1)) if near else '',
             between=self.Q['between'], at=vec(at), edges=self._edges(case), add='true' if self.layers else 'false',
+            determinant='1e-6' if self.layers > 5 else '0.001',
             layers=' '.join('%s { nSurfaceLayers %d; }' % (n, self.layers) for n in self.walls) if self.layers else ''))
         w('system/controlDict', header('controlDict') + CONTROL % int(self.input['steps']))
         w('system/fvSchemes', header('fvSchemes') + ''.join('%s { default %s; }\n' % (a, b) for a, b in (
@@ -469,7 +471,7 @@ addLayersControls
 meshQualityControls
 {
     maxNonOrtho 65; maxBoundarySkewness 20; maxInternalSkewness 4; maxConcave 80; minVol 1e-30; minTetQuality 1e-30;
-    minArea -1; minTwist 0.02; minDeterminant 0.001; minFaceWeight 0.05; minVolRatio 0.01; minTriangleTwist -1;
+    minArea -1; minTwist 0.02; minDeterminant %(determinant)s; minFaceWeight 0.05; minVolRatio 0.01; minTriangleTwist -1;
     nSmoothScale 4; errorReduction 0.75;
 }
 

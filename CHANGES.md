@@ -1,5 +1,22 @@
 # Changes
 
+## After 0.15: thin cells at cold walls in plane flows
+
+- `boltzmannRun` and `boltzmannStudio` put more layers of thin cells at a cold wall in plane flows: at most 6, 13 and 14 of them with the
+  qualities fast, normal and fine. Until now it was 3, 4 and 5, as it still is in space, where they cost more. The first cell is one to two mean
+  free paths of the gas in front of a blunt nose thick as long as that many layers suffice.
+- The cylinder of Lofthouse at Mach 10 with the Shakhov model and the quality normal, heat flux at the stagnation point against the same model
+  on the fitted meshes of version 0.15 below:
+
+  | Kn | first cell, 0.15 | now | heat flux, 0.15 | now | cells of one half, now |
+  |---|---|---|---|---|---|
+  | 0.01 | 0.98 mm | 0.059 mm | +10.8 % | +3.0 % | 5076 |
+  | 0.002 | 0.98 mm | 0.014 mm | not run | +3.5 % | 4793 |
+
+  For less than one per cent the cells have to follow the bow shock as well.
+- The note in the summary of a run counts the first cell in mean free paths as `boltzmannRun` computes them. The two values that it quotes for
+  comparison were given in another measure in 0.15; they are 21 and 106, not 17 and 82.
+
 ## 0.15
 
 Four corrections of the native solver, each with a check in `tests/Alltest` that fails without it: planes of symmetry, a gas at

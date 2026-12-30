@@ -424,8 +424,9 @@ flow on meshes whose first cell is one mean free path of the gas at the wall thi
 | 0.01 | 4352 | 0.055 mm | 39.57 | 39.1 | +1.2 % | 37.65 | 37.6 | +0.1 % |
 | 0.002 | 5120 | 0.012 mm | 186.2 | 184.2 | +1.1 % | 87.28 | 86.4 | +1.0 % |
 
-With cells of 1 mm at the wall, as `boltzmannRun` makes them for this body with quality `normal`, the stagnation heat flux
-at Kn 0.01 and 0.002 came out 7 and 38 % too high.
+With cells of 1 mm at the wall, as `boltzmannRun` made them for this body with quality `normal` up to version 0.15, the stagnation
+heat flux at Kn 0.01 and 0.002 came out 7 and 38 % too high. Its first cell is now 0.059 and 0.014 mm thick there, and the Shakhov
+model gives 3.0 and 3.5 % more heat at the stagnation point than on the meshes of the table.
 
 The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
 takes that away, drag and heat of a cylinder at Mach 3 and Kn 0.5 change by 0.05 and 0.02 %.
@@ -493,9 +494,11 @@ heat.
   for hard spheres and variable hard spheres, not for other potentials.
 - Tested with OpenFOAM v1912, on CPUs. With v2412 only the checks of a gas at rest and of a plane of symmetry have been run
   with this version.
-- The meshes of `boltzmannRun` and `boltzmannStudio` do not follow the thin layer of dense gas at a cold wall below Kn 0.05.
-  The heat to a blunt nose is then too high, see the cylinder at Mach 10 above; the summary of a run says how thick the
-  first cell is. For heat at small Knudsen numbers make a mesh that starts with one mean free path of the gas at the wall.
+- The meshes of `boltzmannRun` and `boltzmannStudio` follow the thin layer of dense gas at a cold wall in plane flows with the
+  qualities normal and fine, but not the bow shock. The heat to a blunt nose is then about 3 % too high below Kn 0.05, see the
+  cylinder at Mach 10 above. In space, and with the quality fast, the first cell is thicker and the heat is further off; the
+  summary of a run says how thick it is. For less than one per cent make a mesh that starts with one mean free path of the gas
+  at the wall and follows the shock.
 - Oblique specular walls keep the fluxes exactly but the shape of f only
   approximately. The one-sided fluxes at oblique walls that are partly specular are
   not corrected. Coupled patches: processor and translational cyclic.

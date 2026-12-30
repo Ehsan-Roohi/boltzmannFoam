@@ -176,8 +176,12 @@ def summary(problem, parts, tot, solver=None, cells=None):
     if I['method'] != 'NoBinaryCollision' and problem.M > 1.2 and (r > .9 or w > 5):
         s.append('Note: the cells next to the body are %.2g mean free paths of the free stream long, and the first one at' % r)
         s.append('the wall is %.2g mean free paths of the gas in front of a blunt nose thick. The heat there can then come' % w)
-        s.append('out too high, on a cylinder at Mach 10 by 7 % with 17 and by 38 % with 82 of these. Compare with a finer')
-        s.append('quality.')
+        if w > 5:
+            s.append('out too high, on a cylinder at Mach 10 by 7 % with 21 and by 38 % with 106 of these. Compare with a finer')
+            s.append('quality.')
+        else:
+            s.append('out some per cent too high, on a cylinder at Mach 10 by about 3 % with 3 and 1.3 of them. Compare with a')
+            s.append('finer quality.')
     if I['gas'] in ('N2', 'air'):
         s.append('Note: %s is treated as a monatomic gas, without rotation of the molecules.' % I['gas'])
     return '\n'.join(s) + '\n'
