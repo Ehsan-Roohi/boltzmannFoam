@@ -60,7 +60,7 @@ Foam::HardSphere<CloudType>::operatorFor(const label N) const
                 sqr(cP.d())/cP.mass()*grid.f0()*kernel_,
                 rule(this->coeffDict()),
                 {{grid.even(0), grid.even(1), grid.even(2)}},
-                soft_, terms_
+                soft_, terms_, this->scatteringAlpha()
             )
         );
         l.ws.reset(new typename fsm::workspace(grid.nodes(), N));
@@ -490,6 +490,11 @@ bool Foam::HardSphere<CloudType>::exactMoments
     N[10] = 0.5*qx; N[11] = 0.5*qy; N[12] = 0.5*qz;
     N[13] = 0.125*four;
 
+    // The change of each of these pair moments is linear in the
+    // deviatoric second moment of the outgoing relative velocity.
+    // Apply the same factor to bulk and split-beam contributions.
+    for (label i = 5; i < 14; ++i) N[i] *= this->angularTransport();
+
     // Functions that do not vanish by symmetry
     label use[14], m = 0;
     static const bool odd[14][3] =
@@ -680,7 +685,7 @@ void Foam::HardSphere<CloudType>::addBeamGain
             const float t0 = v0 - s2*mid + mid, ts = s2;
             const real* __restrict__ row = r + a*S1;
             float part = 0;
-            if (soft_ > 0)
+            if (soft_ > 0 || this->scatteringAlpha() != 1)
             {
                 // Weight (g^2)^(-soft_) of the nodes, g^2 = A + B (j - jm)^2
                 // along the row; from every fourth node where it is smooth
@@ -722,6 +727,20 @@ void Foam::HardSphere<CloudType>::addBeamGain
                             const float t = 0.25f*i;
                             weight[8*q + i] = w0 + t*(d0 + (t - 1)*e0);
                         }
+                    }
+                }
+                // Both orderings of the cold beam and the smooth gas
+                // contribute to the same outgoing molecule. Symmetrise
+                // over the two orthogonal Carleman legs before summing.
+                const scalar alpha = this->scatteringAlpha();
+                if (alpha != 1)
+                {
+                    const scalar e2 = sqr(p/h) + warm;
+                    for (label i = 0; i < nj; ++i)
+                    {
+                        const scalar z = min(scalar(1), e2/(A + B*sqr(x0 + i)));
+                        weight[i] *= 0.5*alpha*
+                            (std::pow(z, alpha - 1) + std::pow(1 - z, alpha - 1));
                     }
                 }
                 #pragma omp simd reduction(+:part)
@@ -1325,7 +1344,10 @@ Foam::HardSphere<CloudType>::HardSphere
     ),
     terms_
     (
-        this->coeffDict().template getOrDefault<label>("kernelTerms", 1)
+        this->coeffDict().template getOrDefault<label>
+        (
+            "kernelTerms", this->scatteringAlpha() == 1 ? 1 : 12
+        )
     ),
     blockWidth_(0),
     lastModes_(0),
@@ -1414,9 +1436,14 @@ Foam::HardSphere<CloudType>::HardSphere
         << ", cutoff " << cutoff_ << " m/s, Lebedev or product rule with "
         << label(rule(this->coeffDict()).size())
         << " directions on the half sphere" << endl;
-    if (soft_ > 0)
+    if (soft_ > 0 || type == "VariableSoftSphere")
     {
-        Info<< "    variable hard spheres: omega " << omega << ", diameter "
+        if (type == "VariableSoftSphere")
+            Info<< "    variable soft spheres: scatteringAlpha "
+                << this->scatteringAlpha() << ", angular transport "
+                << this->angularTransport() << ", omega ";
+        else Info<< "    variable hard spheres: omega ";
+        Info<< omega << ", diameter "
             << cloud.constProps(0).d() << " m at " << this->Tref() << " K, "
             << terms_ << (terms_ > 1 ? " terms" : " term") << " of the kernel"
             << endl;

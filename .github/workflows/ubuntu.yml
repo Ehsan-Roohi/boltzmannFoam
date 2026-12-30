@@ -2,7 +2,7 @@ name: Ubuntu 24.04 builds
 on:
   workflow_dispatch:
   push:
-    branches: ['build/v0.15-packaged']
+    branches: ['build/v0.15.1-packaged']
 permissions:
   contents: read
 jobs:
@@ -61,8 +61,16 @@ jobs:
           python3 tests/testConservationOptions.py
           python3 tests/testCavityD1.py
           python3 tests/test_grid_check.py
-          test "$("$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version)" = 0.15
+          test "$("$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version)" = 0.15.1
           "$RUNNER_TEMP/bf/bin-links/boltzmannRun" grid-check --help >/dev/null
+      - name: Exercise all ten collision models with the newly built programs
+        shell: bash
+        run: |
+          source "$RUNNER_TEMP/bf/env.sh"
+          export V14="$GITHUB_WORKSPACE" PYTHONPATH="$GITHUB_WORKSPACE/app"
+          mkdir "$RUNNER_TEMP/input-tests" "$RUNNER_TEMP/model-tests"
+          (cd "$RUNNER_TEMP/input-tests" && python3 "$V14/tests/checkModelInputs.py")
+          (cd "$RUNNER_TEMP/model-tests" && python3 "$V14/tests/checkModels.py")
       - name: Pack the tested files
         shell: bash
         run: |
@@ -110,7 +118,7 @@ jobs:
           source "$prefix/env.sh"
           "$prefix/bin-links/boltzmannRun" --help >/dev/null
           "$prefix/bin-links/boltzmannStudio" --help >/dev/null
-          test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.15
+          test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.15.1
           "$prefix/bin-links/boltzmannRun" grid-check --help >/dev/null
           python3 tests/conservation.py "$RUNNER_TEMP/box"
       - name: Run the complete regression suite with the installed programs

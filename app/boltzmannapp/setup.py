@@ -20,12 +20,16 @@ MONATOMIC = ('Ar', 'He', 'Ne', 'Kr', 'Xe')
 METHODS = {
     'HardSphere': 'full Boltzmann integral for hard spheres, fast spectral method',
     'VariableHardSphere': 'the same with the viscosity law of the gas, or that of --omega',
+    'VariableSoftSphere': 'variable soft spheres with angle-dependent scattering (VSS)',
+    'GeneralizedSoftSphere': 'nonpolar Fan generalized soft spheres (GSS)',
+    'LennardJones': 'classical Lennard-Jones 12-6 scattering with a finite impact cutoff',
     'CarlemanHardSphere': 'full Boltzmann integral, discrete velocities',
     'Shakhov': 'relaxation model with the right heat conduction',
     'EllipsoidalBGK': 'relaxation model with the right heat conduction',
     'BGK': 'simplest relaxation model',
     'NoBinaryCollision': 'no collisions, free-molecular flow'}
-FULL = ('HardSphere', 'VariableHardSphere', 'CarlemanHardSphere')
+PAIR = ('GeneralizedSoftSphere', 'LennardJones')
+FULL = ('HardSphere', 'VariableHardSphere', 'VariableSoftSphere', 'CarlemanHardSphere') + PAIR
 
 QUALITY = {
     # cells over the thickness and at most over the length of the body (space, plane);
@@ -37,6 +41,7 @@ QUALITY = {
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
                 kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', accommodation=1.,
                 symmetry='auto', steps=300, omega=None, tref=None, diameter=None, start=None,
+                scattering_alpha=None, epsilon_over_k=None, b_max_sigma=None,
                 refine=None, velocities=None, still=None, conservative=False, positive=False, refresh_stalled=False,
                 initial_moments='off', limited_fluxes=False, keep_fluxes=False)
 
@@ -105,8 +110,37 @@ class Problem:
         # gas; with an exponent omega other than 0.5 the viscosity of variable hard spheres,
         # whose diameter belongs to the temperature tref
         self.m, self.d, w = GAS[p['gas']]
-        self.d = float(p['diameter'] or self.d)
-        self.omega = float(p['omega'] or (w if p['method'] == 'VariableHardSphere' else .5))
+        method = p['method']
+        for key in ('diameter', 'omega', 'tref', 'scattering_alpha', 'epsilon_over_k', 'b_max_sigma'):
+            if p[key] is not None:
+                p[key] = float(p[key])
+                if not (math.isfinite(p[key]) and p[key] > 0):
+                    raise ValueError(key + ' must be finite and positive')
+        if method in PAIR:
+            if p['omega'] is not None or p['tref'] is not None:
+                raise ValueError('For pair potentials specify sigma and epsilon/k in place of omega and Tref')
+            if p['gas'] == 'Ar':
+                p['diameter'] = p['diameter'] or 3.405e-10
+                p['epsilon_over_k'] = p['epsilon_over_k'] or 119.8
+            if not p['diameter'] or not p['epsilon_over_k']:
+                raise ValueError('Supply --diameter (sigma in m) and --epsilon-over-k (K) for this gas')
+        elif p['epsilon_over_k'] is not None:
+            raise ValueError('epsilon/k belongs to GSS and Lennard-Jones only')
+        if method == 'LennardJones':
+            p['b_max_sigma'] = p['b_max_sigma'] or 3.5
+            if not 1 <= p['b_max_sigma'] <= 20:
+                raise ValueError('b_max_sigma must be between 1 and 20')
+        elif p['b_max_sigma'] is not None:
+            raise ValueError('b_max_sigma belongs to Lennard-Jones only')
+        if method in ('VariableSoftSphere', 'GeneralizedSoftSphere'):
+            p['scattering_alpha'] = p['scattering_alpha'] or (1.4 if method == 'VariableSoftSphere' else 1.5)
+        if p['scattering_alpha'] is not None:
+            if method not in ('VariableSoftSphere', 'GeneralizedSoftSphere', 'Shakhov', 'EllipsoidalBGK', 'BGK'):
+                raise ValueError('This method has no scattering_alpha')
+            if not 1 <= p['scattering_alpha'] <= 2:
+                raise ValueError('scattering_alpha must be between 1 and 2')
+        self.d = p['diameter'] or self.d
+        self.omega = p['omega'] or (w if method in ('VariableHardSphere', 'VariableSoftSphere') else .5)
         self.Tref = float(p['tref'] or 273.)
         if not .5 <= self.omega <= 1:
             raise ValueError('the exponent omega of the viscosity lies between 0.5 (hard spheres) and 1 (Maxwell molecules)')
@@ -119,6 +153,7 @@ class Problem:
         self.M = self.U/self.a
         if self.U <= 0:
             raise ValueError('the free stream needs a speed')
+        # For GSS and LJ report the nominal Kn based on pi*sigma**2.
         sig = math.sqrt(2)*math.pi*self.d**2*(self.Tref/self.T)**(self.omega - .5)
         self.n = p['density']/self.m if p['density'] else 1/(sig*p['kn']*self.lref)
         self.rho = self.n*self.m
@@ -233,6 +268,11 @@ class Problem:
             # temperature: too many molecules drift sideways to the wall (streams of a few
             # kelvin, as in hypersonic wind tunnels)
             self.spacing = min(self.spacing, 2*c(self.T))
+        if self.input['method'] in PAIR:
+            # Near-forward LJ gain and loss nearly cancel. Resolve even the
+            # colder of the two reference Maxwellians before refinement.
+            limit = .50 if self.input['method'] == 'LennardJones' else .625
+            self.spacing = min(self.spacing, limit*c(min(self.T, self.Tw)))
         self.spacing /= self.dense
         self.nodes = int(4*math.pi/3*(r/self.spacing)**3*(.5 if self.dim == 2 else 1))
         if self.input['method'] == 'CarlemanHardSphere':
@@ -250,6 +290,14 @@ class Problem:
         u = cells*self.nodes/1e6
         w = {'HardSphere': 35., 'VariableHardSphere': 45., 'CarlemanHardSphere': 45., 'NoBinaryCollision': 2.5}.get(self.input['method'], 8.)
         g = 13e-3 if self.input['method'] in FULL else 6e-3
+        method = self.input['method']
+        if method in PAIR or method == 'VariableSoftSphere':
+            # Approximate table cost per MPI rank, before mirror reduction.
+            n = 2*math.ceil(1.75*self.radius/self.spacing + 2)
+            terms = 36 if method in PAIR else (1 if self.input['scattering_alpha'] == 1 else 12)
+            tables = 16*terms*(self.Q['rule']//2)*n*n*(n//2+1)*cores/1e9
+            w = 45.*terms*(2 if method in PAIR else 1)
+            return w*u/(cores**.85), g*u + .3*max(1, cores/4) + tables
         return w*u/(cores**.85), g*u + .3*max(1, cores/4)
 
     # files -----------------------------------------------------------------------
@@ -335,10 +383,20 @@ class Problem:
         ball = 'type ball; centre %s; radius %s; spacing %s;' % (vec(self.centre), num(self.radius), num(self.spacing))
         coeffs = '%sCoeffs\n{\n%s    angularRule     %d;\n    equilibriumTolerance %s;\n}\n' % (
             *(('VariableHardSphere', '    Tref            %s;\n' % num(self.Tref)) if I['method'] == 'VariableHardSphere' else ('HardSphere', '')), self.Q['rule'], num(self.Q['eq']))
+        if I['method'] in PAIR or I['method'] == 'VariableSoftSphere':
+            values = [('angularRule', self.Q['rule'])]
+            if I['method'] == 'VariableSoftSphere':
+                values += [('Tref', self.Tref), ('equilibriumTolerance', self.Q['eq'])]
+            for entry, key in [('scatteringAlpha','scattering_alpha'), ('epsilonOverK','epsilon_over_k'), ('bMaxSigma','b_max_sigma')]:
+                if I[key] is not None:
+                    values.append((entry, I[key]))
+            coeffs = I['method']+'Coeffs\n{\n'+''.join('    %s %s;\n'%(k,num(v)) for k,v in values)+'}\n'
         if I['method'] == 'CarlemanHardSphere':
             coeffs += '\nCarlemanHardSphereCoeffs\n{\n    velocityGrid { type lattice; nodes %d; spacing %s; shift %s; }\n}\n' % (self.lattice[0], num(self.lattice[1]), num(self.lattice[2]))
         if I['method'] in ('Shakhov', 'EllipsoidalBGK', 'BGK'):
             keep = '    keepFluxes      yes;\n' if I['keep_fluxes'] else ''
+            if I['scattering_alpha'] is not None:
+                keep += '    scatteringAlpha %s;\n' % num(I['scattering_alpha'])
             coeffs += '\n%sCoeffs\n{\n    Tref            %s;\n%s}\n' % (I['method'], num(self.Tref), keep)
         if I['limited_fluxes']:
             if I['method'] == 'CarlemanHardSphere':

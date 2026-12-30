@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <stdexcept>
+#include <memory>
 
 namespace kinetic
 {
@@ -61,7 +62,9 @@ fastSpectralHardSphere<Real>::fastSpectralHardSphere
     const angularRule& rule,
     const std::array<bool,3>& even,
     const double s,
-    const int terms
+    const int terms,
+    const double alpha,
+    const pairPotential* potential
 )
 :
     Nv_(Nv), N_(N), Nh_(N/2 + 1), L_(L), R_(R), Bt_(Bt), rule_(rule),
@@ -115,10 +118,14 @@ fastSpectralHardSphere<Real>::fastSpectralHardSphere
     }
 
     mirrored_ = weight_.size() < M;
+    if (potential) { setPotential(*potential,slot); return; }
 
-    if (s > 0)
+    if (!(alpha >= 1 && alpha <= 2))
+        throw std::invalid_argument("VSS requires 1 <= scatteringAlpha <= 2");
+
+    if (s > 0 || alpha != 1)
     {
-        setKernel(s, terms, slot);
+        setKernel(s, terms, slot, alpha);
         return;
     }
 
@@ -193,6 +200,8 @@ fastSpectralHardSphere<Real>::fastSpectralHardSphere
 }
 
 
+#include "potentialTransform.H"
+
 template<class Real>
 void fastSpectralHardSphere<Real>::setShift()
 {
@@ -212,14 +221,23 @@ void fastSpectralHardSphere<Real>::setKernel
 (
     const double s,
     const int terms,
-    const std::vector<int>& slot
+    const std::vector<int>& slot,
+    const double alpha
 )
 {
     const double pi = std::acos(-1.0);
     const std::size_t nc = std::size_t(N_)*N_*Nh_, M = rule_.size();
     const std::size_t nDir = weight_.size();
 
-    // The kernel (x^2 + y^2)^(-s) as a sum of c w(x) w(y), x and y in units of R
+    // In a single-species integral the two outgoing velocities can
+    // be interchanged. Choose x so |x|/g = cos(chi/2). With lengths
+    // in units of R the VSS kernel is
+    // alpha |x|^(2a) (x^2+y^2)^(-s-a), a = alpha - 1.
+    // Expand the last factor into radial Gaussians. Only x gets the
+    // extra power. The dimensional factor remains R^(-2s).
+    const double angular = alpha - 1;
+    if (angular && (terms < 2 || terms > 24))
+        throw std::invalid_argument("VSS requires 2..24 kernelTerms (default 12)");
     std::vector<double> c, b;
     if (terms <= 1)
     {
@@ -232,7 +250,9 @@ void fastSpectralHardSphere<Real>::setKernel
     else
     {
         const double h = 2*L_/N_/R_;
-        gaussianSum(s, terms, 0.1*h*h, 2.0, c, b);
+        gaussianSum(s + angular, terms, 0.1*h*h, 2.0, c, b);
+        if (c.empty())
+            throw std::runtime_error("Radial fit failed. Try kernelTerms 12.");
     }
 
     const int J = c.size();
@@ -249,7 +269,16 @@ void fastSpectralHardSphere<Real>::setKernel
     {
         const double a = J == 1 ? 1 - s : 1;
         const radialIntegral one(a, b[j], most), three(a + 2, b[j], most);
-        const double cj = c[j]*unit;
+        // Avoid computing extra tables for the legacy, symmetric kernel.
+        std::unique_ptr<radialIntegral> vss1, vss3;
+        if (angular)
+        {
+            vss1.reset(new radialIntegral(a + 2*angular, b[j], most));
+            vss3.reset(new radialIntegral(a + 2*angular + 2, b[j], most));
+        }
+        const radialIntegral& along = angular ? *vss1 : one;
+        const radialIntegral& along3 = angular ? *vss3 : three;
+        const double cj = alpha*c[j]*unit;
         for (std::size_t q = 0; q < nDir; ++q) weight_[j*nDir + q] = w0[q]*cj;
 
         for (std::size_t p = 0; p < M; ++p)
@@ -270,7 +299,7 @@ void fastSpectralHardSphere<Real>::setKernel
                 const double lp = std::sqrt(std::max(0.0, l2 - le*le));
                 const double z1 = pi*R_*std::abs(le)/L_, z2 = pi*R_*lp/L_;
 
-                const double A = 2*R2*one.cosine(z1);
+                const double A = 2*R2*along.cosine(z1);
                 const double B = 2*pi*R2*one.bessel(z2);
                 const std::size_t m = (std::size_t(i1)*N_ + i2)*Nh_ + i3;
                 if (ph) { ph[m] = A; ps[m] = B; }
@@ -278,7 +307,7 @@ void fastSpectralHardSphere<Real>::setKernel
                 const double w = Bt_*rule_.w[p]*cj;
                 beta[m] += w*A*B;
                 beta3[m] +=
-                    w*R2*2*R2*(three.cosine(z1)*B + A*pi*three.bessel(z2));
+                    w*R2*2*R2*(along3.cosine(z1)*B + A*pi*three.bessel(z2));
             }
         }
     }
@@ -498,6 +527,7 @@ void fastSpectralHardSphere<Real>::pairSums
     double& F
 ) const
 {
+    if (beta3_.empty()) throw std::logic_error("pairSums requires a power-law kernel");
     const std::size_t nrv = std::size_t(Nv_)*Nv_*Nv_;
     const std::size_t nc = std::size_t(N_)*N_*Nh_;
     const int Nvh = Nv_/2 + 1;

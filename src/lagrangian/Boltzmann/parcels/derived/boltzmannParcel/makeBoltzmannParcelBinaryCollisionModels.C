@@ -24,6 +24,8 @@ Description
 #include "Shakhov.H"
 #include "HardSphere.H"
 #include "VariableHardSphere.H"
+#include "VariableSoftSphere.H"
+#include "PotentialCollision.H"
 #include "CarlemanHardSphere.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -41,6 +43,9 @@ namespace Foam
     makeBinaryCollisionModelType(Shakhov, CloudType);
     makeBinaryCollisionModelType(HardSphere, CloudType);
     makeBinaryCollisionModelType(VariableHardSphere, CloudType);
+    makeBinaryCollisionModelType(VariableSoftSphere, CloudType);
+    makeBinaryCollisionModelType(GeneralizedSoftSphere, CloudType);
+    makeBinaryCollisionModelType(LennardJones, CloudType);
     makeBinaryCollisionModelType(CarlemanHardSphere, CloudType);
 }
 

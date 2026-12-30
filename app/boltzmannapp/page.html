@@ -97,7 +97,7 @@ main{height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0
       <label id="unitbox" hidden>Unit of the file <select id="unit" style="width:auto"><option>m<option>cm<option>mm<option>in</select></label></div></section>
   <section aria-labelledby="hf"><h2 id="hf">Flow</h2><div id="nums"></div>
     <div class="two"><label>Gas<select id="gas"></select></label><label>Gas, K<input type="number" id="temperature" min="10" max="5000" step="any"></label><label>Wall, K<input type="number" id="wall" min="10" max="5000" step="any"></label><label>Length, m<input type="number" id="length" min="0" step="any"></label></div></section>
-  <section aria-labelledby="hm"><h2 id="hm">Method</h2><div id="ways"></div></section>
+  <section aria-labelledby="hm"><h2 id="hm">Method</h2><div id="ways"></div><div id="pairs" class="two"></div><p class="soft" id="pairNote"></p></section>
   <section aria-labelledby="hq"><h2 id="hq">Quality</h2><div class="steps" id="quality"></div><p class="soft" id="qtext" style="margin-top:7px"></p>
     <div class="num" style="margin:11px 0 0;grid-template-columns:1fr 78px"><span>Processor cores</span><input type="number" id="cores" min="1" max="64" step="1" aria-label="Processor cores"></div></section>
 </form>
@@ -124,8 +124,35 @@ rocket:'<path d="M3 16C9 12 13 12.4 16 12.4H33L38 6H43V26H38L33 19.6H16C13 19.6 
 cylinder:'<circle cx="24" cy="16" r="11" fill="none" stroke-width="3" style="stroke:currentColor"/>',square:'<path d="M14 6H34V26H14Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',wedge:'<path d="M6 16L42 8V24Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',plate:'<path d="M4 16H44" stroke-width="3.4" style="stroke:currentColor"/>',
 diamond:'<path d="M4 16L24 10L44 16L24 22Z" fill="none" stroke-width="3" style="stroke:currentColor"/>',naca0012:'<path d="M4 16C6 9 16 9.6 24 11C32 12.6 40 15 45 16C40 17 32 19.4 24 21C16 22.4 6 23 4 16Z" fill="none" stroke-width="3" style="stroke:currentColor"/>'};
 const NAME={rod:'flat nose',cylinder:'cylinder',naca0012:'NACA 0012'};
-const WAY={HardSphere:['Hard spheres','The full collision integral by the fast spectral method.'],VariableHardSphere:['Real viscosity','The same for molecules with the viscosity law of the gas.'],CarlemanHardSphere:['Hard spheres, discrete velocities','The full integral by Carleman’s planes. For small Mach numbers.'],
+const WAY={HardSphere:['Hard spheres','The full collision integral by the fast spectral method.'],VariableHardSphere:['Real viscosity','The same for molecules with the viscosity law of the gas.'],VariableSoftSphere:['Variable soft spheres (VSS)','Power-law cross section with angular scattering.'],
+GeneralizedSoftSphere:['Generalized soft spheres (GSS)','Nonpolar Fan model with two energy powers.'],
+LennardJones:['Lennard–Jones 12–6','Classical trajectories up to a chosen impact parameter.'],
+CarlemanHardSphere:['Hard spheres, discrete velocities','The full integral by Carleman’s planes. For small Mach numbers.'],
 Shakhov:['Shakhov','Model with the viscosity of hard spheres and the right heat conduction.'],EllipsoidalBGK:['Ellipsoidal BGK','The same, by another road.'],BGK:['BGK','The simplest model. Heat conduction is a third too low.'],NoBinaryCollision:['Free molecules','Right when the mean free path is much longer than the body.']};
+function pairInputs(prev={}){
+  const box=$('#pairs'), note=$('#pairNote'), m=S.method;
+  const lj=m==='LennardJones', pair=lj||m==='GeneralizedSoftSphere', vss=m==='VariableSoftSphere';
+  box.replaceChildren();note.textContent='';
+  for(const k of ['diameter','omega','tref','scattering_alpha','epsilon_over_k','b_max_sigma'])delete S[k];
+  if(!pair&&!vss&&m!=='VariableHardSphere')return;
+  function field(k,title,v){
+    const el=E('input',{type:'number',step:'any',id:'pair_'+k});
+    el.value=prev[k]??v??'';
+    if(el.value!=='')S[k]=Number(el.value);
+    el.oninput=()=>{S[k]=el.value===''?null:Number(el.value);ask()};
+    box.append(E('label',{},title,el));
+  }
+  if(!lj&&m!=='VariableHardSphere')field('scattering_alpha','Scattering α',vss?1.4:1.5);
+  if(pair){
+    field('diameter','σ (m)',S.gas==='Ar'?3.405e-10:null);
+    field('epsilon_over_k','ε/k (K)',S.gas==='Ar'?119.8:null);
+    if(lj)field('b_max_sigma','Maximum b/σ',3.5);
+    note.textContent='Kn uses the nominal area πσ². Enter both gas parameters for gases other than Ar.';
+  }else{
+    field('diameter','Diameter (m)',null);field('omega','Viscosity ω',null);field('tref','Reference T (K)',273);
+    note.textContent='Blank diameter and ω use the selected gas values.';
+  }
+}
 const NUM=[['mach','Mach number',.1,20,'log',5],['kn','Knudsen number',.005,100,'log',.2],['alpha','Angle of attack, degrees',-60,60,'lin',0]];
 const QT={fast:'A first look, made for a laptop.',normal:'Finer cells and velocities. Five to ten times the time.',fine:'To check the other two, mostly for plane bodies. Ten times longer once more, and more memory.'};
 
@@ -139,9 +166,9 @@ function build(){
     r.oninput=()=>{let v=g(+r.value);v=sc==='log'?+v.toPrecision(2):Math.round(v);S[k]=v;n.value=v;ask()};n.oninput=()=>{const v=parseFloat(n.value);if(isFinite(v)&&(sc!=='log'||v>0)){S[k]=v;r.value=f(v);ask()}};
     $('#nums').append(E('div',{className:'num'},E('label',{htmlFor:'r_'+k},t),r,n))}
   for(const g of info.gases)$('#gas').append(E('option',{},g));
-  for(const k of['gas','temperature','wall','length']){S[k]=info.defaults[k];$('#'+k).value=S[k];$('#'+k).oninput=()=>{const v=$('#'+k).value;S[k]=k==='gas'?v:parseFloat(v)||S[k];ask()}}
-  const w=$('#ways'),add=(t,l)=>{w.append(E('h3',{style:'margin-top:9px'},t));for(const k of l){const r=E('input',{type:'radio',name:'m',value:k,checked:k===S.method});r.onchange=()=>{S.method=k;ask()};const s=E('span',{},WAY[k][0],E('span',{},WAY[k][1]));w.append(E('label',{className:'way'},r,s))}};
-  add('Boltzmann equation',['HardSphere','VariableHardSphere','CarlemanHardSphere']);add('Relaxation models, about four times faster',['Shakhov','EllipsoidalBGK','BGK']);add('No collisions',['NoBinaryCollision']);w.firstChild.style.marginTop=0;
+  for(const k of['gas','temperature','wall','length']){S[k]=info.defaults[k];$('#'+k).value=S[k];$('#'+k).oninput=()=>{const v=$('#'+k).value;S[k]=k==='gas'?v:parseFloat(v)||S[k];if(k==='gas')pairInputs();ask()}}
+  const w=$('#ways'),add=(t,l)=>{w.append(E('h3',{style:'margin-top:9px'},t));for(const k of l){const r=E('input',{type:'radio',name:'m',value:k,checked:k===S.method});r.onchange=()=>{S.method=k;pairInputs();ask()};const s=E('span',{},WAY[k][0],E('span',{},WAY[k][1]));w.append(E('label',{className:'way'},r,s))}};
+  add('Boltzmann equation',['HardSphere','VariableHardSphere','VariableSoftSphere','GeneralizedSoftSphere','LennardJones','CarlemanHardSphere']);add('Relaxation models, about four times faster',['Shakhov','EllipsoidalBGK','BGK']);add('No collisions',['NoBinaryCollision']);w.firstChild.style.marginTop=0;
   for(const q of['fast','normal','fine']){const r=E('input',{type:'radio',name:'q',value:q,checked:q===S.quality});r.onchange=()=>{S.quality=q;$('#qtext').textContent=QT[q];ask()};$('#quality').append(E('label',{},r,q[0].toUpperCase()+q.slice(1)))}
   $('#qtext').textContent=QT[S.quality];$('#cores').value=info.cores;$('#cores').oninput=()=>ask();
   $('#unit').onchange=()=>{S.unit=$('#unit').value;ask()};
@@ -180,7 +207,7 @@ function graph(c,line){const W=520,H=c===1?112:64,v=hist.map(h=>c===1?Math.log10
 
 function adopt(i){for(const[k]of NUM){const v=i[k];if(v==null)continue;S[k]=v;const o=NUM.find(n=>n[0]===k),[,,lo,hi,sc]=o;$('#'+k).value=v;$('#r_'+k).value=sc==='log'?Math.log(v/lo)/Math.log(hi/lo)*1000:(v-lo)/(hi-lo)*1000}
   for(const k of['gas','temperature','wall','length'])if(i[k]!=null){S[k]=i[k];$('#'+k).value=i[k]}
-  S.method=i.method;S.quality=i.quality;document.querySelectorAll('input[name=m]').forEach(e=>e.checked=e.value===S.method);document.querySelectorAll('input[name=q]').forEach(e=>e.checked=e.value===S.quality);$('#qtext').textContent=QT[S.quality];
+  S.method=i.method;S.quality=i.quality;pairInputs(i);document.querySelectorAll('input[name=m]').forEach(e=>e.checked=e.value===S.method);document.querySelectorAll('input[name=q]').forEach(e=>e.checked=e.value===S.quality);$('#qtext').textContent=QT[S.quality];
   const n=String(i.shape),f=n.split('/').pop();if(info.solid[n]||info.plane[n]){S.shape=n;$('#unitbox').hidden=true;$('#fname').textContent='STL file, or a text file with x y points'}else{S.shape='file:'+f;$('#fname').textContent=f}mark()}
 const co=x=>x.toFixed(3).replace(/^-(0\.0+)$/,'$1');
 async function open_(id,j){const base='/runs/'+encodeURIComponent(id)+'/';const[v,l]=await Promise.all([get(base+'view.json'),get(base+'loads.json')]);view=v;res=l;rid=id;scene.result(v);facts();if(!j){adopt(l.input);ask(0,true)}

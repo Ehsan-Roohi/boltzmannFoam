@@ -35,7 +35,7 @@ def entries(d, folder):
     elif os.sep in s or s.startswith('.'):
         raise ValueError('unknown shape')
     k['shape'] = s
-    for a in ('length', 'lref', 'mach', 'speed', 'temperature', 'wall', 'kn', 'density', 'alpha', 'accommodation'):
+    for a in ('length', 'lref', 'mach', 'speed', 'temperature', 'wall', 'kn', 'density', 'alpha', 'accommodation', 'omega', 'tref', 'diameter', 'scattering_alpha', 'epsilon_over_k', 'b_max_sigma'):
         if k[a] is not None:
             k[a] = float(k[a])
             if not np.isfinite(k[a]):
