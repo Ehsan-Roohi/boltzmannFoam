@@ -18,7 +18,9 @@ def tool(args, folder):
                          stderr=subprocess.STDOUT, env=dict(os.environ, PWD=str(folder)))
     if res.returncode:
         print(res.stdout[-1800:])
-        raise RuntimeError(args[0])
+        reasons = ('No complete uniform stencils', 'Unknown', 'FOAM FATAL', 'Cannot find', 'cannot find', 'not found', 'unrecognized arguments', 'Floating point', 'Segmentation fault', 'not supported', 'Error', 'error')
+        reason = next((q for q in reasons if q in res.stdout), 'nonzero exit')
+        raise RuntimeError(f'{args[0]} exit {res.returncode} ({reason})')
     return res.stdout
 
 
@@ -26,6 +28,7 @@ def compare(root):
     tool(['boltzmannRun', 'cylinder', '--case', 'base', '--mesh-only', '--method', 'Shakhov',
           '--mach', '1.5', '--kn', '1', '--quality', 'fast', '--steps', '120', '--cores', '1'], root)
     fail = []
+    summary = []
     print('scheme,steps,eligible,internal,seconds',flush=True)
     for scheme in setup.SCHEMES:
         try:
@@ -40,9 +43,9 @@ def compare(root):
             t0 = time.perf_counter()
             log = tool(['boltzmannFoam'],case)
             elapsed = time.perf_counter()-t0
-            if 'Steady run: scheme '+scheme+',' not in log or '\nConverged' not in log:
+            if 'Steady run: scheme '+scheme+',' not in log or not re.search(r'(?m)^\s*Converged\b',log):
                 print(log[-850:])
-                raise RuntimeError('scheme or convergence')
+                raise RuntimeError('scheme not logged' if 'Steady run: scheme '+scheme+',' not in log else 'did not converge')
             steps = int(re.findall(r'^Time = (\d+)',log,re.M)[-1])
             eligible = total = ''
             if scheme in setup.EXTENDED:
@@ -51,9 +54,12 @@ def compare(root):
                 if not (steps > 10 and 0 < eligible <= total):
                     raise RuntimeError('did not reach spatial reconstruction')
             print(f'{scheme},{steps},{eligible},{total},{elapsed:.5f}',flush=True)
+            summary.append(f'{scheme} {steps} steps {eligible}/{total}')
         except Exception as exc:
             print(f'{scheme} failed: {exc}',flush=True)
             fail.append(scheme)
+            print(f'::error title=Transport {scheme}::{type(exc).__name__} {exc}',flush=True)
+    print('::notice title=Converged schemes::'+' | '.join(summary),flush=True)
     if fail:
         raise SystemExit('Failed schemes: '+', '.join(fail))
     print('All '+str(len(setup.SCHEMES))+' transport choices converged')
@@ -61,4 +67,8 @@ def compare(root):
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as folder:
-        compare(Path(folder))
+        try:
+            compare(Path(folder))
+        except RuntimeError as error:
+            print(f'::error title=Setup failure::{error}')
+            raise
