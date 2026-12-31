@@ -25,7 +25,7 @@ def parser():
     p.add_argument('--alpha', type=float, help='angle of attack in degrees [0]')
     p.add_argument('--method', choices=list(setup.METHODS), help='[%s]' % D['method'])
     p.add_argument('--quality', choices=list(setup.QUALITY), help='[%s]' % D['quality'])
-    p.add_argument('--scheme', '--transport-scheme', choices=setup.SCHEMES,
+    p.add_argument('--scheme', '--transport-scheme', type=setup.scheme_name, choices=setup.SCHEMES,
                    help='spatial transport on the selected grid. Default is second order (%s). Use upwind for first order.' % D['scheme'])
     p.add_argument('--gas', choices=list(setup.GAS), help='[Ar]')
     p.add_argument('--scattering-alpha', type=float, help='soft-sphere scattering exponent in [1,2], VSS default 1.4 and GSS default 1.5')
@@ -102,6 +102,8 @@ def main(argv=None):
             say('Pair potential. Kn and the quoted mean free path use the nominal area pi*sigma^2. Use --density to match gas density.')
         say('%s: Mach %.3g (%.0f m/s), mean free path %.3g m, Knudsen number %.3g, %s' % (p.name, p.M, p.U, p.lam, p.kn, p.input['method']))
         say('Spatial transport: ' + setup.SCHEMES[p.input['scheme']])
+        if p.input['scheme'] in setup.EXTENDED:
+            say('Experimental. Compile this source first. Uniform interior lines use the selected scheme. Other faces use van Albada. See log.boltzmannFoam for coverage.')
         if p.cut:
             say('symmetric about %s: %s of the flow is computed' % (' and '.join('xyz'[c] + ' = 0' for c in p.cut), {1: 'one half', 2: 'a quarter'}[len(p.cut)]))
         if a['accuracy']:

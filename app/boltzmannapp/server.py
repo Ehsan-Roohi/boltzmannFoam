@@ -189,7 +189,8 @@ class Page(BaseHTTPRequestHandler):
                 return self.send(open(os.path.join(HERE, 'page.html'), 'rb').read(), 'text/html; charset=utf-8')
             if u.path == '/api/info':
                 return self.send(dict(version=__version__, solid={k: t for k, (_, t) in shapes.SOLID.items()}, plane={k: t for k, (_, t) in shapes.PLANE.items()}, methods=setup.METHODS,
-                                      schemes=setup.SCHEMES, gases=list(setup.GAS), defaults=setup.DEFAULTS, cores=self.cores, folder=os.path.abspath(self.folder), runs=runs(self.folder)))
+                                      schemes=setup.SCHEMES, extended=list(setup.EXTENDED), packaged=setup.PACKAGED,
+                                      gases=list(setup.GAS), defaults=setup.DEFAULTS, cores=self.cores, folder=os.path.abspath(self.folder), runs=runs(self.folder)))
             if u.path == '/api/job':
                 j = JOBS.get(q.get('id'))
                 return self.send(j.status(int(q.get('since', 0))) if j else dict(error='no such run'), code=200 if j else 404)

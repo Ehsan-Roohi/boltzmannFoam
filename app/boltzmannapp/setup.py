@@ -39,6 +39,37 @@ SCHEMES = {
     'limitedLinear': 'Limited linear',
     'linearUpwind': 'Linear upwind',
 }
+EXTENDED = {
+    'eno2': 'ENO2',
+    'minmod': 'MUSCL minmod',
+    'superbee': 'MUSCL superbee',
+    'MC': 'MUSCL MC',
+    'THINCBVD': 'MUSCL THINC-BVD',
+    'CWENO3': 'CWENO3',
+    'CWENO5': 'CWENO5',
+    'WENO3JS': 'WENO3-JS',
+    'WENO3Z': 'WENO3-Z',
+    'WENO5JS': 'WENO5-JS',
+    'WENO5Z': 'WENO5-Z',
+    'WENO7JS': 'WENO7-JS',
+    'TENO3': 'TENO3',
+    'TENO5': 'TENO5',
+    'TENO6': 'TENO6',
+    'TENO7': 'TENO7',
+}
+SCHEMES.update(EXTENDED)
+PACKAGED = os.path.isfile(os.path.join(os.path.dirname(__file__), 'packaged-0151'))
+
+
+def scheme_name(value):
+    """Accept WENO5-Z and weno5z, keeping the dictionary spelling canonical."""
+    lookup = {key.lower(): key for key in SCHEMES}
+    if not isinstance(value, str):
+        raise ValueError('Expected a spatial transport scheme')
+    key = value.lower().replace('-', '')
+    if key not in lookup:
+        raise ValueError('scheme must be one of ' + ', '.join(SCHEMES))
+    return lookup[key]
 
 QUALITY = {
     # cells over the thickness and at most over the length of the body (space, plane);
@@ -90,8 +121,11 @@ class Problem:
             raise ValueError('method "%s" is not one of %s' % (p['method'], ', '.join(METHODS)))
         if p['quality'] not in QUALITY:
             raise ValueError('quality is fast, normal or fine')
-        if not isinstance(p['scheme'], str) or p['scheme'] not in SCHEMES:
-            raise ValueError('scheme must be one of ' + ', '.join(SCHEMES))
+        p['scheme'] = scheme_name(p['scheme'])
+        if p['scheme'] in EXTENDED and PACKAGED:
+            raise ValueError('This installation uses the five-scheme 0.15.1 binaries. Reinstall this source with --compile for extended schemes.')
+        if p['scheme'] in EXTENDED and p['limited_fluxes']:
+            raise ValueError('Extended transport needs corrected one-sided fluxes. Omit --limited-fluxes.')
         self.Q = dict(QUALITY[p['quality']])
         if p['still']:                          # loads that have to stand still within a smaller share
             k = min(1., float(p['still'])/self.Q['steady'])

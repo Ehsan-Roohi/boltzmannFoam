@@ -30,7 +30,8 @@ class TransportScheme(unittest.TestCase):
         self.properties(cli.problem(server.entries({'shape': 'cylinder'}, '.')), 'vanAlbada')
 
     def test_cli_and_studio_write_the_same_case(self):
-        self.assertEqual(set(setup.SCHEMES), {'upwind', 'vanAlbada', 'vanLeer', 'linearUpwind', 'limitedLinear'})
+        self.assertEqual(len(setup.SCHEMES), 21)
+        self.assertEqual(set(setup.SCHEMES)-set(setup.EXTENDED), {'upwind', 'vanAlbada', 'vanLeer', 'linearUpwind', 'limitedLinear'})
         for name in setup.SCHEMES:
             with self.subTest(scheme=name):
                 args = dict(shape='cylinder', quality='normal', scheme=name, method='Shakhov')
@@ -48,6 +49,12 @@ class TransportScheme(unittest.TestCase):
                 second = self.properties(self.command(*args, '--scheme', 'vanAlbada'), 'vanAlbada')
                 self.assertEqual(first.replace('upwind;', 'vanAlbada;'), second)
                 self.assertIn('oneSidedFluxes limited;', second)
+
+    def test_extended(self):
+        for key, canonical in [('teno7','TENO7'), ('weno5-z','WENO5Z'), ('WENO7-JS','WENO7JS')]:
+            self.properties(self.command('--scheme', key), canonical)
+        with self.assertRaisesRegex(ValueError, 'one-sided'):
+            self.command('--scheme','TENO7','--limited-fluxes')
 
     def test_invalid(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):

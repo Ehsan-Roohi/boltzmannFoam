@@ -183,6 +183,7 @@ SourceFiles
 #include "InitialMoments.H"
 #include "muscl.hpp"
 #include "mirror.hpp"
+#include "KineticFaces.H"
 #include <map>
 #include <memory>
 #include <vector>
@@ -205,10 +206,6 @@ class InflowBoundaryModel;
 
 
 //- Reconstruction of the face values
-enum class transportScheme
-{
-    upwind, linearUpwind, vanLeer, vanAlbada, limitedLinear
-};
 extern const Enum<transportScheme> transportSchemeNames;
 
 //- Acceleration of the steady iteration
@@ -520,6 +517,7 @@ private:
             //- For the owner and the neighbour of internal faces, and for the
             //  cell at a coupled face
             List<lineOfCells> lineP_, lineN_, lineH_;
+            std::vector<std::array<label,8>> kineticLines_;
 
             //- Share of its changes that a cell takes in a steady run, less
             //  than 1 where they have been going back and forth, the last
@@ -675,6 +673,7 @@ private:
         //- Where the upwind difference is taken along a line of cells and not
         //  from the gradient: at corners in layers of stretched cells
         void setLines();
+        void setKineticLines();
 
         //- What the jumps of f at walls add to it, for corrected one-sided
         //  fluxes, these jumps of the present f, and the planes they lie on

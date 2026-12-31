@@ -184,7 +184,7 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
         [lim, eps2, bounded]
         (const real a, const real d, const real f, const real g) -> real
     {
-        if (lim == transportScheme::vanAlbada)
+        if (lim == transportScheme::vanAlbada || kineticFaces::width(lim))
         {
             const real e2 = eps2*f*f + real(1e-36), a2 = a*a, d2 = d*d;
             return bounded(g*(a*(d2 + e2) + d*(a2 + e2))/(a2 + d2 + 2*e2), f);
@@ -381,6 +381,28 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
                 const real phi = S.x*cx[k] + S.y*cy[k] + S.z*cz[k];
                 const real q = phi*(phi > 0 ? fP[k] : fN[k]);
                 rP[k] -= q; rN[k] += q;
+            }
+            continue;
+        }
+
+        if (!kineticLines_.empty() && kineticLines_[i][3]>=0)
+        {
+            const auto& ids=kineticLines_[i];
+            const int radius=kineticFaces::width(lim);
+            const real* left[8]={};
+            const real* right[8]={};
+            for (int j=4-radius;j<4+radius;++j)
+            {
+                left[j]=cell(ids[j]);
+                right[7-j]=left[j];
+            }
+            for (label k=0;k<nk;++k)
+            {
+                const real phi=S.x*cx[k]+S.y*cy[k]+S.z*cz[k];
+                const real out=kineticFaces::outgoing(lim,phi>0 ? left+3 : right+3,k);
+                const real q=phi*out;
+                rP[k]-=q;
+                rN[k]+=q;
             }
             continue;
         }
@@ -610,6 +632,88 @@ void Foam::BoltzmannCloud<ParcelType>::residualBin
     else if (corrected_) jumpFluxes(b);
 }
 
+
+// Build each face stencil once. A wider line is only valid for matching
+// normal, face-centred prisms. Never follow invalid or remote cell labels.
+template<class ParcelType>
+void Foam::BoltzmannCloud<ParcelType>::setKineticLines()
+{
+    const int r=kineticFaces::width(scheme_);
+    if (!r) return;
+    if (!steady_ || limited_)
+    {
+        FatalErrorInFunction
+            << "Extended transport requires steady yes and oneSidedFluxes corrected"
+            << exit(FatalError);
+    }
+    const label n=mesh_.nInternalFaces();
+    const auto& C=mesh_.C().primitiveField();
+    const auto& Cf=mesh_.Cf().primitiveField();
+    const auto& Sf=mesh_.Sf().primitiveField();
+    const auto& V=mesh_.V();
+    const auto& own=mesh_.owner();
+    const auto& nei=mesh_.neighbour();
+    const auto& cells=mesh_.cells();
+    kineticLines_.resize(n);
+    label used=0, total=n;
+    for (label facei=0;facei<n;++facei)
+    {
+        auto& ids=kineticLines_[facei];
+        ids.fill(-1);
+        const label P=own[facei], N=nei[facei];
+        const vector dx=C[N]-C[P];
+        const scalar h=mag(dx), tol=1e-6;
+        if (h<=VSMALL) continue;
+        auto valid = [&](label f, label a, label b, const vector& step)
+        {
+            return mag(C[b]-C[a]-step)<=tol*h
+                && mag(Cf[f]-C[a]-0.5*step)<=tol*h
+                && mag(V[a]-V[b])<=tol*V[P]
+                && mag(V[P]-mag(Sf[f])*h)<=tol*V[P]
+                && mag(Sf[f] ^ step)<=tol*V[P];
+        };
+        if (!valid(facei,P,N,dx)) continue;
+        ids[3]=P; ids[4]=N;
+        bool ok=true;
+        for (int sign=-1;sign<=1;sign+=2)
+        {
+            const vector step=scalar(sign)*dx;
+            int index=sign>0 ? 4 : 3;
+            for (int j=1;j<r;++j)
+            {
+                const label a=ids[index];
+                label next=-1;
+                for (const label f:cells[a])
+                {
+                    if (f>=n) continue;
+                    const label b=own[f]==a ? nei[f] : own[f];
+                    if (!valid(f,a,b,step)) continue;
+                    if (next>=0) {next=-1;break;}
+                    next=b;
+                }
+                if (next<0) {ok=false;break;}
+                index+=sign;
+                ids[index]=next;
+            }
+            if (!ok) break;
+        }
+        if (ok) ++used;
+        else ids[3]=-1;
+    }
+    reduce(used,sumOp<label>());
+    reduce(total,sumOp<label>());
+    Info<< "Extended transport: " << transportSchemeNames[scheme_]
+        << " on " << used << " of " << total << " internal faces; "
+        << "vanAlbada closure elsewhere including interfaces between ranks"
+        << endl;
+    if (!used)
+    {
+        FatalErrorInFunction
+            << "No complete uniform stencils for " << transportSchemeNames[scheme_]
+            << ". Refine the mesh, reduce the number of partitions, or use vanAlbada."
+            << exit(FatalError);
+    }
+}
 
 template<class ParcelType>
 void Foam::BoltzmannCloud<ParcelType>::setGradientVectors()

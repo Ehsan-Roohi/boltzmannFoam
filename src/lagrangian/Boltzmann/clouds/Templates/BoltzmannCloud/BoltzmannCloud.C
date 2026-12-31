@@ -1882,6 +1882,7 @@ Foam::BoltzmannCloud<ParcelType>::BoltzmannCloud
 
     closed_ = !scales_.inflow && inflowPatches_.empty();
     setGeometry();
+    setKineticLines();
     setSweepOrder();
     dfMom_.setSize
     (

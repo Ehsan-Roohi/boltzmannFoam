@@ -26,6 +26,22 @@ const Foam::Enum<Foam::transportScheme> Foam::transportSchemeNames
     { transportScheme::vanLeer, "vanLeer" },
     { transportScheme::vanAlbada, "vanAlbada" },
     { transportScheme::limitedLinear, "limitedLinear" },
+    { transportScheme::eno2, "eno2" },
+    { transportScheme::minmod, "minmod" },
+    { transportScheme::superbee, "superbee" },
+    { transportScheme::MC, "MC" },
+    { transportScheme::THINCBVD, "THINCBVD" },
+    { transportScheme::CWENO3, "CWENO3" },
+    { transportScheme::CWENO5, "CWENO5" },
+    { transportScheme::WENO3JS, "WENO3JS" },
+    { transportScheme::WENO3Z, "WENO3Z" },
+    { transportScheme::WENO5JS, "WENO5JS" },
+    { transportScheme::WENO5Z, "WENO5Z" },
+    { transportScheme::WENO7JS, "WENO7JS" },
+    { transportScheme::TENO3, "TENO3" },
+    { transportScheme::TENO5, "TENO5" },
+    { transportScheme::TENO6, "TENO6" },
+    { transportScheme::TENO7, "TENO7" },
 });
 
 

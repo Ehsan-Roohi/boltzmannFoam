@@ -46,6 +46,43 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 ## Start
 
+### Extended spatial transport (experimental)
+
+To use all 21 choices, build from this checkout on Ubuntu 24.04. The packaged
+0.15.1 programs support the original five and the installer marks them as such.
+
+```sh
+bash install.sh --compile --prefix "$HOME/boltzmannFoam-faces"
+export PATH="$HOME/boltzmannFoam-faces/bin-links:$PATH"
+boltzmannRun cylinder --method Shakhov --mach 1.5 --kn 1 --quality fast --cores 1 --scheme TENO7 --case cylinder_teno7
+boltzmannStudio
+```
+
+Open **Quality → Spatial transport**. The extra steady-flow choices are
+`eno2`, `minmod`, `superbee`, `MC`, `THINCBVD`, `CWENO3`, `CWENO5`,
+`WENO3JS`, `WENO3Z`, `WENO5JS`, `WENO5Z`, `WENO7JS`, `TENO3`, `TENO5`,
+`TENO6` and `TENO7`. Names are case insensitive in boltzmannRun. The solver
+dictionary uses the exact spellings above. TENO3 and TENO7 use inverse
+smoothness cutoff weights. TENO5 uses the difference of the outer indicators.
+TENO6 uses the signed full six-cell indicator and a four-candidate stencil.
+
+These are scalar reconstructions per discrete velocity. They use uniform
+interior lines with aligned centres and matching normal face areas and volumes.
+TENO7 needs seven cell means per direction, eight cells for the two directions
+together. Check the **Extended transport** line in `log.boltzmannFoam` for the
+number of qualifying faces. At other faces the solver follows the van Albada
+path, including its existing boundary treatment. Processor boundaries can
+change coverage. Start with one core. With no usable line the run stops.
+The steady startup defaults to ten upwind steps. Time-dependent runs and
+`--limited-fluxes` are excluded from these experimental options.
+
+Each face uses one shared flux. A negative or non-finite reconstructed value
+falls back to a nonnegative donor value. This check alone does not guarantee
+positive cell averages. The nominal order concerns smooth interpolation on
+uniform stencils. Check grid refinement and velocity resolution for each case.
+
+### Standard launcher
+
 **To use the spatial transport selector or `--scheme`**, extract the
 [main branch ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/heads/main.zip)
 and run the following commands from the extracted directory. These launcher

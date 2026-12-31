@@ -126,6 +126,10 @@ fi
 
 say "commands"
 rm -rf "$PREFIX/app"; cp -r "$HERE/app" "$PREFIX/app"
+if [ "$COMPILE" = no ]; then
+    touch "$PREFIX/app/boltzmannapp/packaged-0151"
+    echo "Packaged solver with five transport schemes. For extended schemes rebuild with --compile."
+fi
 PY=""
 for c in /usr/bin/python3 "$(command -v python3)" /usr/bin/python3.1?
 do
