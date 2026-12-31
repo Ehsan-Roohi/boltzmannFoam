@@ -37,7 +37,7 @@ def fields(folder, n):
     return rho, u, T
 
 
-def run(base, name, n):
+def run(base, name, n, direct):
     with tempfile.TemporaryDirectory(dir=base.parent) as d:
         p = Path(d) / "run"
         shutil.copytree(base, p)
@@ -49,12 +49,19 @@ def run(base, name, n):
         text, count = re.subn(r"(?m)^ +tolerance +[^;]+;", extra, props.read_text())
         if count != 1:
             raise ValueError("invalid tolerance key count "+str(count))
+        if direct:
+            # Re-evaluate the full collision integral on every iteration, even
+            # near equilibrium. Use the same settings in both Jacobian runs.
+            text, count = re.subn(r"equilibriumTolerance\s+[^;]+;", "equilibriumTolerance 0;", text)
+            if count != 1:
+                raise ValueError("expected one near-equilibrium shortcut")
+            text = text.replace("macroVariant ", "surrogate none;\n    macroVariant ")
         props.write_text(text)
         ctl = p / "system/controlDict"
         ctl.write_text(re.sub(r"writePrecision\s+\d+;", "writePrecision 15;", ctl.read_text()))
         execute(["boltzmannInitialise"], p)
         start = time.perf_counter()
-        log = execute(["boltzmannFoam"], p)
+        log = execute(["boltzmannFoam"], p, 150 if direct else 65)
         elapsed = round((time.perf_counter()-start)*1000, 2)
         if ("scheme vanAlbada, acceleration "+mode) not in log:
             raise ValueError("incorrect scheme/accelerator")
@@ -70,12 +77,18 @@ def run(base, name, n):
         fallback = "without the acceleration" in log or (v < 4 and not last["macroCFL"])
         if not ok or fallback or not (audit <= TOL and mass <= TOL):
             print(log[-1200:])
-            raise ValueError(f"step={it} converged={ok} fallback={fallback} audit={audit} mass={mass}")
+            changes = [float(last[z]) for z in ("changeRhoN","changeMomentum","changeP")]
+            audits = [float(h["auditDiagonal"]) for h in history if h["auditDiagonal"]]
+            lost = next((h["step"] for h in history if not h["macroCFL"]), "-")
+            raise ValueError(f"step={it} converged={ok} fallback={fallback} audit={audit} mass={mass} "
+                             f"maxChange={max(changes)} bestAudit={min(audits,default=None)} lostAt={lost}")
         result = fields(p/str(it), n)
         return (it, inner, audit, mass), elapsed, result
 
 
 def compare(root, mach, kn, collision, repeats):
+    direct = collision == "HardSphere"
+    variants = VARIANTS[:2] if direct else VARIANTS
     label = f"{collision}-M{mach}-K{kn}"
     output = execute(["boltzmannRun", "cylinder", "--case", "base", "--mesh-only",
                       "--method", collision, "--mach", mach, "--kn", kn, "--quality", "fast",
@@ -85,15 +98,16 @@ def compare(root, mach, kn, collision, repeats):
     stats, samples, dropped = {}, {}, {}
     ref = None
     for rep in range(repeats+1):
-        order = VARIANTS[rep % len(VARIANTS):]+VARIANTS[:rep % len(VARIANTS)]
+        order = variants[rep % len(variants):]+variants[:rep % len(variants)]
         for name in order:
             if name in dropped:
                 continue
             try:
-                data, elapsed, solution = run(root/"base", name, n)
+                data, elapsed, solution = run(root/"base", name, n, direct)
                 if ref is None:
                     assert name == "original"
                     ref = solution
+                    print(f"::notice title=Warmup::{label} first solve {data} {elapsed} ms",flush=True)
                 diff = tuple(float(np.max(np.abs(f-g))/np.max(np.abs(g))) for f,g in zip(solution,ref))
                 if rep == 0:
                     stats[name] = data+diff
@@ -119,6 +133,10 @@ def compare(root, mach, kn, collision, repeats):
 
 
 if __name__ == "__main__":
+    if sys.argv[3] == "HardSphere":
+        CAP = 120
+    if len(sys.argv) > 5:
+        TOL = float(sys.argv[5])
     if hasattr(os, "sched_getaffinity"):
         os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
     with tempfile.TemporaryDirectory() as folder:
