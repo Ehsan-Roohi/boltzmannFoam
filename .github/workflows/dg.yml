@@ -1,0 +1,39 @@
+name: DG and Studio checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [check/dg-016, build/v0.16.0-packaged]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Python environment
+        run: python3 -m pip install numpy==2.2.6 matplotlib==3.10.3 playwright==1.57.0
+      - name: DG convergence and conservation
+        run: |
+          set -o pipefail
+          python3 -u tests/testDG.py 2>&1 | tee "$RUNNER_TEMP/num.log" || {
+            tail -n 5 "$RUNNER_TEMP/num.log" | while read -r line; do echo "::error title=DG::$line"; done
+            exit 1
+          }
+          python3 app/boltzmannRun dg shock-tube --case "$RUNNER_TEMP/tube" --degree 2
+          python3 tests/testTransportScheme.py
+          python3 tests/testConservationOptions.py
+          python3 tests/test_grid_check.py
+      - name: Run an actual solver from Studio in Chrome
+        if: always()
+        run: |
+          set -o pipefail
+          python3 tests/checkStudioDG.py 2>&1 | tee "$RUNNER_TEMP/window.log" || {
+            tail -n 12 "$RUNNER_TEMP/window.log" | while read -r line; do echo "::error title=UI::$line"; done
+            exit 1
+          }

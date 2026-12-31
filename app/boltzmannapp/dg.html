@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spatial DG · boltzmannStudio</title>
+<style>
+*{box-sizing:border-box}body{max-width:1050px;padding:28px 5%;margin:auto;font:16px/1.55 system-ui,sans-serif;color:#16333a;background:#fafbf8}h1{font:500 clamp(2rem,5vw,3.3rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:.6em 0 .2em}a{color:#81002b}p{max-width:75ch}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;margin:24px 0 12px;align-items:end}label{font-size:.9rem}button,select{padding:.7rem;border:1px solid #b3c1c4;border-radius:6px;background:white;color:inherit;font:inherit;width:100%}button{background:#80002b;color:white;border-color:#80002b;cursor:pointer}button:disabled{opacity:.55}figure{margin:20px 0 0;padding:18px;border:1px solid #ccdadb;background:#fff;border-radius:8px}figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px}figcaption select{width:auto}svg{width:100%;height:auto;display:block}pre{padding:16px;background:#eaf0ef;white-space:pre-wrap;overflow-wrap:anywhere}#status{min-height:2em}small{display:block;color:#526970}
+</style>
+<a href="/">← boltzmannStudio</a>
+<h1>Discontinuous Galerkin</h1>
+<p>Explore a shock tube or a periodic wave in one spatial dimension. Each element holds a polynomial for every velocity on a three-dimensional lattice. All quantities are dimensionless.</p>
+<small>Experimental · The elastic model scatters pairs on discrete energy shells. It uses a separate collision operator from the OpenFOAM hard-sphere solver.</small>
+<form id="settings">
+<label>Problem<select id="problem"><option value="shock-tube">Shock tube</option><option value="wave">Periodic wave</option></select></label>
+<label>Degree<select id="degree"><option value="0">P0 · constant</option><option value="1">P1 · linear</option><option value="2" selected>P2 · quadratic</option><option value="3">P3 · cubic</option></select></label>
+<label>Elements<select id="cells"><option>12</option><option selected>24</option><option>32</option><option>48</option></select></label>
+<label>Velocities<select id="nodes"><option value="3">3³ · 27</option><option value="5">5³ · 125</option></select></label>
+<label>Collisions<select id="rate"><option value="1">Elastic pairs</option><option value="0">Free flight</option></select></label>
+<label>Final time<select id="time"><option>0.01</option><option selected>0.04</option><option>0.08</option></select></label>
+<button id="solve">Run DG</button>
+</form>
+<div id="status" role="status">Choose a configuration and run the solver.</div>
+<figure hidden id="plot"><figcaption><select id="field" aria-label="Plotted quantity"><option value="1">Density</option><option value="2">Velocity x</option><option value="5">Temperature</option></select><a download="profile.csv" id="csv">Download profile ↓</a></figcaption>
+<svg viewBox="0 0 700 300" role="img" aria-label="Cell averages along the domain"><g id="graph"></g></svg>
+<small id="stats"></small></figure>
+<h2>Run from the terminal</h2><p>Use a new folder to keep the profile, coefficients and conservation checks.</p>
+<pre id="command"></pre>
+<script>
+const el=id=>document.getElementById(id);
+const config=()=>Object.fromEntries(['problem','degree','cells','nodes','rate','time'].map(k=>[k,el(k).value]));
+let rows,url;
+function update(){
+ const d=config();
+ el('command').textContent='boltzmannRun dg '+d.problem+['degree','cells','nodes','rate','time'].map(k=>' --'+k+' '+d[k]).join('')+' --case dg-'+d.problem+'-p'+d.degree;
+ el('plot').hidden=true;
+}
+function draw(){
+ const col=+el('field').value, vals=rows.map(row=>row[col]);
+ const lo=Math.min(...vals),hi=Math.max(...vals),gap=hi-lo||1;
+ const x=t=>82+593*t, y=v=>245-210*(v-lo)/gap;
+ const parts=[];
+ for(let i=0;i<=4;i++){
+  const v=lo+gap*i/4,t=i/4;
+  parts.push('<path stroke="#d4e1e0" d="M82 '+y(v)+'h593"/><text x="75" y="'+(5+y(v))+'" text-anchor="end">'+Number(v.toPrecision(4))+'</text><text x="'+x(t)+'" y="272" text-anchor="middle">'+t+'</text>');
+ }
+ const points=rows.map(r=>x(r[0])+','+y(r[col])).join(' ');
+ el('graph').innerHTML=parts.join('')+'<polyline points="'+points+'" fill="none" stroke="#007773" stroke-width="3"/><text x="378" y="297">x</text>';
+}
+el('settings').onchange=e=>{
+ if(e.target.id==='problem') el('rate').value=el('problem').value==='wave'?'0':'1';
+ update();el('status').textContent='Run to update the profile.';
+};
+el('field').onchange=draw;
+el('settings').onsubmit=async e=>{
+ e.preventDefault();const payload=JSON.stringify(config());
+ el('plot').hidden=true;
+ el('status').textContent='Solving…';
+ document.querySelectorAll('form select,button').forEach(b=>b.disabled=true);
+ try{
+  const res=await fetch('/api/dg',{method:'POST',headers:{'X-Boltzmann':'studio','Content-Type':'application/json'},body:payload});
+  const out=await res.json();if(!res.ok)throw Error(out.error);
+  rows=out.profile; const s=out.summary;
+  el('status').textContent=s.steps+' steps · '+s.seconds.toFixed(3)+' s · '+s.velocities+' velocities';
+  el('stats').textContent='Largest absolute balance defect (boundary flux included) '+Math.max(...s.balance.map(Math.abs)).toExponential(2)+(s.wave_L1===undefined?'':' · L1 error '+s.wave_L1.toExponential(3));
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(new Blob(['x,rho,Ux,Uy,Uz,T\n'+rows.map(r=>r.join(',')).join('\n')+'\n'],{type:'text/csv'}));
+  el('csv').href=url;draw();el('plot').hidden=false;
+ }catch(err){el('status').textContent=err.message}
+ finally{document.querySelectorAll('form select,button').forEach(b=>b.disabled=false)}
+};
+update();
+</script></html>

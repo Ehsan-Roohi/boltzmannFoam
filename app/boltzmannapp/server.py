@@ -20,6 +20,7 @@ from . import __version__, cli, post, run, setup, shapes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOBS = {}
+DG_LOCK = threading.Lock()
 KEYS = tuple(setup.DEFAULTS)
 b64 = lambda a: base64.b64encode(np.ascontiguousarray(a, '<f4').tobytes()).decode()
 
@@ -187,6 +188,9 @@ class Page(BaseHTTPRequestHandler):
         try:
             if u.path == '/':
                 return self.send(open(os.path.join(HERE, 'page.html'), 'rb').read(), 'text/html; charset=utf-8')
+            if u.path == '/dg':
+                with open(os.path.join(HERE, 'dg.html'), 'rb') as f:
+                    return self.send(f.read(), 'text/html; charset=utf-8')
             if u.path == '/api/info':
                 return self.send(dict(version=__version__, solid={k: t for k, (_, t) in shapes.SOLID.items()}, plane={k: t for k, (_, t) in shapes.PLANE.items()}, methods=setup.METHODS,
                                       schemes=setup.SCHEMES, extended=list(setup.EXTENDED),
@@ -218,6 +222,23 @@ class Page(BaseHTTPRequestHandler):
             return self.send(dict(error='the file is larger than 200 MB'), code=413)
         body = self.rfile.read(n)
         try:
+            if u.path == '/api/dg':
+                from .dg import DG, Lattice
+                d = json.loads(body)
+                allowed = dict(cells=('12','24','32','48'), degree=('0','1','2','3'),
+                               nodes=('3','5'), rate=('0','1'), time=('0.01','0.04','0.08'),
+                               problem=('wave','shock-tube'))
+                if not isinstance(d, dict) or any(d.get(k) not in v for k,v in allowed.items()):
+                    raise ValueError('Invalid DG parameters')
+                if not DG_LOCK.acquire(blocking=False):
+                    return self.send(dict(error='A DG experiment is running'), code=409)
+                try:
+                    grid = Lattice(int(d['nodes']), float(d['rate']))
+                    op = DG(int(d['cells']), int(d['degree']), grid, d['problem'])
+                    result, profile, _ = op.solve(float(d['time']))
+                    return self.send(dict(summary=result, profile=profile.tolist()))
+                finally:
+                    DG_LOCK.release()
             if u.path == '/api/shape':
                 d = json.loads(body)
                 return self.send(describe(cli.problem(entries(d, self.folder)), min(int(d.get('cores') or self.cores), 64)))

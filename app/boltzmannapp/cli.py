@@ -17,6 +17,7 @@ def parser():
                                 description='Rarefied gas flow around a body, by the Boltzmann equation. The flow goes in the direction of x.', epilog=names)
     p.epilog += '\nexperimental CUDA benchmark:\n  boltzmannRun cavity-d1 --help\n'
     D = setup.DEFAULTS
+    p.epilog += '\n1D discontinuous Galerkin experiments:\n  boltzmannRun dg --help\n'
     p.add_argument('shape', help='a name from the list below, an STL file, or a text file with the x y points of a plane body')
     p.add_argument('--mach', type=float, help='Mach number of the free stream [%g]' % D['mach'])
     p.add_argument('--speed', type=float, help='or its speed in m/s')
