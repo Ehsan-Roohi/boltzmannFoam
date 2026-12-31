@@ -172,7 +172,7 @@ function setScheme(value){
     vanLeer:'Limits the slope where the distribution changes sharply.',
     limitedLinear:'Reconstructs the outgoing distribution separately in each cell.',
     linearUpwind:'Uses a linear gradient. Check for overshoots near sharp changes.'
-  })[S.scheme] || 'Experimental source build. Nearly uniform interior lines use this method (0.5% tolerance). Other faces use van Albada. Check coverage in log.boltzmannFoam.';
+  })[S.scheme] || 'Experimental steady transport. Nearly uniform interior lines use this method (0.5% tolerance). Other faces use van Albada. Check coverage in log.boltzmannFoam.';
 }
 
 function build(){
@@ -189,7 +189,7 @@ function build(){
   for(const q of['fast','normal','fine']){const r=E('input',{type:'radio',name:'q',value:q,checked:q===S.quality});r.onchange=()=>{S.quality=q;$('#qtext').textContent=QT[q];ask()};$('#quality').append(E('label',{},r,q[0].toUpperCase()+q.slice(1)))}
   $('#qtext').textContent=QT[S.quality];$('#cores').value=info.cores;$('#cores').oninput=()=>ask();
   const scheme=$('#scheme');
-  const base=E('optgroup',{label:'Standard'}),ext=E('optgroup',{label:info.packaged?'Rebuild with --compile':'Experimental · near-uniform lines',disabled:info.packaged});
+  const base=E('optgroup',{label:'Standard'}),ext=E('optgroup',{label:'Experimental · near-uniform lines'});
   for(const [value,label] of Object.entries(info.schemes)){
     (info.extended.includes(value)?ext:base).append(E('option',{value},label));
   }

@@ -58,7 +58,6 @@ EXTENDED = {
     'TENO7': 'TENO7',
 }
 SCHEMES.update(EXTENDED)
-PACKAGED = os.path.isfile(os.path.join(os.path.dirname(__file__), 'packaged-0151'))
 
 
 def scheme_name(value):
@@ -122,8 +121,6 @@ class Problem:
         if p['quality'] not in QUALITY:
             raise ValueError('quality is fast, normal or fine')
         p['scheme'] = scheme_name(p['scheme'])
-        if p['scheme'] in EXTENDED and PACKAGED:
-            raise ValueError('This installation uses the five-scheme 0.15.1 binaries. Reinstall this source with --compile for extended schemes.')
         if p['scheme'] in EXTENDED and p['limited_fluxes']:
             raise ValueError('Extended transport needs corrected one-sided fluxes. Omit --limited-fluxes.')
         self.Q = dict(QUALITY[p['quality']])

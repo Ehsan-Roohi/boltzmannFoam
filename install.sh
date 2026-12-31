@@ -68,8 +68,8 @@ if [ "$COMPILE" = no ]; then
         for kind in $types; do
             package="$HERE/programs/ubuntu24.04-$kind"
             [ -f "$package/SHA256SUMS" ] || continue
-            # Old archives have no version marker and implement the 0.12.1 solver.
-            [ -f "$package/VERSION" ] && grep -Fxq '0.15.1' "$package/VERSION" || continue
+            # All 21 schemes need the matching native library.
+            [ -f "$package/VERSION" ] && grep -Fxq '0.16.0' "$package/VERSION" || continue
             grep -Eq '  VERSION$' "$package/SHA256SUMS" || continue
             (cd "$package" && sha256sum -c SHA256SUMS) || { echo "Binary checksum failed. Try --compile from a clean checkout."; exit 1; }
             install -m 755 "$package/bin/"{boltzmannFoam,boltzmannInitialise,boltzmannFieldsCalc} "$PREFIX/bin/"
@@ -126,10 +126,6 @@ fi
 
 say "commands"
 rm -rf "$PREFIX/app"; cp -r "$HERE/app" "$PREFIX/app"
-if [ "$COMPILE" = no ]; then
-    touch "$PREFIX/app/boltzmannapp/packaged-0151"
-    echo "Packaged solver with five transport schemes. For extended schemes rebuild with --compile."
-fi
 PY=""
 for c in /usr/bin/python3 "$(command -v python3)" /usr/bin/python3.1?
 do

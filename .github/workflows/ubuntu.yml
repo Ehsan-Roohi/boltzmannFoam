@@ -2,12 +2,12 @@ name: Ubuntu 24.04 builds
 on:
   workflow_dispatch:
   push:
-    branches: ['build/v0.15.1-packaged']
+    branches: ['build/v0.16.0-native', 'build/v0.16.0-packaged']
 permissions:
   contents: read
 jobs:
   binaries:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/build/v0.16.0-native'
     name: ${{ matrix.arch }} / OpenFOAM v1912
     strategy:
       fail-fast: false
@@ -61,7 +61,10 @@ jobs:
           python3 tests/testConservationOptions.py
           python3 tests/testCavityD1.py
           python3 tests/test_grid_check.py
-          test "$("$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version)" = 0.15.1
+          test "$("$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version)" = 0.16.0
+          python3 tests/testTransportScheme.py
+          g++ -std=c++14 -O2 tests/checkKineticFaces.cpp -o "$RUNNER_TEMP/faces"
+          "$RUNNER_TEMP/faces"
           "$RUNNER_TEMP/bf/bin-links/boltzmannRun" grid-check --help >/dev/null
       - name: Exercise all ten collision models with the newly built programs
         shell: bash
@@ -83,6 +86,13 @@ jobs:
           "$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version > VERSION
           sha256sum bin/boltzmann{Foam,Initialise,FieldsCalc} lib/libBoltzmann.so VERSION > SHA256SUMS
           cd ../..
+          # Test the compiled files through the real no-compilation install path.
+          ./install.sh --prefix "$RUNNER_TEMP/reinstall" --no-apt | tee "$RUNNER_TEMP/install.txt"
+          grep -F "Installed verified programs for $ARCH" "$RUNNER_TEMP/install.txt"
+          test ! -d "$RUNNER_TEMP/reinstall/build"
+          source "$RUNNER_TEMP/reinstall/env.sh"
+          export PATH="$RUNNER_TEMP/reinstall/bin-links:$PATH"
+          /usr/bin/python3 tests/compareTransport.py
           tar -czf "$package.tar.gz" "programs/$package"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -90,8 +100,31 @@ jobs:
           path: ubuntu24.04-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
           retention-days: 7
+  stage:
+    needs: binaries
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/v0.16.0-native'
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Stage only the three verified native builds for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --pattern 'ubuntu24.04-*' --dir "$RUNNER_TEMP/packages"
+          for type in aarch64 x86_64-generic x86_64-avx2; do
+            pkg="ubuntu24.04-$type"
+            tar xzf "$RUNNER_TEMP/packages/$pkg/$pkg.tar.gz" "programs/$pkg"
+            (cd "programs/$pkg" && grep -Fxq "$GITHUB_SHA" build.txt && grep -Fxq 0.16.0 VERSION && sha256sum -c SHA256SUMS)
+            git add -u -- "programs/$pkg"
+          done
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m 'Stage three tested v0.16.0 CPU builds'
+          git push origin HEAD:refs/heads/build/v0.16.0-tested
   installation:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/v0.16.0-packaged'
     name: Install packaged programs on ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -118,7 +151,7 @@ jobs:
           source "$prefix/env.sh"
           "$prefix/bin-links/boltzmannRun" --help >/dev/null
           "$prefix/bin-links/boltzmannStudio" --help >/dev/null
-          test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.15.1
+          test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.16.0
           "$prefix/bin-links/boltzmannRun" grid-check --help >/dev/null
           python3 tests/conservation.py "$RUNNER_TEMP/box"
       - name: Run the complete regression suite with the installed programs
