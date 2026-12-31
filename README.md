@@ -67,7 +67,11 @@ smoothness cutoff weights. TENO5 uses the difference of the outer indicators.
 TENO6 uses the signed full six-cell indicator and a four-candidate stencil.
 
 These are scalar reconstructions per discrete velocity. They use uniform
-interior lines with aligned centres and matching normal face areas and volumes.
+coefficients on eligible interior lines. The launcher mesh can be slightly
+distorted even in the far field. The relative geometry tolerance is 0.005
+for cell spacing, face centring, orthogonality and volumes. For a stricter
+selection set `lineTolerance 1e-6;` in `solution`. On perturbed lines these
+coefficients are an approximation with no formal high-order guarantee.
 TENO7 needs seven cell means per direction, eight cells for the two directions
 together. Check the **Extended transport** line in `log.boltzmannFoam` for the
 number of qualifying faces. At other faces the solver follows the van Albada

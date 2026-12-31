@@ -103,7 +103,7 @@ def main(argv=None):
         say('%s: Mach %.3g (%.0f m/s), mean free path %.3g m, Knudsen number %.3g, %s' % (p.name, p.M, p.U, p.lam, p.kn, p.input['method']))
         say('Spatial transport: ' + setup.SCHEMES[p.input['scheme']])
         if p.input['scheme'] in setup.EXTENDED:
-            say('Experimental. Compile this source first. Uniform interior lines use the selected scheme. Other faces use van Albada. See log.boltzmannFoam for coverage.')
+            say('Experimental source build. Nearly uniform interior lines use the selected scheme. Other faces use van Albada. See log.boltzmannFoam for coverage.')
         if p.cut:
             say('symmetric about %s: %s of the flow is computed' % (' and '.join('xyz'[c] + ' = 0' for c in p.cut), {1: 'one half', 2: 'a quarter'}[len(p.cut)]))
         if a['accuracy']:

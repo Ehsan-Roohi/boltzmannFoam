@@ -35,6 +35,8 @@ jobs:
           /usr/bin/python3 tests/testConservationOptions.py
           /usr/bin/python3 tests/test_grid_check.py
       - name: Run every scheme on a shared mesh and check stencil coverage
+        env:
+          TRANSPORT_REPEATS: '5'
         run: |
           source "$RUNNER_TEMP/bf/env.sh"
           export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"

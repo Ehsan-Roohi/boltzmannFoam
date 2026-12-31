@@ -646,6 +646,14 @@ void Foam::BoltzmannCloud<ParcelType>::setKineticLines()
             << "Extended transport requires steady yes and oneSidedFluxes corrected"
             << exit(FatalError);
     }
+    // Even the far-field cells of a snapped mesh can shift slightly. Use
+    // the uniform reconstruction as a local approximation on these lines.
+    const scalar tol=solution_.getOrDefault<scalar>("lineTolerance",0.005);
+    if (!(tol>=0 && tol<=0.005))
+    {
+        FatalErrorInFunction << "Choose lineTolerance from 0 to 0.005"
+            << exit(FatalError);
+    }
     const label n=mesh_.nInternalFaces();
     const auto& C=mesh_.C().primitiveField();
     const auto& Cf=mesh_.Cf().primitiveField();
@@ -662,7 +670,7 @@ void Foam::BoltzmannCloud<ParcelType>::setKineticLines()
         ids.fill(-1);
         const label P=own[facei], N=nei[facei];
         const vector dx=C[N]-C[P];
-        const scalar h=mag(dx), tol=1e-6;
+        const scalar h=mag(dx);
         if (h<=VSMALL) continue;
         auto valid = [&](label f, label a, label b, const vector& step)
         {
@@ -704,7 +712,8 @@ void Foam::BoltzmannCloud<ParcelType>::setKineticLines()
     reduce(total,sumOp<label>());
     Info<< "Extended transport: " << transportSchemeNames[scheme_]
         << " on " << used << " of " << total << " internal faces; "
-        << "vanAlbada closure elsewhere including interfaces between ranks"
+        << "relative line tolerance " << tol
+        << "; vanAlbada closure elsewhere including interfaces between ranks"
         << endl;
     if (!used)
     {
