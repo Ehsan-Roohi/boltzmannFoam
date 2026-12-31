@@ -116,6 +116,13 @@ main{height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0
     </div>
     <label for="solver-tolerance">Steady tolerance (optional)</label>
     <input id="solver-tolerance" type="number" step="any" min="0" max="1" placeholder="Quality preset">
+    <label for="velocity-refinement">Velocity grid refinement</label>
+    <select id="velocity-refinement">
+      <option value="1">1× · quality preset</option>
+      <option value="1.25">1.25×</option>
+      <option value="1.5">1.5×</option>
+      <option value="2">2×</option>
+    </select>
     <div class="num" style="margin:11px 0 0;grid-template-columns:1fr 78px"><span>Processor cores</span><input type="number" id="cores" min="1" max="64" step="1" aria-label="Processor cores"></div></section>
 </form>
 <div id="go"><div id="cost" class="soft" aria-live="polite"></div><button id="run" type="button">Run</button></div>
@@ -220,6 +227,7 @@ function build(){
   setScheme(info.defaults.scheme);
   scheme.onchange=()=>{setScheme(scheme.value);ask()};
   $('#solver-tolerance').oninput=e=>{S.tolerance=e.target.value===''?null:Number(e.target.value);ask()};
+  $('#velocity-refinement').onchange=e=>{S.velocities=Number(e.target.value);ask()};
   $('#unit').onchange=()=>{S.unit=$('#unit').value;ask()};
   $('#load').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#fname').textContent='reading '+f.name;try{const r=await post('/api/upload?name='+encodeURIComponent(f.name),f);S.shape=r.shape;$('#fname').textContent=r.name;$('#unitbox').hidden=false;mark();ask()}catch(x){$('#fname').innerHTML='';$('#fname').append(E('span',{className:'bad'},x.message))}e.target.value=''};
   pairInputs();mark();older();ask(0)
@@ -244,7 +252,7 @@ async function watch(){const id=job;try{const j=await get('/api/job?id='+encodeU
   setTimeout(watch,700)}
 function progress(j){const l=$('#left'),r=$('#right');l.innerHTML='';r.innerHTML='';const t={meshing:'Making the mesh',running:'Solving',evaluating:'Adding up the loads',finished:'Finished',failed:'Failed',stopped:'Stopped'}[j.state];
   l.append(E('h2',{},t));if(j.error)l.append(E('p',{className:'bad'},j.error));
-  if(hist.length){const h=hist[hist.length-1];l.append(E('p',{},`Step ${h[0]} of at most ${j.most}, ${dur(h[5])} so far. ${h[4]?'':'Start with the Shakhov model.'}`),E('p',{className:'soft'},`Largest change in a cell ${fmt(h[1],2)}. The run ends below ${fmt(j.tolerance,2)}, or when the loads stand still.`));l.append(graph(1,j.tolerance));
+  if(hist.length){const h=hist[hist.length-1];l.append(E('p',{},`Step ${h[0]} of at most ${j.most}, ${dur(h[5])} so far. ${h[4]?'':'Start with the Shakhov model.'}`),E('p',{className:'soft'},`Largest change in a cell ${fmt(h[1],2)}. Steady tolerance ${fmt(j.tolerance,2)}. Check the final balance and audit before accepting a solution.`));l.append(graph(1,j.tolerance));
     r.append(E('h3',{},`Drag coefficient ${h[2].toFixed(3)}`),graph(2),E('h3',{style:'margin-top:4px'},`Heat coefficient ${h[3].toFixed(3)}`),graph(3))}
   else l.append(E('p',{className:'soft'},j.text.at(-1)||''))}
 function graph(c,line){const W=520,H=c===1?112:64,v=hist.map(h=>c===1?Math.log10(Math.max(h[1],1e-6)):h[c]);let lo,hi;if(c===1){lo=Math.min(Math.log10(line)-.4,...v);hi=Math.max(...v)}else{const q=v.slice(Math.min(3,Math.floor(v.length/2)));lo=Math.min(...q);hi=Math.max(...q);const m=.06*Math.max(hi-lo,.02*Math.abs(hi));lo-=m;hi+=m}
@@ -258,6 +266,10 @@ function adopt(i){for(const[k]of NUM){const v=i[k];if(v==null)continue;S[k]=v;co
   for(const k of['gas','temperature','wall','length'])if(i[k]!=null){S[k]=i[k];$('#'+k).value=i[k]}
   S.tolerance=i.tolerance??null;$('#solver-tolerance').value=S.tolerance??'';
   S.hs_mode=i.hs_mode??'standard';
+  S.velocities=i.velocities??null;
+  const vf=$('#velocity-refinement'), factor=String(S.velocities??1);
+  if(!Array.from(vf.options).some(o=>o.value===factor))vf.add(new Option(factor+'×',factor));
+  vf.value=factor;
   S.method=i.method;S.quality=i.quality;setScheme(i.scheme);pairInputs(i);document.querySelectorAll('input[name=m]').forEach(e=>e.checked=e.value===S.method);document.querySelectorAll('input[name=q]').forEach(e=>e.checked=e.value===S.quality);$('#qtext').textContent=QT[S.quality];
   const n=String(i.shape),f=n.split('/').pop();if(info.solid[n]||info.plane[n]){S.shape=n;$('#unitbox').hidden=true;$('#fname').textContent='STL file, or a text file with x y points'}else{S.shape='file:'+f;$('#fname').textContent=f}mark()}
 const co=x=>x.toFixed(3).replace(/^-(0\.0+)$/,'$1');

@@ -467,9 +467,7 @@ class Problem:
         more = ''.join('    %s;\n' % b for a, b in (('conservative', 'steadyFluxTolerance 1e-4'), ('positive', 'positiveDistribution yes'), ('refresh_stalled', 'refreshStalledCells yes')) if I[a])
         if I['initial_moments'] != 'off':
             more += '    initialMoments { mode %s; }\n' % I['initial_moments']
-        tol = self.Q['tol']*min(1, self.M)
-        if I['tolerance'] is not None:
-            tol = I['tolerance']
+        tol = self.steady_tolerance
         if I['hs_mode'].startswith('direct'):
             more += '    surrogate       none;\n'
         if I['method'] == 'HardSphere':
@@ -481,6 +479,12 @@ class Problem:
             title='%s: %s at Mach %.3g, mean free path %.3g m, Knudsen number %.3g' % (self.name, I['gas'], self.M, self.lam, self.kn),
             ball=ball, wall=wall, method=I['method'], scheme=I['scheme'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), omega=num(self.omega), tol=num(tol), sur=num(.25*tol), more=more))
         return self
+
+
+    @property
+    def steady_tolerance(self):
+        target = self.input.get('tolerance')
+        return target if target is not None else self.Q['tol']*min(1, self.M)
 
 
 CONTROL = '''application     boltzmannFoam;

@@ -154,6 +154,10 @@ jobs:
           test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.16.0
           "$prefix/bin-links/boltzmannRun" grid-check --help >/dev/null
           python3 tests/conservation.py "$RUNNER_TEMP/box"
+          export PATH="$prefix/bin-links:$PATH"
+          /usr/bin/python3 tests/testTransportScheme.py
+          boltzmannRun dg wave --degree 3 --nodes 3 --case "$RUNNER_TEMP/dg"
+          TRANSPORT_REPEATS=1 /usr/bin/python3 tests/compareTransport.py
       - name: Run the complete regression suite with the installed programs
         shell: bash
         run: |
@@ -180,6 +184,8 @@ jobs:
           test "$(command -v boltzmannFoam)" = "$RUNNER_TEMP/fallback/bin/boltzmannFoam"
           bash tests/Alltest "$RUNNER_TEMP/check-generic" | tee "$RUNNER_TEMP/checks-generic.txt"
           grep -Fx 'all passed' "$RUNNER_TEMP/checks-generic.txt"
+          export PATH="$RUNNER_TEMP/fallback/bin-links:$PATH"
+          TRANSPORT_REPEATS=1 /usr/bin/python3 tests/compareTransport.py
       - name: Check the container and CLI
         shell: bash
         run: |

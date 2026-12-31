@@ -26,8 +26,9 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as pw:
     page.select_option('#scheme','TENO7')
     page.select_option('#hs-mode','direct-unsplit')
     page.fill('#solver-tolerance','0.00001')
-    state = page.evaluate("[S.scheme,S.hs_mode,S.tolerance]")
-    assert state == ['TENO7','direct-unsplit',1.e-5], state
+    page.select_option('#velocity-refinement','1.25')
+    state = page.evaluate("[S.scheme,S.hs_mode,S.tolerance,S.velocities]")
+    assert state == ['TENO7','direct-unsplit',1.e-5,1.25], state
     page.locator('input[name=m][value=Shakhov]').check()
     assert page.locator('#hs-settings').is_hidden()
     assert page.evaluate("S.hs_mode==='standard'")
