@@ -220,7 +220,7 @@ function build(){
   $('#solver-tolerance').oninput=e=>{S.tolerance=e.target.value===''?null:Number(e.target.value);ask()};
   $('#unit').onchange=()=>{S.unit=$('#unit').value;ask()};
   $('#load').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#fname').textContent='reading '+f.name;try{const r=await post('/api/upload?name='+encodeURIComponent(f.name),f);S.shape=r.shape;$('#fname').textContent=r.name;$('#unitbox').hidden=false;mark();ask()}catch(x){$('#fname').innerHTML='';$('#fname').append(E('span',{className:'bad'},x.message))}e.target.value=''};
-  mark();older();ask(0)
+  pairInputs();mark();older();ask(0)
 }
 function mark(){const own=S.shape.startsWith('file:'),l=$('#length');l.disabled=own;l.value=own?'':(S.length??=info.defaults.length);l.title=own?'From the file':'Largest extent of the body';if(own)delete S.length;document.querySelectorAll('.bodies button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.shape))}
 

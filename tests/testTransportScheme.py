@@ -56,6 +56,22 @@ class TransportScheme(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'one-sided'):
             self.command('--scheme','TENO7','--limited-fluxes')
 
+    def test_hard_sphere_modes(self):
+        for mode in setup.HS_MODES:
+            p = self.command('--method', 'HardSphere', '--hs-mode', mode,
+                             '--tolerance', '1e-5', '--velocity-refinement', '1.25')
+            text = self.properties(p, 'vanAlbada')
+            self.assertEqual(p.input['velocities'], 1.25)
+            self.assertEqual(p.input['tolerance'], 1.e-5)
+            self.assertEqual(bool(re.search(r'beamLimit\s+0;', text)), mode == 'direct-unsplit')
+            self.assertEqual(bool(re.search(r'surrogate\s+none;', text)), mode != 'standard')
+        with self.assertRaisesRegex(ValueError, 'requires HardSphere'):
+            self.command('--method','Shakhov','--hs-mode','direct')
+        for key, value in [('--tolerance','0'),('--tolerance','1'),('--tolerance','nan'),
+                           ('--velocity-refinement','-1'),('--velocity-refinement','inf')]:
+            with self.assertRaises(ValueError):
+                self.command(key,value)
+
     def test_invalid(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             self.command('--scheme', 'bad')

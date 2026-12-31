@@ -26,7 +26,11 @@ with tempfile.TemporaryDirectory() as path, sync_playwright() as pw:
     page.select_option('#scheme','TENO7')
     page.select_option('#hs-mode','direct-unsplit')
     page.fill('#solver-tolerance','0.00001')
-    assert page.evaluate("S.scheme=='TENO7' && S.hs_mode=='direct-unsplit' && S.tolerance===1e-5")
+    state = page.evaluate("[S.scheme,S.hs_mode,S.tolerance]")
+    assert state == ['TENO7','direct-unsplit',1.e-5], state
+    page.locator('input[name=m][value=Shakhov]').check()
+    assert page.locator('#hs-settings').is_hidden()
+    assert page.evaluate("S.hs_mode==='standard'")
     assert page.locator('a[href="/dg"]').count()==1
     page.goto(base+'/dg')
     for width in (390,1280):
