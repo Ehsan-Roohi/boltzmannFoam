@@ -1,0 +1,32 @@
+name: Cross-check against refined Carleman grids and a Mach 3 cylinder
+on:
+  push:
+    branches: [experiment/beam-cross-016]
+permissions:
+  contents: read
+jobs:
+  cylinder:
+    timeout-minutes: 14
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        study: [v2, v225, m3C, m3Cr, m3, m3on, m3off, m3ref, kn, m05]
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Use the verified 0.16.0 distribution
+        run: |
+          ./install.sh --prefix "$RUNNER_TEMP/bf" | tee "$RUNNER_TEMP/install.txt"
+          grep -F 'Installed verified programs' "$RUNNER_TEMP/install.txt"
+      - name: Compare force, heat and collision representation
+        run: |
+          source "$RUNNER_TEMP/bf/env.sh"
+          export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
+          /usr/bin/python3 -u tests/beamCross.py "${{ matrix.study }}"
