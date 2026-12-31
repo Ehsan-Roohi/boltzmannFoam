@@ -54,7 +54,7 @@ solution {{
 }}
 """)
     # Use two second-order forward differences at t=0 (dt and 2*dt).
-    dt=.0002/freq
+    dt=.000025/freq
     write(wd/'system/controlDict',f"""
 application boltzmannFoam;
 startFrom startTime;
@@ -97,7 +97,7 @@ runTimeModifiable no;
 
 with tempfile.TemporaryDirectory() as t:
     fails=0
-    for sig in [.45,.8]:
+    for sig in [dict(boxA=.45,boxB=.8,boxC=.30,boxD=.6)[sys.argv[1]]]:
         for h in [1.2,1.,.8,.6,.4]:
             for beam in (1,0):
                 try:check(Path(t),sig,h,beam)

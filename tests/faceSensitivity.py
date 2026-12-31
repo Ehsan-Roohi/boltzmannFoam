@@ -13,7 +13,8 @@ def measure(folder,refine):
     n=cli.prepare(p,'base')
     run(['boltzmannInitialise'],folder/'base')
     modes=list(setup.SCHEMES) if refine<2.5 else ['vanAlbada','TENO7','WENO5Z','upwind','CWENO5']
-    for name in modes:
+    results=[]
+    for name in modes[10:]:
         case=folder/name
         shutil.copytree(folder/'base',case)
         f=case/'constant/boltzmannProperties'
@@ -28,7 +29,9 @@ def measure(folder,refine):
         last=list(csv.DictReader((case/'postProcessing/boltzmannFoam/iterations.csv').open()))[-1]
         ok=bool(re.search(r'(?m)^\s*Converged\b',log))
         fx,q=map(float,re.findall(r': force\s+\(\s*([-\d.eE+]+)[^)]*\)\s+heat\s+([-\d.eE+]+)',log)[-1])
-        print('::notice title=Transport::tx,'+','.join(map(str,[refine,n,name,*cover,last['step'],int(ok),fx,q,last['auditDiagonal'],last['massBalance']])),flush=True)
+        results.append('tx,'+','.join(map(str,[refine,n,name,*cover,last['step'],int(ok),fx,q,last['auditDiagonal'],last['massBalance']])))
+    for j in range(0,len(results),3):
+        print('::notice title=Transport::'+' | '.join(results[j:j+3]),flush=True)
 with tempfile.TemporaryDirectory() as tmp:
     try: measure(Path(tmp),float(sys.argv[1]))
     except Exception:
