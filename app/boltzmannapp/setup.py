@@ -32,7 +32,7 @@ PAIR = ('GeneralizedSoftSphere', 'LennardJones')
 FULL = ('HardSphere', 'VariableHardSphere', 'VariableSoftSphere', 'CarlemanHardSphere') + PAIR
 
 # Keys are the exact names accepted by solution.scheme in boltzmannProperties.
-HS_MODES = ('standard', 'direct', 'direct-unsplit')
+HS_MODES = ('standard', 'standard-unsplit', 'direct', 'direct-unsplit')
 SCHEMES = {
     'vanAlbada': 'Second order (van Albada)',
     'upwind': 'First order (upwind)',
@@ -115,7 +115,7 @@ class Problem:
             raise ValueError('Unknown HardSphere evaluation mode')
         if p['hs_mode'] != 'standard' and p['method'] != 'HardSphere':
             raise ValueError('--hs-mode requires HardSphere')
-        if p['hs_mode'] != 'standard' and p['refresh_stalled']:
+        if p['hs_mode'].startswith('direct') and p['refresh_stalled']:
             raise ValueError('Direct evaluation already refreshes every cell. Omit --refresh-stalled.')
         for key in ('tolerance', 'velocities'):
             if p[key] is not None:
@@ -470,14 +470,13 @@ class Problem:
         tol = self.Q['tol']*min(1, self.M)
         if I['tolerance'] is not None:
             tol = I['tolerance']
-        if I['hs_mode'] != 'standard':
+        if I['hs_mode'].startswith('direct'):
             more += '    surrogate       none;\n'
-            key = '    equilibriumTolerance '
-            before, found, after = coeffs.partition(key)
-            if not found:
-                raise ValueError('missing HardSphere equilibrium tolerance')
-            beam = '    beamLimit       0;\n' if I['hs_mode'] == 'direct-unsplit' else ''
-            coeffs = before + beam + key + '0;' + after.split(';', 1)[1]
+        if I['method'] == 'HardSphere':
+            eq = 0 if I['hs_mode'].startswith('direct') else self.Q['eq']
+            beam = '    beamLimit       0;\n' if I['hs_mode'].endswith('-unsplit') else ''
+            coeffs = ('HardSphereCoeffs\n{\n    angularRule     %d;\n%s'
+                      '    equilibriumTolerance %s;\n}\n') % (self.Q['rule'], beam, num(eq))
         w('constant/boltzmannProperties', header('boltzmannProperties') + PROPERTIES % dict(
             title='%s: %s at Mach %.3g, mean free path %.3g m, Knudsen number %.3g' % (self.name, I['gas'], self.M, self.lam, self.kn),
             ball=ball, wall=wall, method=I['method'], scheme=I['scheme'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), omega=num(self.omega), tol=num(tol), sur=num(.25*tol), more=more))

@@ -1,7 +1,7 @@
 name: Hard sphere convergence and velocity refinement
 on:
   push:
-    branches: [study/hs-016]
+    branches: [study/hs-016, study/hs-beam-016]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,8 +25,10 @@ jobs:
           persist-credentials: false
       - name: Compile with the same optimization as the macro study
         run: ./install.sh --prefix "$RUNNER_TEMP/bf" --compile
-      - name: Compare standard, direct and direct without beam splitting
+      - name: Compare adaptive and direct evaluation on the same velocity grid
         run: |
           source "$RUNNER_TEMP/bf/env.sh"
           export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
-          /usr/bin/python3 -u tests/hsConvergence.py "${{ matrix.factor }}"
+          flags=()
+          if [[ "$GITHUB_REF" == refs/heads/study/hs-beam-016 ]]; then flags+=(--unsplit-only); fi
+          /usr/bin/python3 -u tests/hsConvergence.py "${{ matrix.factor }}" "${flags[@]}"

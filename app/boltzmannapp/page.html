@@ -108,6 +108,7 @@ main{height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0
       <label for="hs-mode">Hard-sphere collisions</label>
       <select id="hs-mode" aria-describedby="hs-note">
         <option value="standard">Standard · adaptive</option>
+        <option value="standard-unsplit">Adaptive · no beam splitting</option>
         <option value="direct">Direct · every step</option>
         <option value="direct-unsplit">Direct · no beam splitting</option>
       </select>
@@ -153,7 +154,8 @@ function pairInputs(prev={}){
   const updateHS=()=>{
     S.hs_mode=hs.value;
     $('#hs-note').textContent=({standard:'Adaptive evaluation with a Shakhov predictor.',
-      direct:'Full collision integral every step. Slower. Stops on equation convergence.',
+      'standard-unsplit':'Diagnostic. Keeps adaptive evaluation and disables beam detection. Check velocity refinement.',
+      direct:'Disables the surrogate and near-equilibrium shortcut. Beam detection remains active.',
       'direct-unsplit':'Diagnostic for stalled cases. Check velocity refinement, especially for cold beams and high Mach flows.'})[hs.value];
   };
   updateHS();hs.onchange=()=>{updateHS();ask()};

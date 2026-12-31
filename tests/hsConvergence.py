@@ -32,8 +32,8 @@ def solve(base, mode, refine):
                "--mesh-only", "--steps", "120", "--cores", "1"], base)
     n = int(re.search(r"(\d+) cells x", out)[1])
     props = (case/"constant/boltzmannProperties").read_text()
-    assert ("beamLimit" in props) == (mode == "direct-unsplit")
-    assert bool(re.search(r"surrogate\s+none;", props)) == (mode != "standard")
+    assert ("beamLimit" in props) == mode.endswith("-unsplit")
+    assert bool(re.search(r"surrogate\s+none;", props)) == mode.startswith("direct")
     run(["boltzmannInitialise"], case)
     start = time.monotonic()
     log = run(["boltzmannFoam"], case)
@@ -66,13 +66,16 @@ def study(folder, factor):
     if hasattr(os,"sched_getaffinity"):
         os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})
     solutions = {}
-    for mode in ("direct-unsplit","direct","standard"):
+    modes = ("direct-unsplit", "standard-unsplit", "direct", "standard")
+    if "--unsplit-only" in sys.argv:
+        modes = modes[:2]
+    for mode in modes:
         solutions[mode] = solve(folder,mode,factor)
     base = solutions["direct-unsplit"]
-    if factor == 1 and base is None:
+    if base is None:
         raise ValueError("controlled unsplit run did not converge")
     if base is not None:
-        for mode in ("direct","standard"):
+        for mode in modes[1:]:
             if solutions[mode] is not None:
                 rel = [np.max(np.abs(x-y))/np.max(np.abs(y)) for x,y in zip(solutions[mode],base)]
                 print(f"::notice title=Field::{mode},{factor},"+",".join("%.8g"%v for v in rel))

@@ -25,7 +25,7 @@ def parser():
     p.add_argument('--density', type=float, help='or the density in kg/m3')
     p.add_argument('--alpha', type=float, help='angle of attack in degrees [0]')
     p.add_argument('--method', choices=list(setup.METHODS), help='[%s]' % D['method'])
-    p.add_argument('--hs-mode', choices=setup.HS_MODES, help='HardSphere evaluation: standard, full integral every step, or full integral without beam splitting (diagnostic)')
+    p.add_argument('--hs-mode', choices=setup.HS_MODES, help='HardSphere evaluation. Direct disables the surrogate and near-equilibrium shortcut. Unsplit disables beam detection for diagnostics.')
     p.add_argument('--tolerance', type=float, help='steady change, mass and audit tolerance. Disables the early stop on steady loads.')
     p.add_argument('--velocity-refinement', dest='velocities', type=float, help='velocity grid refinement factor [1]')
     p.add_argument('--quality', choices=list(setup.QUALITY), help='[%s]' % D['quality'])

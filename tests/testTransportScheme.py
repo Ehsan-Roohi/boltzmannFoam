@@ -63,8 +63,8 @@ class TransportScheme(unittest.TestCase):
             text = self.properties(p, 'vanAlbada')
             self.assertEqual(p.input['velocities'], 1.25)
             self.assertEqual(p.input['tolerance'], 1.e-5)
-            self.assertEqual(bool(re.search(r'beamLimit\s+0;', text)), mode == 'direct-unsplit')
-            self.assertEqual(bool(re.search(r'surrogate\s+none;', text)), mode != 'standard')
+            self.assertEqual(bool(re.search(r'beamLimit\s+0;', text)), mode.endswith('-unsplit'))
+            self.assertEqual(bool(re.search(r'surrogate\s+none;', text)), mode.startswith('direct'))
         with self.assertRaisesRegex(ValueError, 'requires HardSphere'):
             self.command('--method','Shakhov','--hs-mode','direct')
         for key, value in [('--tolerance','0'),('--tolerance','1'),('--tolerance','nan'),
