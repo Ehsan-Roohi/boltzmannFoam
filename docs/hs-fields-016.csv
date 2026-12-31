@@ -1,0 +1,4 @@
+workflow_run,mode,refinement,relative_Linf_rho,relative_Linf_U,relative_Linf_T
+53020978943,standard-unsplit,1.0,4.9404988e-06,8.4878854e-06,5.4708215e-06
+53020978943,standard-unsplit,1.25,5.0130025e-06,8.893244e-06,1.2215617e-05
+53020978943,standard-unsplit,1.5,5.7859735e-06,1.0504819e-05,7.5407316e-06

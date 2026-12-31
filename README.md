@@ -10,7 +10,7 @@ the mesh, the patch types, the molecule and the free stream, and the solver retu
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
 cell, so there is no statistical noise and nothing to average. The native OpenFOAM solver runs on the CPU.
 
-**Version 0.15.1.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
+**Version 0.16.0.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
 with the AI assistants Claude and Codex. Bijan Goshayeshi contributed the initial-moment fit,
 the steady jump-flux limiter and the positive time-step algorithm.
 
@@ -18,7 +18,9 @@ The native solver now offers **ten collision choices**. The new models are Varia
 (VSS), Generalized Soft Sphere (GSS) for nonpolar gases and classical Lennard–Jones 12–6.
 Choose a model in boltzmannStudio, with the command line or in an OpenFOAM case.
 The [model guide](docs/collision-models.md) explains the parameters and gives three argon examples.
-See [validation and limits](docs/release-0151.md) for the checks on this release.
+Version 0.16.0 ships **21 finite-volume transport choices** in all three CPU packages.
+The [release notes](docs/release-016.md) cover the new hard-sphere diagnostics
+and a separate [one-dimensional DG solver](docs/dg.md) for shock tubes and waves.
 
 Version 0.15 improved the heat flux on symmetry planes and the loads near wall corners.
 Choked flows converge with the default settings, and a gas at rest starts from a file. What changed
@@ -46,16 +48,26 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 ## Start
 
-### Extended spatial transport (experimental)
-
-To use all 21 choices, build from this checkout on Ubuntu 24.04. The packaged
-0.15.1 programs support the original five and the installer marks them as such.
+On Ubuntu 24.04 or WSL with Ubuntu 24.04, extract the
+[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.16.0.zip).
+Run these commands from the extracted directory. A separate prefix keeps your previous installation.
 
 ```sh
-bash install.sh --compile --prefix "$HOME/boltzmannFoam-faces"
-export PATH="$HOME/boltzmannFoam-faces/bin-links:$PATH"
-boltzmannRun cylinder --method Shakhov --mach 1.5 --kn 1 --quality fast --cores 1 --scheme TENO7 --case cylinder_teno7
+bash install.sh --prefix "$HOME/boltzmannFoam-0160"
+export PATH="$HOME/boltzmannFoam-0160/bin-links:$PATH"
+boltzmannRun --version
+boltzmannRun grid-check --help
 boltzmannStudio
+```
+
+The version command prints `0.16.0`. The installer selects and verifies the x86-64 generic,
+AVX2/FMA or ARM64 build for OpenFOAM v1912. Each has all 21 choices. Pass `--compile`
+to rebuild from source. See the [installation guide](LAPTOP.md) for more platforms.
+
+### Extended spatial transport (experimental)
+
+```sh
+boltzmannRun cylinder --method Shakhov --mach 1.5 --kn 1 --quality fast --cores 1 --scheme TENO7 --case cylinder_teno7
 ```
 
 Open **Quality → Spatial transport**. The extra steady-flow choices are
@@ -85,39 +97,22 @@ falls back to a nonnegative donor value. This check alone does not guarantee
 positive cell averages. The nominal order concerns smooth interpolation on
 uniform stencils. Check grid refinement and velocity resolution for each case.
 
+### Hard-sphere convergence and DG
+
+Use `--hs-mode` to compare adaptive and direct collision evaluation with or without beam detection.
+The default is still `standard`. See the [fixed-mesh study](docs/hard-sphere-016.md)
+before using unsplit diagnostics. Studio offers the same settings under **Quality**.
+
+For an independent kinetic DG experiment, open **Open 1D DG experiments** in Studio or run
+
+```sh
+boltzmannRun dg shock-tube --degree 2 --cells 32 --nodes 5 --time 0.04 --case tube-dg
+```
+
+This [DG solver](docs/dg.md) uses a discrete elastic collision model in one spatial dimension.
+The 3D OpenFOAM solver uses finite volumes.
+
 ### Standard launcher
-
-**To use the spatial transport selector or `--scheme`**, extract the
-[main branch ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/heads/main.zip)
-and run the following commands from the extracted directory. These launcher
-options were added after the v0.15.1 tag. The native solver version remains 0.15.1.
-
-```sh
-bash install.sh --prefix "$HOME/boltzmannFoam-main"
-export PATH="$HOME/boltzmannFoam-main/bin-links:$PATH"
-boltzmannRun --help
-boltzmannStudio
-```
-
-**To reproduce the tagged release**, follow the instructions below.
-
-Version 0.15.1 includes Ubuntu 24.04 binaries for OpenFOAM v1912. The installer selects
-an x86-64, AVX2/FMA or ARM64 build and checks its version and checksums. To use a separate
-prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.15.1.zip)
-or clone the tag. From the project directory run the last four commands below.
-
-```sh
-git clone --branch v0.15.1 --depth 1 https://github.com/Ehsan-Roohi/boltzmannFoam.git boltzmannFoam-0.15.1
-cd boltzmannFoam-0.15.1
-bash install.sh --prefix "$HOME/boltzmannFoam-0151"
-export PATH="$HOME/boltzmannFoam-0151/bin-links:$PATH"
-boltzmannRun --version
-boltzmannRun grid-check --help
-```
-
-The version command prints `0.15.1`. To rebuild from source, add `--compile` to the
-installation command. Version 0.15.1 of the native solver was also tested with OpenFOAM v2512 on Linux.
-See [release checks and known limits](docs/release-0151.md).
 
 In the same shell, try the following commands.
 
@@ -127,7 +122,7 @@ boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500
 boltzmannRun mybody.stl --unit mm --mach 8 --kn 0.1
 ```
 
-With the launcher from `main`, open **boltzmannStudio → Quality → Spatial
+In v0.16.0, open **boltzmannStudio → Quality → Spatial
 transport**. Choose **Second order
 (van Albada)** for less numerical diffusion in smooth flow, or **First order
 (upwind)** for a comparison. The default remains van Albada. The transport

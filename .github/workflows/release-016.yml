@@ -1,0 +1,41 @@
+name: Publish boltzmannFoam 0.16.0
+on:
+  push:
+    branches: ['build/v0.16.0-packaged']
+    tags: ['v0.16.0']
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'Ehsan-Roohi/boltzmannFoam'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the distribution and assemble the source and CPU programs
+        run: |
+          set -euo pipefail
+          grep -Fxq 'version: "0.16.0"' CITATION.cff
+          for type in aarch64 x86_64-generic x86_64-avx2; do
+            (cd "programs/ubuntu24.04-$type" && grep -Fxq 0.16.0 VERSION && sha256sum -c SHA256SUMS)
+          done
+          bundle=boltzmannFoam-0.16.0-ubuntu24.04.tar.gz
+          git archive --format=tar.gz --prefix=boltzmannFoam-0.16.0/ --output="$RUNNER_TEMP/$bundle" HEAD -- . ':(exclude)results' ':(exclude).github'
+          (cd "$RUNNER_TEMP" && sha256sum "$bundle" > SHA256SUMS)
+          tar xzf "$RUNNER_TEMP/$bundle" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/boltzmannFoam-0.16.0"
+          test -x install.sh && test -f app/boltzmannapp/dg.py && test -f docs/release-016.md
+          for pkg in programs/ubuntu24.04-*; do (cd "$pkg" && sha256sum -c SHA256SUMS); done
+      - name: Publish the verified tag
+        if: github.ref == 'refs/tags/v0.16.0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bundle=boltzmannFoam-0.16.0-ubuntu24.04.tar.gz
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title 'boltzmannFoam 0.16.0' \
+            --notes-file docs/release-016.md "$RUNNER_TEMP/$bundle" "$RUNNER_TEMP/SHA256SUMS"

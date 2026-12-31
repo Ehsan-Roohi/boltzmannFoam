@@ -1,5 +1,16 @@
 # Changes
 
+## 0.16.0
+
+- Ship 21 finite-volume transport choices for Ubuntu 24.04 on x86-64, AVX2/FMA and ARM64.
+  Sixteen experimental reconstructions require nearly uniform interior lines in steady flows.
+  The default remains van Albada.
+- Compare four [hard-sphere settings](docs/hard-sphere-016.md). Set velocity refinement
+  and a steady tolerance in Studio or on the command line. Macroscopic acceleration is unchanged.
+- Add a separate [one-dimensional modal DG solver](docs/dg.md) with P0 through P3,
+  a discrete elastic lattice, a shock tube, a periodic wave and CSV output.
+- See the [release checks and limitations](docs/release-016.md).
+
 ## 0.15.1
 
 The native CPU solver now supports three more elastic collision laws. The command line, Studio
