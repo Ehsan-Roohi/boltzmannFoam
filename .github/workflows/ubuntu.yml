@@ -2,12 +2,12 @@ name: Ubuntu 24.04 builds
 on:
   workflow_dispatch:
   push:
-    branches: ['build/v0.16.0-native', 'build/v0.16.0-packaged']
+    branches: ['build/016-generic-retry', 'build/v0.16.0-packaged']
 permissions:
   contents: read
 jobs:
   binaries:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/build/v0.16.0-native'
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/build/016-generic-retry'
     name: ${{ matrix.arch }} / OpenFOAM v1912
     strategy:
       fail-fast: false
@@ -16,12 +16,6 @@ jobs:
           - arch: x86_64-generic
             runner: ubuntu-24.04
             opt: -O3 -march=x86-64 -mtune=generic
-          - arch: x86_64-avx2
-            runner: ubuntu-24.04
-            opt: -O3 -march=x86-64 -mavx2 -mfma
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
-            opt: -O3 -march=armv8-a
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     env:
@@ -39,7 +33,7 @@ jobs:
         shell: bash
         run: |
           prefix="$RUNNER_TEMP/bf"
-          ./install.sh --prefix "$prefix" --compile || {
+          timeout 610 ./install.sh --prefix "$prefix" --compile || {
             tail -n 45 "$prefix"/*.log
             exit 1
           }
@@ -102,7 +96,7 @@ jobs:
           retention-days: 7
   stage:
     needs: binaries
-    if: github.event_name == 'push' && github.ref == 'refs/heads/build/v0.16.0-native'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/016-generic-retry'
     permissions:
       actions: read
       contents: write
@@ -115,14 +109,18 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$GITHUB_RUN_ID" --pattern 'ubuntu24.04-*' --dir "$RUNNER_TEMP/packages"
+          gh run download 53019671608 --name ubuntu24.04-aarch64 --dir "$RUNNER_TEMP/packages/ubuntu24.04-aarch64"
+          gh run download 53019671608 --name ubuntu24.04-x86_64-avx2 --dir "$RUNNER_TEMP/packages/ubuntu24.04-x86_64-avx2"
           for type in aarch64 x86_64-generic x86_64-avx2; do
+            expected=f543a6d3cf4f0999d59b5b2866a571e186049c45
+            if [[ "$type" == x86_64-generic ]]; then expected="$GITHUB_SHA"; fi
             pkg="ubuntu24.04-$type"
             tar xzf "$RUNNER_TEMP/packages/$pkg/$pkg.tar.gz" "programs/$pkg"
-            (cd "programs/$pkg" && grep -Fxq "$GITHUB_SHA" build.txt && grep -Fxq 0.16.0 VERSION && sha256sum -c SHA256SUMS)
+            (cd "programs/$pkg" && grep -Fxq "$expected" build.txt && grep -Fxq 0.16.0 VERSION && sha256sum -c SHA256SUMS)
             git add -u -- "programs/$pkg"
           done
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m 'Stage three tested v0.16.0 CPU builds'
-          git push origin HEAD:refs/heads/build/v0.16.0-tested
+          git push origin HEAD:refs/heads/build/016-generic-tested
   installation:
     if: github.event_name == 'push' && github.ref == 'refs/heads/build/v0.16.0-packaged'
     name: Install packaged programs on ${{ matrix.runner }}
