@@ -1,0 +1,35 @@
+name: Coarse stencil replication and TENO without macroscopic acceleration
+on:
+  push:
+    branches: [experiment/beam-steady-016]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [replicate, noAcceleration]
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Use verified distribution
+        run: |
+          ./install.sh --prefix "$RUNNER_TEMP/bf" | tee "$RUNNER_TEMP/install.txt"
+          grep -F 'Installed verified programs' "$RUNNER_TEMP/install.txt"
+      - name: Compare steady reconstructions
+        run: |
+          source "$RUNNER_TEMP/bf/env.sh"
+          export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
+          if [[ "${{ matrix.group }}" == replicate ]]; then
+            /usr/bin/python3 -u tests/faceSensitivity.py 1
+          else
+            /usr/bin/python3 -u tests/beamSteady.py
+          fi
