@@ -22,9 +22,20 @@ def exact(cold,q):
     x,w=np.polynomial.hermite.hermgauss(q)
     x*=math.sqrt(2*(cold**2+1))
     w/=math.sqrt(math.pi)
-    a=(4+x[:,None,None])**2
+    a=(6+x[:,None,None])**2
     b=x[None,:,None]**2+x[None,None,:]**2
-    return np.einsum('i,j,k,ijk->',w,w,w,np.sqrt(a+b)*(a-b/2))/(2*4**2)
+    return np.einsum('i,j,k,ijk->',w,w,w,np.sqrt(a+b)*(a-b/2))/(2*6**2)
+
+def discrete(xyz, f, h, stress):
+    # Non-circular autocorrelation gives the weight of every initial relative velocity.
+    i=np.rint((xyz-xyz.min(axis=0))/h).astype(int)
+    shape=2*i.max(axis=0)+1
+    a=np.zeros(tuple(shape))
+    a[tuple(i.T)]=f
+    assert abs(a.sum()-1)<1e-10
+    p=np.fft.ifftn(np.abs(np.fft.fftn(a))**2).real
+    x,y,z=np.meshgrid(*[(np.fft.fftfreq(k)*k*h)**2 for k in shape],indexing='ij',sparse=True)
+    return np.sum(p*np.sqrt(x+y+z)*(x-(y+z)/2))/(4*stress)
 
 def check(root,cold,h,beam):
     wd=root/('c%.2fh%.2fb%d'%(cold,h,beam));wd.mkdir()
@@ -35,11 +46,11 @@ def check(root,cold,h,beam):
 numberDensities {{ Ar {n:.17g}; }}
 temperature {T};
 velocity (0 0 0);
-beams ((0.25 (({3*st:.17g} 0 0) {T*cold**2:.17g})) (0.75 (({-st:.17g} 0 0) {T:.17g})));
+beams ((0.25 (({4.5*st:.17g} 0 0) {T*cold**2:.17g})) (0.75 (({-1.5*st:.17g} 0 0) {T:.17g})));
 """)
     prop=wd/'constant/boltzmannProperties'
     write(prop,f"""
-velocityGrid {{ type ball; centre (0 0 0); radius {7.5*st:.17g}; spacing {h*st:.17g}; }}
+velocityGrid {{ type ball; centre (0 0 0); radius {9*st:.17g}; spacing {h*st:.17g}; }}
 WallInteractionModel MaxwellianThermal;
 BinaryCollisionModel HardSphere;
 HardSphereCoeffs {{ angularRule 50; equilibriumTolerance 0; beamLimit {1.05 if beam else 0}; }}
@@ -87,6 +98,7 @@ runTimeModifiable no;
         u=f@xyz;v2=(xyz-u)**2
         mom.append(u);en.append(f@(xyz**2).sum(axis=1))
         a.append(f@(v2[:,0]-.5*(v2[:,1]+v2[:,2])))
+        if not j: check_pairs=discrete(xyz,f,h,a[0])
         if j and (z/'collisionModes').exists(): mode.append(int(field(str(z/'collisionModes'),1).item()))
     rate=lambda j:(3*a[0]-4*a[j]+a[2*j])/(2*j*dt*freq*a[0])
     ref=exact(cold,80)
@@ -94,12 +106,13 @@ runTimeModifiable no;
     dev=max(np.max(np.abs(np.array(rho)/rho[0]-1)),np.max(np.abs(np.array(en)/en[0]-1)),np.max(np.abs(np.array(mom)-mom[0])))
     print('::notice title=Initial rate::box,'+','.join(map(str,[cold,h,beam,count,mode[0] if mode else 'missing',
        ref,rate(1),100*(rate(1)/ref-1),abs(rate(2)-rate(1)),a[0],dev,
-       en[0],3+3*(.25*cold**2+.75),np.linalg.norm(mom[0]),rho[0]/(mass*n),min(mode),max(mode)])),flush=True)
+       en[0],6.75+3*(.25*cold**2+.75),np.linalg.norm(mom[0]),rho[0]/(mass*n),min(mode),max(mode),
+       check_pairs,100*(rate(1)/check_pairs-1)])),flush=True)
 
 with tempfile.TemporaryDirectory() as t:
     fails=0
     for sig in [dict(boxA=.45,boxB=.8,boxC=.30,boxD=.6)[sys.argv[1]]]:
-        for h in [1.2,1.,.8,.6,.4]:
+        for h in [1.2,1.,.85,.6,3/7]:
             for beam in (1,0):
                 try:check(Path(t),sig,h,beam)
                 except Exception as e:
