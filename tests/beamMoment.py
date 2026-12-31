@@ -54,7 +54,7 @@ solution {{
 }}
 """)
     # Use two second-order forward differences at t=0 (dt and 2*dt).
-    dt=.000025/freq
+    dt=.000002/freq
     write(wd/'system/controlDict',f"""
 application boltzmannFoam;
 startFrom startTime;
@@ -93,7 +93,8 @@ runTimeModifiable no;
     assert abs(ref-exact(cold,56))<1e-5
     dev=max(np.max(np.abs(np.array(rho)/rho[0]-1)),np.max(np.abs(np.array(en)/en[0]-1)),np.max(np.abs(np.array(mom)-mom[0])))
     print('::notice title=Initial rate::box,'+','.join(map(str,[cold,h,beam,count,mode[0] if mode else 'missing',
-       ref,rate(1),100*(rate(1)/ref-1),abs(rate(2)-rate(1)),a[0],dev])),flush=True)
+       ref,rate(1),100*(rate(1)/ref-1),abs(rate(2)-rate(1)),a[0],dev,
+       en[0],3+3*(.25*cold**2+.75),np.linalg.norm(mom[0]),rho[0]/(mass*n),min(mode),max(mode)])),flush=True)
 
 with tempfile.TemporaryDirectory() as t:
     fails=0
