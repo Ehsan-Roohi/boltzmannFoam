@@ -1,0 +1,48 @@
+name: Macroscopic flux linearization study
+on:
+  push:
+    branches: [experiment/macroscopic-linearization]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BOLTZMANN_OPT: -O2 -g0
+      BOLTZMANN_PRECISION: DP
+      DEBIAN_FRONTEND: noninteractive
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check 10000 half-range Jacobians
+        run: python3 tests/checkMacroFlux.py
+      - name: Build solver in double precision
+        id: build
+        run: |
+          ./install.sh --prefix "$RUNNER_TEMP/bf" --compile || {
+            grep -iE 'error:|undefined reference|not found' "$RUNNER_TEMP"/bf/*.log | head -4 | cut -c1-230 | while read -r line; do echo "::error title=compile::$line"; done
+            exit 1
+          }
+      - name: Shakhov M1.5 Kn1
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/bf/env.sh"
+          export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
+          /usr/bin/python3 -u tests/compareMacro.py 1.5 1 Shakhov 5
+      - name: Shakhov M1.5 Kn0.1
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/bf/env.sh"
+          export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
+          /usr/bin/python3 -u tests/compareMacro.py 1.5 0.1 Shakhov 5
+      - name: HardSphere M1.5 Kn1
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          source "$RUNNER_TEMP/bf/env.sh"
+          export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
+          /usr/bin/python3 -u tests/compareMacro.py 1.5 1 HardSphere 2

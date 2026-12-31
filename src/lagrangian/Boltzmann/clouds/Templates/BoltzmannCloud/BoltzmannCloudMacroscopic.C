@@ -75,7 +75,9 @@ inline void halfFlux
 (
     const double* W,            // rho, u, theta
     const double* n,            // unit normal
-    double* B
+    double* B,
+    int variant = 0,
+    const double* other = nullptr
 )
 {
     const double rho = W[0], th = W[4];
@@ -101,6 +103,26 @@ inline void halfFlux
     for (int i = 0; i < 3; ++i)
     {
         double* r = B + 5*(i + 1);
+        if (variant)
+        {
+            // Kinetic adaptation of Darbandi, Roohi & Mokarizadeh (2008),
+            // Eq. 4.52. The half-range mass flux is rho J. Split momentum
+            // as J (rho u_i) + n_i rho theta Phi. The pressure term stays
+            // active in every run. Only the macroscopic Jacobian changes.
+            // 1: full product rule. 2: lag J. 3: use a single face velocity
+            // as the multiplier of dJ on internal faces, an extra experiment.
+            const double ui = variant == 3 && other
+                ? 0.5*(u[i] + other[1+i]) : u[i];
+            const double factor = variant == 2 ? 0.0 : rho*ui;
+            r[0] = J*u[i] + n[i]*th*Phi;
+            for (int j = 0; j < 3; ++j)
+            {
+                r[1+j] = (i == j ? rho*J : 0.0)
+                       + factor*Phi*n[j] + n[i]*rho*g*n[j];
+            }
+            r[4] = factor*Jt + n[i]*rho*(Phi - un*Jt);
+            continue;
+        }
         r[0] = t[i]*J + n[i]*P;
         for (int j = 0; j < 3; ++j)
         {
@@ -168,6 +190,13 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
 {
     typedef std::vector<double> dvec;
     using namespace macroscopic;
+    const int variant = solution_.getOrDefault<label>("macroVariant", 0);
+    if (variant < 0 || variant > 3)
+    {
+        FatalErrorInFunction << "macroVariant must be 0, 1, 2 or 3"
+            << exit(FatalError);
+    }
+    if (nIter_ <= 2) Info<< "MACRO_VARIANT=" << variant << endl;
 
     const label nC = mesh_.nCells();
     const scalarField& V = mesh_.V();
@@ -231,9 +260,11 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
             wave += s*(std::max(un, 0.0) + a);
 
             double B[25];
-            halfFlux(w, n, B);
-
             const label nb = csrNbr_[p];
+            const double* wn = nb == -1 ? nullptr :
+                (nb >= 0 ? W.cdata() + 5*nb : Wh.cdata() + 5*(-2 - nb));
+            halfFlux(w, n, B, variant, wn);
+
             if (nb == -1)
             {
                 const label bf = csrBnd_[p], patchi = facePatch_[bf];
@@ -276,11 +307,9 @@ void Foam::BoltzmannCloud<ParcelType>::accelerateMacroscopic()
                 continue;
             }
 
-            const double* wn =
-                nb >= 0 ? W.cdata() + 5*nb : Wh.cdata() + 5*(-2 - nb);
             double* o = &A[25*std::size_t(p)];
             double N[25];
-            halfFlux(wn, m, N);
+            halfFlux(wn, m, N, variant, w);
 
             for (int q = 0; q < 25; ++q)
             {
