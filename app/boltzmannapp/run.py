@@ -401,7 +401,9 @@ class Solver:
         """whether drag, lift and heat have stood still for a while, all of it with the collision
         term that was asked for. Single cells, mostly in the wake, can go on changing for long."""
         p, h = self.problem, self.steps[-window - 1:]
-        if p is None or p.input.get('conservative') or p.input.get('limited_fluxes') or len(h) <= window:
+        if (p is None or p.input.get('conservative') or p.input.get('limited_fluxes')
+                or p.input.get('tolerance') is not None
+                or p.input.get('hs_mode', 'standard') != 'standard' or len(h) <= window):
             return False
         full = p.input['method'] in FULL
         if full and any(x.get('term', '').startswith('Shakhov') for x in h):

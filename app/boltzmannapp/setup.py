@@ -32,6 +32,7 @@ PAIR = ('GeneralizedSoftSphere', 'LennardJones')
 FULL = ('HardSphere', 'VariableHardSphere', 'VariableSoftSphere', 'CarlemanHardSphere') + PAIR
 
 # Keys are the exact names accepted by solution.scheme in boltzmannProperties.
+HS_MODES = ('standard', 'direct', 'direct-unsplit')
 SCHEMES = {
     'vanAlbada': 'Second order (van Albada)',
     'upwind': 'First order (upwind)',
@@ -82,7 +83,8 @@ DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=N
                 symmetry='auto', steps=300, omega=None, tref=None, diameter=None, start=None,
                 scattering_alpha=None, epsilon_over_k=None, b_max_sigma=None,
                 refine=None, velocities=None, still=None, conservative=False, positive=False, refresh_stalled=False,
-                initial_moments='off', limited_fluxes=False, keep_fluxes=False)
+                initial_moments='off', limited_fluxes=False, keep_fluxes=False,
+                hs_mode='standard', tolerance=None)
 
 
 def header(name, cls='dictionary'):
@@ -109,6 +111,20 @@ class Problem:
             if b is not None:
                 p[a] = b
         self.input = p
+        if p['hs_mode'] not in HS_MODES:
+            raise ValueError('Unknown HardSphere evaluation mode')
+        if p['hs_mode'] != 'standard' and p['method'] != 'HardSphere':
+            raise ValueError('--hs-mode requires HardSphere')
+        if p['hs_mode'] != 'standard' and p['refresh_stalled']:
+            raise ValueError('Direct evaluation already refreshes every cell. Omit --refresh-stalled.')
+        for key in ('tolerance', 'velocities'):
+            if p[key] is not None:
+                value = float(p[key])
+                if not math.isfinite(value) or value <= 0:
+                    raise ValueError('%s must be finite and positive' % key)
+                p[key] = value
+        if p['tolerance'] is not None and p['tolerance'] >= 1:
+            raise ValueError('tolerance must be below 1')
         if p['initial_moments'] not in ('off', 'audit', 'match'):
             raise ValueError('initial_moments must be off, audit or match')
         if p['keep_fluxes'] and p['method'] != 'Shakhov':
@@ -452,6 +468,16 @@ class Problem:
         if I['initial_moments'] != 'off':
             more += '    initialMoments { mode %s; }\n' % I['initial_moments']
         tol = self.Q['tol']*min(1, self.M)
+        if I['tolerance'] is not None:
+            tol = I['tolerance']
+        if I['hs_mode'] != 'standard':
+            more += '    surrogate       none;\n'
+            key = '    equilibriumTolerance '
+            before, found, after = coeffs.partition(key)
+            if not found:
+                raise ValueError('missing HardSphere equilibrium tolerance')
+            beam = '    beamLimit       0;\n' if I['hs_mode'] == 'direct-unsplit' else ''
+            coeffs = before + beam + key + '0;' + after.split(';', 1)[1]
         w('constant/boltzmannProperties', header('boltzmannProperties') + PROPERTIES % dict(
             title='%s: %s at Mach %.3g, mean free path %.3g m, Knudsen number %.3g' % (self.name, I['gas'], self.M, self.lam, self.kn),
             ball=ball, wall=wall, method=I['method'], scheme=I['scheme'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), omega=num(self.omega), tol=num(tol), sur=num(.25*tol), more=more))

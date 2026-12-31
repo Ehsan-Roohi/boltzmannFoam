@@ -1,0 +1,32 @@
+name: Hard sphere convergence and velocity refinement
+on:
+  push:
+    branches: [study/hs-016]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cylinder:
+    strategy:
+      fail-fast: false
+      matrix:
+        factor: ['1', '1.25', '1.5']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 23
+    env:
+      BOLTZMANN_OPT: -O2 -g0
+      BOLTZMANN_PRECISION: DP
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compile with the same optimization as the macro study
+        run: ./install.sh --prefix "$RUNNER_TEMP/bf" --compile
+      - name: Compare standard, direct and direct without beam splitting
+        run: |
+          source "$RUNNER_TEMP/bf/env.sh"
+          export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
+          /usr/bin/python3 -u tests/hsConvergence.py "${{ matrix.factor }}"

@@ -154,6 +154,10 @@ def summary(problem, parts, tot, solver=None, cells=None):
         a('impact cutoff / sigma', str(I['b_max_sigma']))
     a('method', '%s, %s' % (I['method'], problem_method(I['method'])))
     a('spatial transport', I['scheme'])
+    if I['method'] == 'HardSphere':
+        a('HS evaluation', I.get('hs_mode', 'standard'))
+    if I.get('tolerance') is not None:
+        a('requested tolerance', str(I['tolerance']))
     a('Mach number', '%.4g   (%.5g m/s, %.4g K)' % (problem.M, problem.U, problem.T))
     a('Knudsen number', '%.4g   (mean free path %.4g m, length %.4g m)' % (problem.kn, problem.lam, problem.lref))
     a('density', '%.5g kg/m3' % problem.rho)

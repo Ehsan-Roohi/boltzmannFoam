@@ -104,6 +104,17 @@ main{height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0
     <h3 style="margin-top:12px"><label for="scheme">Spatial transport</label></h3>
     <select id="scheme" aria-describedby="scheme-note"></select>
     <p class="soft" id="scheme-note" aria-live="polite"></p>
+    <div id="hs-settings">
+      <label for="hs-mode">Hard-sphere collisions</label>
+      <select id="hs-mode" aria-describedby="hs-note">
+        <option value="standard">Standard · adaptive</option>
+        <option value="direct">Direct · every step</option>
+        <option value="direct-unsplit">Direct · no beam splitting</option>
+      </select>
+      <p class="soft" id="hs-note" aria-live="polite"></p>
+    </div>
+    <label for="solver-tolerance">Steady tolerance (optional)</label>
+    <input id="solver-tolerance" type="number" step="any" min="0" max="1" placeholder="Quality preset">
     <div class="num" style="margin:11px 0 0;grid-template-columns:1fr 78px"><span>Processor cores</span><input type="number" id="cores" min="1" max="64" step="1" aria-label="Processor cores"></div></section>
 </form>
 <div id="go"><div id="cost" class="soft" aria-live="polite"></div><button id="run" type="button">Run</button></div>
@@ -136,6 +147,16 @@ CarlemanHardSphere:['Hard spheres, discrete velocities','The full integral by Ca
 Shakhov:['Shakhov','Model with the viscosity of hard spheres and the right heat conduction.'],EllipsoidalBGK:['Ellipsoidal BGK','The same, by another road.'],BGK:['BGK','The simplest model. Heat conduction is a third too low.'],NoBinaryCollision:['Free molecules','Right when the mean free path is much longer than the body.']};
 function pairInputs(prev={}){
   const box=$('#pairs'), note=$('#pairNote'), m=S.method;
+  $('#hs-settings').hidden=m!=='HardSphere';
+  const hs=$('#hs-mode');
+  hs.value=m==='HardSphere' ? (prev.hs_mode??S.hs_mode??'standard') : 'standard';
+  const updateHS=()=>{
+    S.hs_mode=hs.value;
+    $('#hs-note').textContent=({standard:'Adaptive evaluation with a Shakhov predictor.',
+      direct:'Full collision integral every step. Slower. Stops on equation convergence.',
+      'direct-unsplit':'Diagnostic for stalled cases. Check velocity refinement, especially for cold beams and high Mach flows.'})[hs.value];
+  };
+  updateHS();hs.onchange=()=>{updateHS();ask()};
   const lj=m==='LennardJones', pair=lj||m==='GeneralizedSoftSphere', vss=m==='VariableSoftSphere';
   box.replaceChildren();note.textContent='';
   for(const k of ['diameter','omega','tref','scattering_alpha','epsilon_over_k','b_max_sigma'])delete S[k];
@@ -196,6 +217,7 @@ function build(){
   scheme.append(base,ext);
   setScheme(info.defaults.scheme);
   scheme.onchange=()=>{setScheme(scheme.value);ask()};
+  $('#solver-tolerance').oninput=e=>{S.tolerance=e.target.value===''?null:Number(e.target.value);ask()};
   $('#unit').onchange=()=>{S.unit=$('#unit').value;ask()};
   $('#load').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#fname').textContent='reading '+f.name;try{const r=await post('/api/upload?name='+encodeURIComponent(f.name),f);S.shape=r.shape;$('#fname').textContent=r.name;$('#unitbox').hidden=false;mark();ask()}catch(x){$('#fname').innerHTML='';$('#fname').append(E('span',{className:'bad'},x.message))}e.target.value=''};
   mark();older();ask(0)
@@ -232,6 +254,8 @@ function graph(c,line){const W=520,H=c===1?112:64,v=hist.map(h=>c===1?Math.log10
 
 function adopt(i){for(const[k]of NUM){const v=i[k];if(v==null)continue;S[k]=v;const o=NUM.find(n=>n[0]===k),[,,lo,hi,sc]=o;$('#'+k).value=v;$('#r_'+k).value=sc==='log'?Math.log(v/lo)/Math.log(hi/lo)*1000:(v-lo)/(hi-lo)*1000}
   for(const k of['gas','temperature','wall','length'])if(i[k]!=null){S[k]=i[k];$('#'+k).value=i[k]}
+  S.tolerance=i.tolerance??null;$('#solver-tolerance').value=S.tolerance??'';
+  S.hs_mode=i.hs_mode??'standard';
   S.method=i.method;S.quality=i.quality;setScheme(i.scheme);pairInputs(i);document.querySelectorAll('input[name=m]').forEach(e=>e.checked=e.value===S.method);document.querySelectorAll('input[name=q]').forEach(e=>e.checked=e.value===S.quality);$('#qtext').textContent=QT[S.quality];
   const n=String(i.shape),f=n.split('/').pop();if(info.solid[n]||info.plane[n]){S.shape=n;$('#unitbox').hidden=true;$('#fname').textContent='STL file, or a text file with x y points'}else{S.shape='file:'+f;$('#fname').textContent=f}mark()}
 const co=x=>x.toFixed(3).replace(/^-(0\.0+)$/,'$1');

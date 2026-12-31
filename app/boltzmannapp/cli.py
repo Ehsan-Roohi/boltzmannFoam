@@ -24,6 +24,9 @@ def parser():
     p.add_argument('--density', type=float, help='or the density in kg/m3')
     p.add_argument('--alpha', type=float, help='angle of attack in degrees [0]')
     p.add_argument('--method', choices=list(setup.METHODS), help='[%s]' % D['method'])
+    p.add_argument('--hs-mode', choices=setup.HS_MODES, help='HardSphere evaluation: standard, full integral every step, or full integral without beam splitting (diagnostic)')
+    p.add_argument('--tolerance', type=float, help='steady change, mass and audit tolerance. Disables the early stop on steady loads.')
+    p.add_argument('--velocity-refinement', dest='velocities', type=float, help='velocity grid refinement factor [1]')
     p.add_argument('--quality', choices=list(setup.QUALITY), help='[%s]' % D['quality'])
     p.add_argument('--scheme', '--transport-scheme', type=setup.scheme_name, choices=setup.SCHEMES,
                    help='spatial transport on the selected grid. Default is second order (%s). Use upwind for first order.' % D['scheme'])
@@ -102,6 +105,8 @@ def main(argv=None):
             say('Pair potential. Kn and the quoted mean free path use the nominal area pi*sigma^2. Use --density to match gas density.')
         say('%s: Mach %.3g (%.0f m/s), mean free path %.3g m, Knudsen number %.3g, %s' % (p.name, p.M, p.U, p.lam, p.kn, p.input['method']))
         say('Spatial transport: ' + setup.SCHEMES[p.input['scheme']])
+        if p.input['hs_mode'] != 'standard':
+            say('HardSphere evaluation: ' + p.input['hs_mode'] + '. Check velocity resolution before interpreting loads.')
         if p.input['scheme'] in setup.EXTENDED:
             say('Experimental steady transport. Nearly uniform interior lines use the selected scheme. Other faces use van Albada. See log.boltzmannFoam for coverage.')
         if p.cut:
