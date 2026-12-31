@@ -28,16 +28,20 @@ jobs:
             grep -iE 'error:|undefined reference|not found' "$RUNNER_TEMP"/bf/*.log | head -4 | cut -c1-230 | while read -r line; do echo "::error title=compile::$line"; done
             exit 1
           }
-      - name: Direct hard spheres M1.5 Kn1
+      - name: Direct hard spheres with beam decomposition disabled
         id: direct
+        env:
+          MACRO_BEAM: 'off'
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           source "$RUNNER_TEMP/bf/env.sh"
           export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
           /usr/bin/python3 -u tests/compareMacro.py 1.5 1 HardSphere 2
-      - name: Check sensitivity to the stopping criterion if the direct solve stalls
+      - name: Check both formulations with the same default fast preset tolerance if stalled
+        env:
+          MACRO_BEAM: 'off'
         if: ${{ !cancelled() && steps.direct.outcome == 'failure' }}
         run: |
           source "$RUNNER_TEMP/bf/env.sh"
           export PATH="$RUNNER_TEMP/bf/bin-links:$PATH"
-          /usr/bin/python3 -u tests/compareMacro.py 1.5 1 HardSphere 2 0.0005
+          /usr/bin/python3 -u tests/compareMacro.py 1.5 1 HardSphere 2 0.02

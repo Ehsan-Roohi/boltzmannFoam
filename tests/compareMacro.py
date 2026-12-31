@@ -52,7 +52,10 @@ def run(base, name, n, direct):
         if direct:
             # Re-evaluate the full collision integral on every iteration, even
             # near equilibrium. Use the same settings in both Jacobian runs.
-            text, count = re.subn(r"equilibriumTolerance\s+[^;]+;", "equilibriumTolerance 0;", text)
+            coeff = "equilibriumTolerance 0;"
+            if os.environ.get("MACRO_BEAM") == "off":
+                coeff += " beamLimit 0;"
+            text, count = re.subn(r"equilibriumTolerance\s+[^;]+;", coeff, text)
             if count != 1:
                 raise ValueError("expected one near-equilibrium shortcut")
             text = text.replace("macroVariant ", "surrogate none;\n    macroVariant ")
@@ -95,6 +98,9 @@ def compare(root, mach, kn, collision, repeats):
                       "--steps", str(CAP), "--cores", "1", "--scheme", "vanAlbada"], root)
     n, vel = map(int,re.search(r"(\d+) cells x (\d+) velocity nodes",output).groups())
     print(f"::notice title=Case::{label} {n} {vel} tol={TOL} steps={CAP}")
+    if direct:
+        print("::notice title=Hard-sphere setup::surrogate none, equilibriumTolerance 0, beam "
+              + os.environ.get("MACRO_BEAM", "default"))
     stats, samples, dropped = {}, {}, {}
     ref = None
     for rep in range(repeats+1):
@@ -105,7 +111,9 @@ def compare(root, mach, kn, collision, repeats):
             try:
                 data, elapsed, solution = run(root/"base", name, n, direct)
                 if ref is None:
-                    assert name == "original"
+                    if name != "original":
+                        print(f"::notice title=Unpaired::{label} {name} converged {data} {elapsed} ms")
+                        raise ValueError("no converged reference, paired timing excluded")
                     ref = solution
                     print(f"::notice title=Warmup::{label} first solve {data} {elapsed} ms",flush=True)
                 diff = tuple(float(np.max(np.abs(f-g))/np.max(np.abs(g))) for f,g in zip(solution,ref))
@@ -120,9 +128,9 @@ def compare(root, mach, kn, collision, repeats):
             except Exception as e:
                 msg = str(e).replace("\n"," ")[:350]
                 print(f"::notice title=Excluded::{label} {name} {msg}",flush=True)
-                if name == "original":
-                    raise
                 dropped[name] = msg
+        if "original" in dropped:
+            raise RuntimeError("No converged original after paired trials")
     for name, series in samples.items():
         if name in dropped:
             continue
