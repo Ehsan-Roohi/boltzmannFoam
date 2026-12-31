@@ -38,7 +38,8 @@ installer brings programs with all four. What the build checks and what stays op
   | 0.002 | 5120 | 0.012 mm | +1.1 % | +1.0 % |
 
 - The mesh of `boltzmannRun` does not follow the gas at the wall that far. With quality `normal` its first cell is 1 mm thick at each of
-  these Knudsen numbers. At Kn 0.01 and 0.002 that gave 7 and 38 % too much heat at the stagnation point. The summary of a run now
+  these Knudsen numbers. At Kn 0.01 and 0.002 that gave 7 and 38 % too much heat at the stagnation point in 0.14, and gives 11 and
+  49 % now that the face value at the plane of symmetry no longer lowers it. The summary of a run now
   names the thickness of the first cell in mean free paths of the gas in front of a blunt nose.
 
 ### A gas at rest that is read from a file

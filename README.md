@@ -434,7 +434,8 @@ flow on meshes whose first cell is one mean free path of the gas at the wall thi
 | 0.002 | 5120 | 0.012 mm | 186.2 | 184.2 | +1.1 % | 87.28 | 86.4 | +1.0 % |
 
 With cells of 1 mm at the wall, as `boltzmannRun` makes them for this body with quality `normal`, the stagnation heat flux
-at Kn 0.01 and 0.002 came out 7 and 38 % too high.
+comes out 2 % too high at Kn 0.05, 11 % at Kn 0.01 and 49 % at Kn 0.002, and drag stays within 2 % (version 0.15.1, Shakhov model,
+against the same model on fitted meshes).
 
 The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
 takes that away, drag and heat of a cylinder at Mach 3 and Kn 0.5 change by 0.05 and 0.02 %.

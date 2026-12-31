@@ -50,8 +50,10 @@ Measurements with these sources in double precision, OpenFOAM v1912, x86-64:
 ## What stays open
 
 - **Heat at a cold wall.** `boltzmannRun` and `boltzmannStudio` make a first wall cell of a fixed share of the body. Below Kn 0.05 it is
-  many mean free paths of the gas at the wall thick and the heat to a blunt nose comes out too high: by 7 % at Kn 0.01 and 38 % at Kn 0.002 on
-  the cylinder at Mach 10, quality `normal`. The [table in the README](../README.md) shows the same cylinder on
+  many mean free paths of the gas at the wall thick and the heat to a blunt nose comes out too high: at the stagnation point of the
+  cylinder at Mach 10 by 2 % at Kn 0.05, 11 % at Kn 0.01 and 49 % at Kn 0.002 (quality `normal`, Shakhov model, against the same model on
+  fitted meshes; drag within 2 %). The 7 and 38 % that stood here were measured with 0.14, where the one-sided face value at the plane of
+  symmetry lowered the heat to that point. The [table in the README](../README.md) shows the same cylinder on
   meshes that start with one mean free path there. The summary of a run names the thickness of the first cell.
 - **Planes of symmetry that are not normal to an axis** have no images. Their face values are extrapolated from one side, as before.
 - **Older results.** The six cases of Scanlon et al. in the README were run with 0.12.1. Case D at Kn 0.25 has been repeated with 0.15. The grid study of
