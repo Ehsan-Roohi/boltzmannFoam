@@ -1,0 +1,53 @@
+name: Packaged transport and collision measurements
+on:
+  push:
+    branches: [bench/packaged-016]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: x86_64-avx2
+            runner: ubuntu-24.04
+          - kind: x86_64-generic
+            runner: ubuntu-24.04
+          - kind: aarch64
+            runner: ubuntu-24.04-arm
+    timeout-minutes: 14
+    env:
+      TYPE: ${{ matrix.kind }}
+      DEBIAN_FRONTEND: noninteractive
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      TRANSPORT_REPEATS: '5'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the selected release package
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/one/programs"
+          cp -r install.sh app tools "$RUNNER_TEMP/one/"
+          cp -r "programs/ubuntu24.04-$TYPE" "$RUNNER_TEMP/one/programs/"
+          bash "$RUNNER_TEMP/one/install.sh" --prefix "$RUNNER_TEMP/prefix" | tee "$RUNNER_TEMP/install.log"
+          grep -F "Installed verified programs for $TYPE" "$RUNNER_TEMP/install.log"
+          echo "::notice title=Package::$TYPE"
+      - name: Measure 21 methods with a warm-up and five rotated trials
+        run: |
+          set -eo pipefail
+          source "$RUNNER_TEMP/prefix/env.sh"
+          export PATH="$RUNNER_TEMP/prefix/bin-links:$PATH"
+          /usr/bin/python3 -u tests/compareTransport.py
+      - name: Repeat the paired hard sphere convergence check with the released binaries
+        if: matrix.kind == 'x86_64-avx2'
+        run: |
+          source "$RUNNER_TEMP/prefix/env.sh"
+          export PATH="$RUNNER_TEMP/prefix/bin-links:$PATH"
+          for factor in 1 1.25 1.5; do
+            /usr/bin/python3 -u tests/hsConvergence.py "$factor" --unsplit-only
+          done
