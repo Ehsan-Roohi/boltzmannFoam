@@ -142,7 +142,8 @@ def study(arguments, case, target, prepare, follow, say=print, most=None):
             raise run.Failed('the full collision integral does not fit into the free memory (%.1f GB)' % run.memory())
         if m > 1:
             wrong = e
-    out = ['boltzmannFoam: %s, %s, loads with their numerical error' % (first.name, first.input['method']), '',
+    out = ['boltzmannFoam: %s, %s, loads with their numerical error' % (first.name, first.input['method']),
+           'Spatial transport: ' + first.input['scheme'], '',
            '%-12s %-18s %8s %8s %7s %11s %11s %11s' % ('run', 'method', 'cells', 'nodes', 'steps', 'C_D', 'C_L', 'C_H')]
     out += ['%-12s %-18s %8d %8d %7d %11.5f %11.5f %11.5f' % tuple(w[c] for c in ('run', 'method', 'cells', 'nodes', 'steps', 'C_D', 'C_L', 'C_H')) for w in rows]
     out += ['', '%-6s %12s %12s %10s %10s %10s' % ('', 'last run', 'result', 'mesh', 'velocities', 'order')]

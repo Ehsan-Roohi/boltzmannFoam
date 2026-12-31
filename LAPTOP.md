@@ -14,7 +14,18 @@ much it needs. Inside Windows, Ubuntu gets half of the memory unless it is told 
 restart, open "Ubuntu" from the start menu and choose a name and a password. Then go on as
 under Ubuntu. Files of Windows are in `/mnt/c/Users/<you>/`.
 
-**Ubuntu 24.04.** Open the extracted [0.15.1 directory](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.15.1).
+**Ubuntu 24.04.** For the spatial transport selector, download and extract the
+[main branch ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/heads/main.zip).
+In the extracted directory, run
+
+    bash install.sh --prefix "$HOME/boltzmannFoam-main"
+    export PATH="$HOME/boltzmannFoam-main/bin-links:$PATH"
+    boltzmannRun --help
+
+Check that the help lists `--scheme`. The launcher in the
+[v0.15.1 release](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.15.1)
+predates this option. To install that release separately, run these commands
+from its extracted directory.
 
     bash install.sh --prefix "$HOME/boltzmannFoam-0151"
     export PATH="$HOME/boltzmannFoam-0151/bin-links:$PATH"
@@ -55,6 +66,15 @@ In the terminal:
     boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500 --method VariableHardSphere
     boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500 --accuracy 1
     boltzmannRun --help
+
+The **Spatial transport** selector under **Quality** controls how the solver
+reconstructs values at cell faces. The default is second-order van Albada
+(`--scheme vanAlbada`). First-order upwind (`--scheme upwind`) usually adds
+more numerical diffusion. The other options are `vanLeer`, `limitedLinear`
+and `linearUpwind`. To check the effect, change only this selector and
+keep the same grid and collision model. The selected scheme is recorded in
+`results/summary.txt` and `results/loads.json`. Opening an older result without
+a recorded scheme resets the selector to the default for the next run.
 
 Both make the mesh, choose the velocity grid, run the solver and write a folder `results` with
 the loads, tables and pictures. The folder of the run is an ordinary OpenFOAM case.

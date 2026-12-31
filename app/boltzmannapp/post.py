@@ -153,6 +153,7 @@ def summary(problem, parts, tot, solver=None, cells=None):
     if I.get('b_max_sigma') is not None:
         a('impact cutoff / sigma', str(I['b_max_sigma']))
     a('method', '%s, %s' % (I['method'], problem_method(I['method'])))
+    a('spatial transport', I['scheme'])
     a('Mach number', '%.4g   (%.5g m/s, %.4g K)' % (problem.M, problem.U, problem.T))
     a('Knudsen number', '%.4g   (mean free path %.4g m, length %.4g m)' % (problem.kn, problem.lam, problem.lref))
     a('density', '%.5g kg/m3' % problem.rho)

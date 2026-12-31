@@ -46,6 +46,20 @@ large local changes in a stricter convergence study. Grid independence remains o
 
 ## Start
 
+**To use the spatial transport selector or `--scheme`**, extract the
+[main branch ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/heads/main.zip)
+and run the following commands from the extracted directory. These launcher
+options were added after the v0.15.1 tag. The native solver version remains 0.15.1.
+
+```sh
+bash install.sh --prefix "$HOME/boltzmannFoam-main"
+export PATH="$HOME/boltzmannFoam-main/bin-links:$PATH"
+boltzmannRun --help
+boltzmannStudio
+```
+
+**To reproduce the tagged release**, follow the instructions below.
+
 Version 0.15.1 includes Ubuntu 24.04 binaries for OpenFOAM v1912. The installer selects
 an x86-64, AVX2/FMA or ARM64 build and checks its version and checksums. To use a separate
 prefix alongside an older release, extract the [release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.15.1.zip)
@@ -71,6 +85,26 @@ boltzmannStudio         # a page in the browser: body, Mach and Knudsen number, 
 boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500
 boltzmannRun mybody.stl --unit mm --mach 8 --kn 0.1
 ```
+
+With the launcher from `main`, open **boltzmannStudio → Quality → Spatial
+transport**. Choose **Second order
+(van Albada)** for less numerical diffusion in smooth flow, or **First order
+(upwind)** for a comparison. The default remains van Albada. The transport
+choice applies independently of the Fast, Normal and Fine grid presets.
+The same selector also offers `vanLeer`, `limitedLinear` and `linearUpwind`.
+Linear upwind needs care near sharp gradients. Check for overshoots.
+To compare on the same grid, use separate case directories.
+
+```sh
+boltzmannRun cylinder --scheme vanAlbada --case cylinder_second
+boltzmannRun cylinder --scheme upwind --case cylinder_first
+```
+
+In an existing OpenFOAM case, set `scheme vanAlbada;` or `scheme upwind;`
+inside the existing `solution` block of `constant/boltzmannProperties`.
+The steady solver can start with upwind steps before switching to the
+selected reconstruction. Check sensitivity to mesh and velocity resolution
+before assigning an error to a result.
 
 To try Docker, run these commands in the extracted directory with the Dockerfile.
 

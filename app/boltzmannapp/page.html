@@ -44,6 +44,8 @@ input[type=range]{width:100%;accent-color:var(--ink);margin:0}
 .two input:disabled{background:none;color:var(--steel)}
 .two label{font-size:14px;color:var(--steel);display:block;min-width:0}
 .two input,.two select{color:var(--ink);font-size:15px;margin-top:2px}
+#scheme{margin:5px 0}
+#scheme-note{font-size:14px}
 .way{display:grid;grid-template-columns:20px 1fr;gap:0 5px;padding:3px 0;cursor:pointer}
 .way input{margin:4px 0 0;accent-color:var(--ink);align-self:start}
 .way span span{display:block;color:var(--steel);font-size:14px;line-height:1.25}
@@ -99,6 +101,9 @@ main{height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0
     <div class="two"><label>Gas<select id="gas"></select></label><label>Gas, K<input type="number" id="temperature" min="10" max="5000" step="any"></label><label>Wall, K<input type="number" id="wall" min="10" max="5000" step="any"></label><label>Length, m<input type="number" id="length" min="0" step="any"></label></div></section>
   <section aria-labelledby="hm"><h2 id="hm">Method</h2><div id="ways"></div><div id="pairs" class="two"></div><p class="soft" id="pairNote"></p></section>
   <section aria-labelledby="hq"><h2 id="hq">Quality</h2><div class="steps" id="quality"></div><p class="soft" id="qtext" style="margin-top:7px"></p>
+    <h3 style="margin-top:12px"><label for="scheme">Spatial transport</label></h3>
+    <select id="scheme" aria-describedby="scheme-note"></select>
+    <p class="soft" id="scheme-note" aria-live="polite"></p>
     <div class="num" style="margin:11px 0 0;grid-template-columns:1fr 78px"><span>Processor cores</span><input type="number" id="cores" min="1" max="64" step="1" aria-label="Processor cores"></div></section>
 </form>
 <div id="go"><div id="cost" class="soft" aria-live="polite"></div><button id="run" type="button">Run</button></div>
@@ -158,6 +163,18 @@ const QT={fast:'A first look, made for a laptop.',normal:'Finer cells and veloci
 
 let S={shape:'sphere',method:'HardSphere',quality:'fast'},info,geo=null,job=null,view=null,hist=[],res=null,surf='q',plane='M',asked=0,rid=null;
 
+function setScheme(value){
+  S.scheme=value??info.defaults.scheme;
+  $('#scheme').value=S.scheme;
+  $('#scheme-note').textContent=({
+    vanAlbada:'Less numerical diffusion in smooth flow. Check the result on a finer grid.',
+    upwind:'More numerical diffusion. Useful for a first run or a comparison.',
+    vanLeer:'Limits the slope where the distribution changes sharply.',
+    limitedLinear:'Reconstructs the outgoing distribution separately in each cell.',
+    linearUpwind:'Uses a linear gradient. Check for overshoots near sharp changes.'
+  })[S.scheme] || '';
+}
+
 function build(){
   const b=$('#bodies'),group=(t,o)=>{b.append(E('p',{className:'kind soft'},t));const g=E('div',{className:'bodies'});for(const k in o){const x=E('button',{type:'button',title:o[k]});x.dataset.k=k;x.innerHTML='<svg viewBox="0 0 48 32" aria-hidden="true">'+(ICON[k]||'')+'</svg>'+(NAME[k]||k);x.onclick=()=>{S.shape=k;$('#fname').textContent='STL file, or a text file with x y points';$('#unitbox').hidden=true;mark();ask()};g.append(x)}b.append(g)};
   group('Solid',info.solid);group('Plane: endless in depth, and much faster',info.plane);
@@ -171,6 +188,10 @@ function build(){
   add('Boltzmann equation',['HardSphere','VariableHardSphere','VariableSoftSphere','GeneralizedSoftSphere','LennardJones','CarlemanHardSphere']);add('Relaxation models, about four times faster',['Shakhov','EllipsoidalBGK','BGK']);add('No collisions',['NoBinaryCollision']);w.firstChild.style.marginTop=0;
   for(const q of['fast','normal','fine']){const r=E('input',{type:'radio',name:'q',value:q,checked:q===S.quality});r.onchange=()=>{S.quality=q;$('#qtext').textContent=QT[q];ask()};$('#quality').append(E('label',{},r,q[0].toUpperCase()+q.slice(1)))}
   $('#qtext').textContent=QT[S.quality];$('#cores').value=info.cores;$('#cores').oninput=()=>ask();
+  const scheme=$('#scheme');
+  for(const [value,label] of Object.entries(info.schemes))scheme.append(E('option',{value},label));
+  setScheme(info.defaults.scheme);
+  scheme.onchange=()=>{setScheme(scheme.value);ask()};
   $('#unit').onchange=()=>{S.unit=$('#unit').value;ask()};
   $('#load').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#fname').textContent='reading '+f.name;try{const r=await post('/api/upload?name='+encodeURIComponent(f.name),f);S.shape=r.shape;$('#fname').textContent=r.name;$('#unitbox').hidden=false;mark();ask()}catch(x){$('#fname').innerHTML='';$('#fname').append(E('span',{className:'bad'},x.message))}e.target.value=''};
   mark();older();ask(0)
@@ -207,7 +228,7 @@ function graph(c,line){const W=520,H=c===1?112:64,v=hist.map(h=>c===1?Math.log10
 
 function adopt(i){for(const[k]of NUM){const v=i[k];if(v==null)continue;S[k]=v;const o=NUM.find(n=>n[0]===k),[,,lo,hi,sc]=o;$('#'+k).value=v;$('#r_'+k).value=sc==='log'?Math.log(v/lo)/Math.log(hi/lo)*1000:(v-lo)/(hi-lo)*1000}
   for(const k of['gas','temperature','wall','length'])if(i[k]!=null){S[k]=i[k];$('#'+k).value=i[k]}
-  S.method=i.method;S.quality=i.quality;pairInputs(i);document.querySelectorAll('input[name=m]').forEach(e=>e.checked=e.value===S.method);document.querySelectorAll('input[name=q]').forEach(e=>e.checked=e.value===S.quality);$('#qtext').textContent=QT[S.quality];
+  S.method=i.method;S.quality=i.quality;setScheme(i.scheme);pairInputs(i);document.querySelectorAll('input[name=m]').forEach(e=>e.checked=e.value===S.method);document.querySelectorAll('input[name=q]').forEach(e=>e.checked=e.value===S.quality);$('#qtext').textContent=QT[S.quality];
   const n=String(i.shape),f=n.split('/').pop();if(info.solid[n]||info.plane[n]){S.shape=n;$('#unitbox').hidden=true;$('#fname').textContent='STL file, or a text file with x y points'}else{S.shape='file:'+f;$('#fname').textContent=f}mark()}
 const co=x=>x.toFixed(3).replace(/^-(0\.0+)$/,'$1');
 async function open_(id,j){const base='/runs/'+encodeURIComponent(id)+'/';const[v,l]=await Promise.all([get(base+'view.json'),get(base+'loads.json')]);view=v;res=l;rid=id;scene.result(v);facts();if(!j){adopt(l.input);ask(0,true)}
@@ -218,6 +239,7 @@ async function open_(id,j){const base='/runs/'+encodeURIComponent(id)+'/';const[
   if(l.converged===false&&!l.loadsSteady)L.append(E('p',{className:'bad',style:'margin-top:8px'},'Not converged: the run ended at the largest number of steps.'));
   if(j&&hist.length){R.append(E('h3',{},'Drag coefficient, step by step'),graph(2),E('h3',{style:'margin-top:4px'},'Heat coefficient'),graph(3),E('p',{className:'soft'},hist.some(h=>!h[4])?'Grey: start with the Shakhov model.':''))}
   else R.append(E('h3',{},'Frontal area'),E('p',{},`${fmt(l.frontalArea)} ${d?'m':'m²'}: the coefficients refer to it.`),E('h3',{style:'margin-top:10px'},'Grid'),E('p',{},`${l.cells} cells, ${l.nodes} velocities, quality ${l.input.quality}`));
+  R.append(E('p',{style:'margin-top:8px'},'Spatial transport: '+(info.schemes[l.input.scheme]||'not recorded')));
   R.append(E('p',{className:'soft',style:'margin-top:8px'},`An ordinary OpenFOAM case in ${info.folder}/${id}`));choose()}
 
 function older(){if(job||view)return;const L=$('#left'),R=$('#right');L.innerHTML='';R.innerHTML='';

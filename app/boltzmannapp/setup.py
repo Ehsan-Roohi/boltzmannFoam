@@ -31,6 +31,15 @@ METHODS = {
 PAIR = ('GeneralizedSoftSphere', 'LennardJones')
 FULL = ('HardSphere', 'VariableHardSphere', 'VariableSoftSphere', 'CarlemanHardSphere') + PAIR
 
+# Keys are the exact names accepted by solution.scheme in boltzmannProperties.
+SCHEMES = {
+    'vanAlbada': 'Second order (van Albada)',
+    'upwind': 'First order (upwind)',
+    'vanLeer': 'Second order (van Leer)',
+    'limitedLinear': 'Limited linear',
+    'linearUpwind': 'Linear upwind',
+}
+
 QUALITY = {
     # cells over the thickness and at most over the length of the body (space, plane);
     # radius and spacing of the velocity nodes in thermal speeds; tolerance
@@ -39,7 +48,7 @@ QUALITY = {
     'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=5, room=6., steady=2e-4, budget=(100000, 40000))}
 
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
-                kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', accommodation=1.,
+                kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', scheme='vanAlbada', accommodation=1.,
                 symmetry='auto', steps=300, omega=None, tref=None, diameter=None, start=None,
                 scattering_alpha=None, epsilon_over_k=None, b_max_sigma=None,
                 refine=None, velocities=None, still=None, conservative=False, positive=False, refresh_stalled=False,
@@ -81,6 +90,8 @@ class Problem:
             raise ValueError('method "%s" is not one of %s' % (p['method'], ', '.join(METHODS)))
         if p['quality'] not in QUALITY:
             raise ValueError('quality is fast, normal or fine')
+        if not isinstance(p['scheme'], str) or p['scheme'] not in SCHEMES:
+            raise ValueError('scheme must be one of ' + ', '.join(SCHEMES))
         self.Q = dict(QUALITY[p['quality']])
         if p['still']:                          # loads that have to stand still within a smaller share
             k = min(1., float(p['still'])/self.Q['steady'])
@@ -412,7 +423,7 @@ class Problem:
         tol = self.Q['tol']*min(1, self.M)
         w('constant/boltzmannProperties', header('boltzmannProperties') + PROPERTIES % dict(
             title='%s: %s at Mach %.3g, mean free path %.3g m, Knudsen number %.3g' % (self.name, I['gas'], self.M, self.lam, self.kn),
-            ball=ball, wall=wall, method=I['method'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), omega=num(self.omega), tol=num(tol), sur=num(.25*tol), more=more))
+            ball=ball, wall=wall, method=I['method'], scheme=I['scheme'], coeffs=coeffs, n=num(self.n), m=num(self.m), d=num(self.d), omega=num(self.omega), tol=num(tol), sur=num(.25*tol), more=more))
         return self
 
 
@@ -466,6 +477,7 @@ moleculeProperties
 solution
 {
     steady          yes;
+    scheme          %(scheme)s;
     tolerance       %(tol)s;
     fullInterval    6;
     surrogateStart  80;
