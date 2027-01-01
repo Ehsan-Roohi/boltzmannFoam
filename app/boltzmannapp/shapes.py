@@ -298,6 +298,20 @@ def open_edges(solids):
     return min(count(triangles(solids)), sum(count(t) for _, t in solids))
 
 
+def shoulder(body, flow, turn=50., steep=30.):
+    """whether a plane line turns outwards by more than `turn` degrees at one end of a face that the
+    stream hits at more than `steep` degrees, as at the front corners of a square"""
+    flow = np.asarray(flow, float)[:2]/np.linalg.norm(flow)
+    x = body[:-1] if np.allclose(body[0], body[-1]) else body
+    d = np.roll(x, -1, 0) - x
+    d = d/np.linalg.norm(d, axis=1)[:, None]        # of the face that starts at a point
+    area = (x[:, 0]*np.roll(x[:, 1], -1) - np.roll(x[:, 0], -1)*x[:, 1]).sum()
+    hit = -np.sign(area)*(d[:, 1]*flow[0] - d[:, 0]*flow[1]) > np.sin(np.radians(steep))
+    b = np.roll(d, 1, 0)
+    angle = np.degrees(np.sign(area)*np.arctan2(b[:, 0]*d[:, 1] - b[:, 1]*d[:, 0], (b*d).sum(1)))
+    return bool(((angle > turn) & (hit | np.roll(hit, 1))).any())
+
+
 def leading(body, flow, angle=60.):
     """sharp edges, below `angle` degrees inside, that point against the stream: corner points of a
     plane line, or edges of a surface as pairs of points"""

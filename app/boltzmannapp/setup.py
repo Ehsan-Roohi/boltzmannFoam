@@ -292,7 +292,10 @@ class Problem:
         # thin layers of cells along the wall where the gas in front of it is dense and cold
         n = 0
         if M > 1.2 and h > 2*self.lamw and self.input['method'] != 'NoBinaryCollision':
-            n = int(min(max(math.ceil(1 + math.log(.45*h/(2*self.lamw))/math.log(1.6)), 2), self.Q['layers'][self.dim == 2]))
+            most = self.Q['layers'][self.dim == 2]
+            if self.dim == 2 and shapes.shoulder(self.body, self.dirn[:2]):
+                most = min(most, 10)        # with longer and thinner cells the one at the corner does not come to rest
+            n = int(min(max(math.ceil(1 + math.log(.45*h/(2*self.lamw))/math.log(1.6)), 2), most))
         self.layers = n
         self.first = .45*h/1.6**(n - 1) if n else h     # height of the first cell
 

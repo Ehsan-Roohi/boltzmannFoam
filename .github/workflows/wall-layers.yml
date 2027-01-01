@@ -11,15 +11,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: sq002lay9-new, body: square, density: 1.408e-4, variant: 'lay9', more: '--method Shakhov --steps 800'}
-          - {name: sq002lay10-new, body: square, density: 1.408e-4, variant: 'lay10', more: '--method Shakhov --steps 800'}
-          - {name: sq002lay11-new, body: square, density: 1.408e-4, variant: 'lay11', more: '--method Shakhov --steps 800'}
-          - {name: sq002noCorner-new, body: square, density: 1.408e-4, variant: 'cornerLayers=no', more: '--method Shakhov --steps 800'}
-          - {name: sq002upwind-new, body: square, density: 1.408e-4, variant: 'scheme=upwind', more: '--method Shakhov --steps 800'}
-          - {name: sq002lay10noCorner-new, body: square, density: 1.408e-4, variant: 'lay10+cornerLayers=no', more: '--method Shakhov --steps 800'}
-          - {name: sq005lay10-new, body: square, density: 5.636e-5, variant: 'lay10', more: '--method Shakhov --steps 800'}
-          - {name: sq005noCorner-new, body: square, density: 5.636e-5, variant: 'cornerLayers=no', more: '--method Shakhov --steps 800'}
-          - {name: sq01noCorner-new, body: square, density: 2.818e-5, variant: 'cornerLayers=no', more: '--method Shakhov --steps 800'}
+          - {name: sq01-new, body: square, density: 2.818e-5, more: '--method Shakhov'}
+          - {name: sq005-new, body: square, density: 5.636e-5, more: '--method Shakhov'}
+          - {name: sq002-new, body: square, density: 1.408e-4, more: '--method Shakhov --steps 500'}
+          - {name: sqM5-new, body: square, density: 1.408e-4, more: '--method Shakhov --speed 1317 --steps 500'}
+          - {name: sqM20-new, body: square, density: 2.818e-5, more: '--method Shakhov --speed 5268 --steps 500'}
+          - {name: sqM20-old, body: square, density: 2.818e-5, more: '--method Shakhov --speed 5268 --steps 500'}
+          - {name: sq002fast-new, body: square, density: 1.408e-4, quality: fast, more: '--method Shakhov'}
+          - {name: sq45-new, body: square, density: 1.408e-4, more: '--method Shakhov --alpha 45 --steps 500'}
+          - {name: sq45-old, body: square, density: 1.408e-4, more: '--method Shakhov --alpha 45 --steps 500'}
+          - {name: sq005fine-new, body: square, density: 5.636e-5, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: cy002fine-new, body: cylinder, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: sq002-ref, body: square, density: 1.408e-4, refine: '1.6', more: '--method Shakhov --steps 900'}
+          - {name: sq002HS-new, body: square, density: 1.408e-4, more: '--method HardSphere --omega 0.5 --steps 500'}
+          - {name: cy05V-new, body: cylinder, density: 5.636e-6, more: '--method VariableHardSphere'}
     runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 340
     env:
