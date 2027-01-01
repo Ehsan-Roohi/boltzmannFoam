@@ -11,20 +11,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: sq01-new, body: square, density: 2.818e-5, more: '--method Shakhov'}
-          - {name: sq005-new, body: square, density: 5.636e-5, more: '--method Shakhov'}
-          - {name: sq002-new, body: square, density: 1.408e-4, more: '--method Shakhov --steps 500'}
-          - {name: sqM5-new, body: square, density: 1.408e-4, more: '--method Shakhov --speed 1317 --steps 500'}
-          - {name: sqM20-new, body: square, density: 2.818e-5, more: '--method Shakhov --speed 5268 --steps 500'}
-          - {name: sqM20-old, body: square, density: 2.818e-5, more: '--method Shakhov --speed 5268 --steps 500'}
-          - {name: sq002fast-new, body: square, density: 1.408e-4, quality: fast, more: '--method Shakhov'}
-          - {name: sq45-new, body: square, density: 1.408e-4, more: '--method Shakhov --alpha 45 --steps 500'}
-          - {name: sq45-old, body: square, density: 1.408e-4, more: '--method Shakhov --alpha 45 --steps 500'}
           - {name: sq005fine-new, body: square, density: 5.636e-5, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: cy002fine-new, body: cylinder, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: sq002-ref, body: square, density: 1.408e-4, refine: '1.6', more: '--method Shakhov --steps 900'}
-          - {name: sq002HS-new, body: square, density: 1.408e-4, more: '--method HardSphere --omega 0.5 --steps 500'}
-          - {name: cy05V-new, body: cylinder, density: 5.636e-6, more: '--method VariableHardSphere'}
+          - {name: sq002fine-new, body: square, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: we002fine-new, body: thesisWedge, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: we01fine-new, body: thesisWedge, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: pl002fine-new, body: plate, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: di002fine-new, body: diamond, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: cy01fine-new, body: cylinder, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: sq01fine-new, body: square, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: sq005fine-old, body: square, density: 5.636e-5, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: cyM15-new, body: cylinder, density: 1.408e-4, more: '--method Shakhov --steps 500 --speed 3950'}
+          - {name: cyHot-new, body: cylinder, density: 1.408e-4, more: '--method Shakhov --steps 500 --wall 1000'}
+          - {name: cyCold-new, body: cylinder, density: 2.818e-5, more: '--method Shakhov --steps 500 --wall 300'}
     runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 340
     env:
@@ -42,7 +40,9 @@ jobs:
           set -euo pipefail
           src="$GITHUB_WORKSPACE"
           if [[ "${{ matrix.name }}" == *-old ]]; then git worktree add "$RUNNER_TEMP/old" v0.16.0; src="$RUNNER_TEMP/old"; fi
-          bash "$src/install.sh" --prefix "$RUNNER_TEMP/bf" | tail -n 25
+          flag=--compile; [[ "${{ matrix.name }}" == *-old ]] && flag=
+          export BOLTZMANN_OPT="-O3 -march=x86-64 -mavx2 -mfma"
+          bash "$src/install.sh" --prefix "$RUNNER_TEMP/bf" $flag | tail -n 25
       - name: Run
         shell: bash
         run: |

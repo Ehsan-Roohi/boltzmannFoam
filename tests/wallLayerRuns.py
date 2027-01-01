@@ -104,3 +104,6 @@ if front is not None:
     i = np.where(front)[0]; i = i[np.argsort(yy[i])][-5:]
     j = np.where(~front & (x < p.body[:, 0].max() - 1e-6*L))[0]; j = j[np.argsort(x[j])][:5]
     print('::notice title=%s corner::front y:q %s, side x:q %s' % (name, ' '.join('%.4f:%.0f' % (yy[k], q[k]) for k in i), ' '.join('%.4f:%.0f' % (x[k], q[k]) for k in j)))
+
+e = re.findall(r'Emptied in this step\s+= (\d+)', log)
+print('::notice title=%s emptied::%d times, at most %s cells' % (name, len(e), max([int(v) for v in e], default=0)))

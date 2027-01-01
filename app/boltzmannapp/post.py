@@ -192,8 +192,8 @@ def summary(problem, parts, tot, solver=None, cells=None):
             s.append('out too high, on a cylinder at Mach 10 by 11 % with 21 and by 49 % with 106 of these. Compare with a finer')
             s.append('quality.')
         else:
-            s.append('out some per cent too high, on a cylinder at Mach 10 by about 3 % with 3 and 1.3 of them. Compare with a')
-            s.append('finer quality.')
+            s.append('out some per cent too high, on a cylinder at Mach 10 by about 3 % with 3 and 1.3 of them, and on a slender')
+            s.append('body by more. Compare with a finer quality.')
     if I['gas'] in ('N2', 'air'):
         s.append('Note: %s is treated as a monatomic gas, without rotation of the molecules.' % I['gas'])
     return '\n'.join(s) + '\n'
