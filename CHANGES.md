@@ -1,5 +1,32 @@
 # Changes
 
+## 0.16.1
+
+Thinner cells at cold walls in the plane meshes of `boltzmannRun` and `boltzmannStudio`. The solver, its
+library and the meshes of bodies in space are those of 0.16.0. See the [checks and limits](docs/release-0161.md).
+
+- Up to 6, 13 and 14 layers of thin cells at a cold wall with the qualities fast, normal and fine, in place of
+  3, 4 and 5. With normal and fine the first cell is then at most two mean free paths of the gas in front of a
+  blunt nose thick. Where the old number of layers was enough, the mesh is the same as before.
+- Circular cylinder of 0.3048 m at Mach 10 (argon, wall at 500 K, quality normal): error of the heat flux at the
+  stagnation point, against the same collision term on meshes that follow the wall and the shock.
+
+  | Kn | first cell, 0.16.0 | 0.16.1 | Shakhov, 0.16.0 | 0.16.1 | full integral, 0.16.0 | 0.16.1 | cells of one half |
+  |---|---|---|---|---|---|---|---|
+  | 0.25 | 1.6 mm | 1.6 mm | +0.3 % | +0.3 % | | | 904 |
+  | 0.05 | 0.98 mm | 0.38 mm | +1.9 % | +1.2 % | | | 2623 |
+  | 0.01 | 0.98 mm | 0.059 mm | +10.8 % | +3.0 % | +10.6 % | +3.0 % | 5076 |
+  | 0.002 | 0.98 mm | 0.014 mm | +48.7 % | +3.5 % | not run | +3.7 % | 4793 |
+
+- The layers go around sharp corners. With that many layers the limits on the mesh quality took them away at the
+  corners of a square, and then one more from each face to the next. Meshes with more than five layers have wider
+  limits. Square cylinder in the same gas at Kn 0.01, Shakhov model, against a mesh with 1.7 times smaller cells: heat
+  to the body 2.5 % too high, in the middle of the front 0.7 %. It was 10.5 and 7.4 %.
+- A body with a sharp corner at a blunt front, such as the square, has at most ten layers. With cells that are
+  longer and thinner than that the one at the corner did not come to rest at Kn 0.002.
+- `tests/wallLayers.py` checks the plan for all plane bodies and the meshes of the cylinder and the square.
+- The note in the summary of a run now quotes errors that were measured with the thickness it prints.
+
 ## 0.16.0
 
 - Ship 21 finite-volume transport choices for Ubuntu 24.04 on x86-64, AVX2/FMA and ARM64.

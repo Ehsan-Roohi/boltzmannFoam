@@ -68,8 +68,8 @@ if [ "$COMPILE" = no ]; then
         for kind in $types; do
             package="$HERE/programs/ubuntu24.04-$kind"
             [ -f "$package/SHA256SUMS" ] || continue
-            # All 21 schemes need the matching native library.
-            [ -f "$package/VERSION" ] && grep -Fxq '0.16.0' "$package/VERSION" || continue
+            # All 21 schemes need the matching native library. Its source is the same in 0.16.0 and 0.16.1.
+            [ -f "$package/VERSION" ] && grep -Fxq '0.16.1' "$package/VERSION" || continue
             grep -Eq '  VERSION$' "$package/SHA256SUMS" || continue
             (cd "$package" && sha256sum -c SHA256SUMS) || { echo "Binary checksum failed. Try --compile from a clean checkout."; exit 1; }
             install -m 755 "$package/bin/"{boltzmannFoam,boltzmannInitialise,boltzmannFieldsCalc} "$PREFIX/bin/"

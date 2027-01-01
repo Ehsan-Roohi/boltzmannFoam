@@ -2,12 +2,12 @@ name: Ubuntu 24.04 builds
 on:
   workflow_dispatch:
   push:
-    branches: ['build/v0.16.0-native', 'build/v0.16.0-packaged']
+    branches: ['build/v0.16.1-native', 'build/v0.16.1-packaged']
 permissions:
   contents: read
 jobs:
   binaries:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/build/v0.16.0-native'
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/build/v0.16.1-native'
     name: ${{ matrix.arch }} / OpenFOAM v1912
     strategy:
       fail-fast: false
@@ -61,7 +61,8 @@ jobs:
           python3 tests/testConservationOptions.py
           python3 tests/testCavityD1.py
           python3 tests/test_grid_check.py
-          test "$("$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version)" = 0.16.0
+          python3 tests/wallLayers.py
+          test "$("$RUNNER_TEMP/bf/bin-links/boltzmannRun" --version)" = 0.16.1
           python3 tests/testTransportScheme.py
           g++ -std=c++14 -O2 tests/checkKineticFaces.cpp -o "$RUNNER_TEMP/faces"
           "$RUNNER_TEMP/faces"
@@ -102,7 +103,7 @@ jobs:
           retention-days: 7
   stage:
     needs: binaries
-    if: github.event_name == 'push' && github.ref == 'refs/heads/build/v0.16.0-native'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/v0.16.1-native'
     permissions:
       actions: read
       contents: write
@@ -118,13 +119,13 @@ jobs:
           for type in aarch64 x86_64-generic x86_64-avx2; do
             pkg="ubuntu24.04-$type"
             tar xzf "$RUNNER_TEMP/packages/$pkg/$pkg.tar.gz" "programs/$pkg"
-            (cd "programs/$pkg" && grep -Fxq "$GITHUB_SHA" build.txt && grep -Fxq 0.16.0 VERSION && sha256sum -c SHA256SUMS)
+            (cd "programs/$pkg" && grep -Fxq "$GITHUB_SHA" build.txt && grep -Fxq 0.16.1 VERSION && sha256sum -c SHA256SUMS)
             git add -u -- "programs/$pkg"
           done
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m 'Stage three tested v0.16.0 CPU builds'
-          git push origin HEAD:refs/heads/build/v0.16.0-tested
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m 'Stage three tested v0.16.1 CPU builds'
+          git push origin HEAD:refs/heads/build/v0.16.1-tested
   installation:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/build/v0.16.0-packaged'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/v0.16.1-packaged'
     name: Install packaged programs on ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -151,7 +152,7 @@ jobs:
           source "$prefix/env.sh"
           "$prefix/bin-links/boltzmannRun" --help >/dev/null
           "$prefix/bin-links/boltzmannStudio" --help >/dev/null
-          test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.16.0
+          test "$("$prefix/bin-links/boltzmannRun" --version)" = 0.16.1
           "$prefix/bin-links/boltzmannRun" grid-check --help >/dev/null
           python3 tests/conservation.py "$RUNNER_TEMP/box"
           export PATH="$prefix/bin-links:$PATH"
@@ -170,6 +171,7 @@ jobs:
           python3 tests/testConservationOptions.py
           python3 tests/testCavityD1.py
           python3 tests/test_grid_check.py
+          python3 tests/wallLayers.py
       - name: Check the generic x86-64 fallback without the optimized package, with the whole suite
         if: runner.arch == 'X64'
         shell: bash

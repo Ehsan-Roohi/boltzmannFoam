@@ -10,7 +10,7 @@ the mesh, the patch types, the molecule and the free stream, and the solver retu
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
 cell, so there is no statistical noise and nothing to average. The native OpenFOAM solver runs on the CPU.
 
-**Version 0.16.0.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
+**Version 0.16.1.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
 with the AI assistants Claude and Codex. Bijan Goshayeshi contributed the initial-moment fit,
 the steady jump-flux limiter and the positive time-step algorithm.
 
@@ -18,9 +18,13 @@ The native solver now offers **ten collision choices**. The new models are Varia
 (VSS), Generalized Soft Sphere (GSS) for nonpolar gases and classical Lennard–Jones 12–6.
 Choose a model in boltzmannStudio, with the command line or in an OpenFOAM case.
 The [model guide](docs/collision-models.md) explains the parameters and gives three argon examples.
-Version 0.16.0 ships **21 finite-volume transport choices** in all three CPU packages.
-The [release notes](docs/release-016.md) cover the new hard-sphere diagnostics
+Version 0.16.0 brought **21 finite-volume transport choices** in all three CPU packages.
+Its [release notes](docs/release-016.md) cover the new hard-sphere diagnostics
 and a separate [one-dimensional DG solver](docs/dg.md) for shock tubes and waves.
+
+Version 0.16.1 gives the plane meshes of boltzmannRun and boltzmannStudio thinner cells at cold walls.
+The heat flux to a cylinder at Mach 10 and Kn 0.01 is now 3 % off instead of 11 %.
+[What changed and what stays open](docs/release-0161.md).
 
 Version 0.15 improved the heat flux on symmetry planes and the loads near wall corners.
 Choked flows converge with the default settings, and a gas at rest starts from a file. What changed
@@ -49,18 +53,18 @@ large local changes in a stricter convergence study. Grid independence remains o
 ## Start
 
 On Ubuntu 24.04 or WSL with Ubuntu 24.04, extract the
-[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.16.0.zip).
+[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.16.1.zip).
 Run these commands from the extracted directory. A separate prefix keeps your previous installation.
 
 ```sh
-bash install.sh --prefix "$HOME/boltzmannFoam-0160"
-export PATH="$HOME/boltzmannFoam-0160/bin-links:$PATH"
+bash install.sh --prefix "$HOME/boltzmannFoam-0161"
+export PATH="$HOME/boltzmannFoam-0161/bin-links:$PATH"
 boltzmannRun --version
 boltzmannRun grid-check --help
 boltzmannStudio
 ```
 
-The version command prints `0.16.0`. The installer selects and verifies the x86-64 generic,
+The version command prints `0.16.1`. The installer selects and verifies the x86-64 generic,
 AVX2/FMA or ARM64 build for OpenFOAM v1912. Each has all 21 choices. Pass `--compile`
 to rebuild from source. See the [installation guide](LAPTOP.md) for more platforms.
 
@@ -122,7 +126,7 @@ boltzmannRun cylinder --mach 10 --kn 0.25 --wall 500
 boltzmannRun mybody.stl --unit mm --mach 8 --kn 0.1
 ```
 
-In v0.16.0, open **boltzmannStudio → Quality → Spatial
+Open **boltzmannStudio → Quality → Spatial
 transport**. Choose **Second order
 (van Albada)** for less numerical diffusion in smooth flow, or **First order
 (upwind)** for a comparison. The default remains van Albada. The transport
@@ -503,9 +507,11 @@ flow on meshes whose first cell is one mean free path of the gas at the wall thi
 | 0.01 | 4352 | 0.055 mm | 39.57 | 39.1 | +1.2 % | 37.65 | 37.6 | +0.1 % |
 | 0.002 | 5120 | 0.012 mm | 186.2 | 184.2 | +1.1 % | 87.28 | 86.4 | +1.0 % |
 
-With cells of 1 mm at the wall, as `boltzmannRun` makes them for this body with quality `normal`, the stagnation heat flux
-comes out 2 % too high at Kn 0.05, 11 % at Kn 0.01 and 49 % at Kn 0.002, and drag stays within 2 % (version 0.15.1, Shakhov model,
-against the same model on fitted meshes).
+The plane meshes of `boltzmannRun` do not follow the shock. Since version 0.16.1 their first cell for this body, quality
+`normal`, is 0.38, 0.059 and 0.014 mm thick at Kn 0.05, 0.01 and 0.002. The stagnation heat flux is then 1.2, 3.0 and
+3.5 % higher than on the meshes of the table with the Shakhov model, and 3.0 and 3.7 % at the two lower Knudsen numbers with
+the full integral; the drag agrees within 0.2 %. Up to version 0.16.0 the first cell was 1 mm thick and the heat flux
+2, 11 and 49 % too high.
 
 The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
 takes that away, drag and heat of a cylinder at Mach 3 and Kn 0.5 change by 0.05 and 0.02 %.
@@ -573,9 +579,12 @@ heat.
   for hard spheres and variable hard spheres, not for other potentials.
 - Tested with OpenFOAM v1912, on CPUs. With v2412 only the checks of a gas at rest and of a plane of symmetry have been run
   with this version.
-- The meshes of `boltzmannRun` and `boltzmannStudio` do not follow the thin layer of dense gas at a cold wall below Kn 0.05.
-  The heat to a blunt nose is then too high, see the cylinder at Mach 10 above; the summary of a run says how thick the
-  first cell is. For heat at small Knudsen numbers make a mesh that starts with one mean free path of the gas at the wall.
+- The plane meshes of `boltzmannRun` and `boltzmannStudio` follow the thin layer of dense gas at a cold wall with the
+  qualities normal and fine, but not the shock. Below Kn 0.05 the heat to a blunt nose is then about 3 % too high, see the
+  cylinder at Mach 10 above. Slender bodies are further off, since the gas between shock and wall is a thin layer: on a wedge
+  of 10 degrees half angle at Mach 10 the heat to the body is 6 % too high at Kn 0.01 and 26 % at Kn 0.002. In space, with the
+  quality fast and at the sharp corners of a blunt front the first cell is thicker. The summary of a run says how thick it
+  is. For less than one per cent make a mesh that starts with one mean free path of the gas at the wall and follows the shock.
 - Oblique specular walls keep the fluxes exactly but the shape of f only
   approximately. The one-sided fluxes at oblique walls that are partly specular are
   not corrected. Coupled patches: processor and translational cyclic.

@@ -2,7 +2,7 @@ name: DG and Studio checks
 on:
   workflow_dispatch:
   push:
-    branches: [check/dg-016, build/v0.16.0-packaged]
+    branches: [check/dg-016, build/v0.16.1-packaged]
 permissions:
   contents: read
 jobs:
