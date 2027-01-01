@@ -793,11 +793,24 @@ void Foam::BoltzmannCloud<ParcelType>::updateState()
 {
     const label nk = grid_->size();
     scalar neg = 0, pos = 0;
+    label nEmptied = 0;
 
     forAll(rho_, c)
     {
         const real* f = f_.cdata() + std::size_t(c)*nk;
-        const gasState s(grid_->state(f));
+        gasState s(grid_->state(f));
+
+        if (steady_ && !(s.rho > 0 && s.theta > 0))
+        {
+            // On the way to the steady state a cell can lose nearly all of its
+            // gas in one step, behind a body for instance. The small values
+            // below zero that an update lets through, measured by the gas
+            // before the step, then outweigh the rest: they go.
+            real* g = f_.data() + std::size_t(c)*nk;
+            for (label k = 0; k < nk; ++k) g[k] = max(g[k], real(0));
+            s = grid_->state(f);
+            ++nEmptied;
+        }
 
         if (!(s.rho > 0) || !(s.theta > 0))
         {
@@ -815,6 +828,12 @@ void Foam::BoltzmannCloud<ParcelType>::updateState()
         for (label k = 0; k < nk; ++k) n += f[k] < 0 ? -scalar(f[k]) : scalar(0);
         neg += n*grid_->w()*mesh_.V()[c];
         pos += s.rho*mesh_.V()[c];
+    }
+    if (steady_ && returnReduce(nEmptied, sumOp<label>()))
+    {
+        Info<< "    Emptied in this step            = "
+            << returnReduce(nEmptied, sumOp<label>())
+            << " cells, values below zero dropped there" << endl;
     }
     negative_ =
         returnReduce(neg, sumOp<scalar>())/returnReduce(pos, sumOp<scalar>());

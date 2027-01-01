@@ -62,6 +62,10 @@ echo "== half of a flow with a plane of symmetry against the whole flow"
 python3 "$HERE/symmetryPlane.py" --work symmetryPlane | sed 's/^/  /'
 [ "${PIPESTATUS[0]}" = 0 ] || bad=1
 
+echo "== a start in which cells behind a body lose nearly all their gas in one step"
+python3 "$HERE/emptyCell.py" --work emptyCell | sed 's/^/  /'
+[ "${PIPESTATUS[0]}" = 0 ] || bad=1
+
 echo "== mass, momentum and energy that a steady flow leaves, limited one-sided fluxes"
 mkdir -p limitedFluxes
 echo retained > limitedFluxes/preserve.txt

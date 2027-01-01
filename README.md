@@ -24,6 +24,7 @@ and a separate [one-dimensional DG solver](docs/dg.md) for shock tubes and waves
 
 Version 0.16.1 gives the plane meshes of boltzmannRun and boltzmannStudio thinner cells at cold walls.
 The heat flux to a cylinder at Mach 10 and Kn 0.01 is now 3 % off instead of 11 %.
+Runs no longer stop where a cell behind a body empties at the start.
 [What changed and what stays open](docs/release-0161.md).
 
 Version 0.15 improved the heat flux on symmetry planes and the loads near wall corners.
@@ -509,8 +510,8 @@ flow on meshes whose first cell is one mean free path of the gas at the wall thi
 
 The plane meshes of `boltzmannRun` do not follow the shock. Since version 0.16.1 their first cell for this body, quality
 `normal`, is 0.38, 0.059 and 0.014 mm thick at Kn 0.05, 0.01 and 0.002. The stagnation heat flux is then 1.2, 3.0 and
-3.5 % higher than on the meshes of the table with the Shakhov model, and 3.0 and 3.7 % at the two lower Knudsen numbers with
-the full integral; the drag agrees within 0.2 %. Up to version 0.16.0 the first cell was 1 mm thick and the heat flux
+3.5 % higher than on the meshes of the table with the Shakhov model, and 1.0, 3.0 and 3.7 % with the full integral; the drag
+agrees within 0.2 %. Up to version 0.16.0 the first cell was 1 mm thick and the heat flux
 2, 11 and 49 % too high.
 
 The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
