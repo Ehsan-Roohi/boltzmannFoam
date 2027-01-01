@@ -11,23 +11,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: sqL002-old, body: square, density: 1.408e-4, more: '--method Shakhov --steps 1000'}
-          - {name: sqL002-br, body: square, density: 1.408e-4, more: '--method Shakhov --steps 1000'}
-          - {name: sqL002-new, body: square, density: 1.408e-4, more: '--method Shakhov --steps 1000'}
-          - {name: sqL005-old, body: square, density: 5.636e-5, more: '--method Shakhov --steps 1000'}
-          - {name: sqL005-br, body: square, density: 5.636e-5, more: '--method Shakhov --steps 1000'}
-          - {name: sqL005-new, body: square, density: 5.636e-5, more: '--method Shakhov --steps 1000'}
-          - {name: sqL01-br, body: square, density: 2.818e-5, more: '--method Shakhov --steps 1000'}
-          - {name: sq01HS-old, body: square, density: 2.818e-5, more: '--method HardSphere --omega 0.5'}
-          - {name: cyM5-old, body: cylinder, density: 2.818e-5, more: '--method Shakhov --speed 1317'}
-          - {name: cyM20-old, body: cylinder, density: 2.818e-5, more: '--method Shakhov --speed 5268'}
-          - {name: pl002-old, body: plate, density: 1.408e-4, more: '--method Shakhov'}
-          - {name: cy005-old, body: cylinder, density: 5.636e-5, more: '--method Shakhov'}
-          - {name: sq01HS-new, body: square, density: 2.818e-5, more: '--method HardSphere --omega 0.5'}
-          - {name: cyM5-new, body: cylinder, density: 2.818e-5, more: '--method Shakhov --speed 1317'}
-          - {name: cyM20-new, body: cylinder, density: 2.818e-5, more: '--method Shakhov --speed 5268'}
-          - {name: pl002-new, body: plate, density: 1.408e-4, more: '--method Shakhov'}
-          - {name: cy005-new, body: cylinder, density: 5.636e-5, more: '--method Shakhov'}
+          - {name: sq002lay9-new, body: square, density: 1.408e-4, variant: 'lay9', more: '--method Shakhov --steps 800'}
+          - {name: sq002lay10-new, body: square, density: 1.408e-4, variant: 'lay10', more: '--method Shakhov --steps 800'}
+          - {name: sq002lay11-new, body: square, density: 1.408e-4, variant: 'lay11', more: '--method Shakhov --steps 800'}
+          - {name: sq002noCorner-new, body: square, density: 1.408e-4, variant: 'cornerLayers=no', more: '--method Shakhov --steps 800'}
+          - {name: sq002upwind-new, body: square, density: 1.408e-4, variant: 'scheme=upwind', more: '--method Shakhov --steps 800'}
+          - {name: sq002lay10noCorner-new, body: square, density: 1.408e-4, variant: 'lay10+cornerLayers=no', more: '--method Shakhov --steps 800'}
+          - {name: sq005lay10-new, body: square, density: 5.636e-5, variant: 'lay10', more: '--method Shakhov --steps 800'}
+          - {name: sq005noCorner-new, body: square, density: 5.636e-5, variant: 'cornerLayers=no', more: '--method Shakhov --steps 800'}
+          - {name: sq01noCorner-new, body: square, density: 2.818e-5, variant: 'cornerLayers=no', more: '--method Shakhov --steps 800'}
     runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 340
     env:
@@ -50,6 +42,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          export VARIANT="${{ matrix.variant }}"
           /usr/bin/python3 tests/wallLayerRuns.py "${{ matrix.name }}" "$RUNNER_TEMP/bf" "${{ matrix.refine || '1' }}" "${{ matrix.quality || 'normal' }}" "${{ matrix.body }}" "${{ matrix.density }}" ${{ matrix.more }} 2>&1 | tee "$RUNNER_TEMP/log.txt" || {
             tail -n 6 "$RUNNER_TEMP/log.txt" | while read -r line; do echo "::error title=${{ matrix.name }}::$line"; done
             exit 1

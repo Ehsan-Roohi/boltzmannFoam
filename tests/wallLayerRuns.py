@@ -28,6 +28,24 @@ if name.endswith('-br'):        # the limits of the mesh generator as in the bra
         open(f, 'w').write(d.replace('minTwist 0.001;', 'minTwist 0.02;').replace('minFaceWeight 0.01;', 'minFaceWeight 0.05;'))
         return self
     setup.Problem.write = write
+edit = os.environ.get('VARIANT', '')
+if edit:                        # layN: N layers; solution entries: key=value
+    plain2 = setup.Problem.write
+    def write2(self, case):
+        plain2(self, case)
+        for e in edit.split('+'):
+            if e.startswith('lay'):
+                f = os.path.join(case, 'system/snappyHexMeshDict')
+                d = open(f).read()
+                open(f, 'w').write(re.sub(r'nSurfaceLayers \d+;', 'nSurfaceLayers %d;' % int(e[3:]), d))
+            else:
+                k, v = e.split('=')
+                f = os.path.join(case, 'constant/boltzmannProperties')
+                d = open(f).read()
+                d = re.sub(r'(?m)^    %s\s+\S+;\n' % k, '', d)
+                open(f, 'w').write(d.replace('    steady          yes;\n', '    steady          yes;\n    %s %s;\n' % (k, v)))
+        return self
+    setup.Problem.write = write2
 if refine != '1':
     setup.DEFAULTS['refine'] = float(refine)
 case = os.path.join(work, name)
