@@ -1,0 +1,57 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      boltzmannProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// X-38 like vehicle, argon, Mach 8, Kn 2.75 with the length 0.28 m and the mean free path of hard spheres.
+// The spacing is 0.8 sqrt(RT) of the stream: at this Knudsen number molecules reach a point from the wall
+// without a collision, and a coarse grid has too few nodes in their small range of directions.
+
+velocityGrid { type ball; centre (241 0 88); radius 1350; spacing 86; }
+
+WallInteractionModel            MaxwellianThermal;
+
+// HardSphere | VariableHardSphere | CarlemanHardSphere | Shakhov | EllipsoidalBGK | BGK |
+// NoBinaryCollision
+BinaryCollisionModel            VariableHardSphere;
+
+VariableHardSphereCoeffs
+{
+    Tref            273;
+    angularRule     26;
+    equilibriumTolerance 0.001;
+}
+
+InflowBoundaryModel             FreeStream;
+
+FreeStreamCoeffs
+{
+    numberDensities { gas 1.6742081e+18; }
+}
+
+typeIdList                      (gas);
+
+moleculeProperties
+{
+    gas
+    {
+        mass                            6.63e-26;
+        diameter                        4.17e-10;
+        internalDegreesOfFreedom        0;
+        omega                           0.81;
+    }
+}
+
+solution
+{
+    steady          yes;
+    startUpwind     2;
+    tolerance       0.01;
+    fullInterval    6;
+    surrogateStart  80;
+    surrogateTolerance 0.0025;
+}

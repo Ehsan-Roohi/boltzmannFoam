@@ -1,0 +1,20 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      decomposeParDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// scotch balances better where the library is there; the packages of Ubuntu and Debian lack it
+numberOfSubdomains  2;
+
+method              hierarchical;
+
+hierarchicalCoeffs
+{
+    n               (2 1 1);        // product: numberOfSubdomains
+    delta           0.001;
+    order           xyz;
+}

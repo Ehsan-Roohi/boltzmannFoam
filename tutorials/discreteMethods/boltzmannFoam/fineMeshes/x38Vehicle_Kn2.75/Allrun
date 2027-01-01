@@ -1,0 +1,27 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1                       # Run from this directory
+. $WM_PROJECT_DIR/bin/tools/RunFunctions     # Tutorial run functions
+
+python3 body.py || exit 1
+runApplication blockMesh
+runApplication surfaceFeatureExtract
+runApplication snappyHexMesh -overwrite
+
+# The cells above the body, without those at its wall, are split twice in height.
+# The history of snappyHexMesh does not fit the new cells.
+for f in cellLevel pointLevel level0Edge surfaceIndex
+do
+    rm -f constant/polyMesh/$f constant/polyMesh/$f.gz
+done
+for i in 1 2
+do
+    runApplication -s $i topoSet
+    runApplication -s $i refineMesh -overwrite
+done
+runApplication checkMesh
+
+rm -rf 0 && cp -r 0.orig 0
+runApplication boltzmannInitialise
+runApplication decomposePar
+runParallel $(getApplication)
+runApplication reconstructPar -latestTime

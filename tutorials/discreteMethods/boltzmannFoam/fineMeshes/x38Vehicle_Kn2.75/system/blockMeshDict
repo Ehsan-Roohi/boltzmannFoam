@@ -1,0 +1,35 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+scale   1;
+
+vertices
+(
+    (-0.4928 0 -0.5376)
+    (0.672 0 -0.5376)
+    (0.672 0.7168 -0.5376)
+    (-0.4928 0.7168 -0.5376)
+    (-0.4928 0 0.5376)
+    (0.672 0 0.5376)
+    (0.672 0.7168 0.5376)
+    (-0.4928 0.7168 0.5376)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) (26 16 24) simpleGrading (1 1 1)
+);
+
+edges ();
+
+boundary
+(
+    freeStream { type patch; faces ((0 4 7 3) (1 2 6 5) (3 7 6 2) (4 5 6 7) (0 3 2 1)); }
+    symmetryY { type symmetryPlane; faces ((0 1 5 4)); }
+);

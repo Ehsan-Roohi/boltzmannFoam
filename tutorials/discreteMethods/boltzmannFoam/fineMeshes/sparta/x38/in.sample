@@ -1,0 +1,23 @@
+seed            ${seed}
+dimension       3
+global          gridcut 0.0 surfmax 2000 splitmax 20
+read_restart    s.restart balance rcb part
+surf_collide    1 diffuse 300.0 1.0
+surf_modify     all collide 1
+collide         vss hot ar.vss
+collide_modify  nearcp yes 16 vremax 0 no remain no
+fix             in emit/face gas xlo xhi yhi zlo zhi
+fix             bal balance 20 1.03 rcb time
+timestep        ${dt}
+stats           100
+stats_style     step cpu np ncoll nscoll
+region          pl block -0.13 0.37 0.0 0.0055 -0.15 0.15
+group           pl grid region pl all
+if              "${sample} == 1" then "compute s surf all all n press shx shy shz etot" "fix s ave/surf all 1 100 100 c_s[*] ave one" "dump s surf all 100 surf.*.dat id f_s[*]" "compute g grid pl all n nrho u v w" "compute t thermal/grid pl all temp" "fix g ave/grid pl 1 100 100 c_g[*] c_t[*] ave one" "dump g grid pl 100 grid.*.dat id xc zc f_g[*]"
+variable        k loop 100
+label           again
+run             100
+write_restart   s.restart.new
+shell           mv s.restart.new s.restart
+next            k
+jump            in.sample again

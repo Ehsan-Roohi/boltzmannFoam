@@ -1,0 +1,19 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      boundaryU;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    freeStream { type fixedValue; value uniform (1048.0486 0 381.45849); }
+    symmetryY { type symmetryPlane; }
+    "(body)" { type fixedValue; value uniform (0 0 0); }
+}

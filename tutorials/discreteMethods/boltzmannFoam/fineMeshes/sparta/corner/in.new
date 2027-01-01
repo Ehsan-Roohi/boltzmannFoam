@@ -1,0 +1,28 @@
+# Case E of Scanlon et al. 2010 with hard spheres: 3-D hypersonic corner, N2 without rotation; cells of 2.5 mm
+seed            ${seed}
+dimension       3
+global          gridcut 0.0 particle/reorder 10 nrho 1.0e20 fnum ${fnum} temp 300.0
+boundary        o ro ro
+create_box      0 0.3 0.0 0.18 0.0 0.18
+create_grid     120 72 72
+balance_grid    rcb cell
+species         n2.species N2
+mixture         gas N2 nrho 1.0e20 vstream 2118.8 0 0 temp 300.0
+read_surf       walls.surf type
+group           strip surf type 1
+group           wall surf type 2
+surf_collide    1 diffuse 1000.0 1.0
+surf_collide    2 diffuse 1000.0 1.0
+surf_modify     strip collide 1
+surf_modify     wall collide 2
+mixture         hot N2 temp 15000.0
+collide         vss hot n2.vss
+collide_modify  nearcp yes 16 vremax 0 no
+fix             in emit/face gas xlo xhi yhi zhi
+create_particles gas n 0
+fix             bal balance 100 1.05 rcb part
+timestep        ${dt}
+stats           100
+stats_style     step cpu np ncoll nscoll
+run             ${n}
+write_restart   s.restart

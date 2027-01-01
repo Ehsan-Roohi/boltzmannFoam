@@ -1,0 +1,25 @@
+# X-38 like vehicle, argon (VHS 0.81), Mach 8, Kn 2.75, 20 degrees; half of the space
+seed            ${seed}
+dimension       3
+global          gridcut 0.0 nrho 1.6742081e18 fnum ${fnum} temp 56.0 surfmax 2000 splitmax 20
+boundary        o ro o
+create_box      -0.4928 0.6720 0.0 0.7168 -0.5376 0.5376
+region          near block -0.12 0.36 0.0 0.13 -0.14 0.14
+create_grid     60 36 56 levels 3 region 2 near 2 2 2 region 3 near 2 2 2
+balance_grid    rcb cell
+species         ar.species Ar
+mixture         gas Ar nrho 1.6742081e18 vstream 1048.0486 0 381.45849 temp 56.0
+mixture         hot Ar temp 4000.0
+read_surf       body.surf clip
+surf_collide    1 diffuse 300.0 1.0
+surf_modify     all collide 1
+collide         vss hot ar.vss
+collide_modify  nearcp yes 16 vremax 0 no remain no
+fix             in emit/face gas xlo xhi yhi zlo zhi
+create_particles gas n 0
+fix             bal balance 50 1.05 rcb time
+timestep        ${dt}
+stats           100
+stats_style     step cpu np ncoll nscoll
+run             ${n}
+write_restart   s.restart

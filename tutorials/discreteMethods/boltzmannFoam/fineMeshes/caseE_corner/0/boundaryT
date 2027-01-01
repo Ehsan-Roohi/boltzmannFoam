@@ -1,0 +1,39 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      boundaryT;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 0 1 0 0 0];
+
+internalField   uniform 0;
+
+boundaryField
+{
+    freeStream
+    {
+        type            fixedValue;
+        value           uniform 300;
+    }
+    symmetryY
+    {
+        type            symmetryPlane;
+    }
+    symmetryZ
+    {
+        type            symmetryPlane;
+    }
+    wallY
+    {
+        type            fixedValue;
+        value           uniform 1000;
+    }
+    wallZ
+    {
+        type            fixedValue;
+        value           uniform 1000;
+    }
+}

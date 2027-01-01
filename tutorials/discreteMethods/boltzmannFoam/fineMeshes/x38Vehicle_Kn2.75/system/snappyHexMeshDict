@@ -1,0 +1,70 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      snappyHexMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+castellatedMesh true;
+snap            true;
+addLayers       false;
+
+geometry
+{
+    far { type searchableBox; min (-0.17 -0.01 -0.18); max (0.41 0.17 0.18); }
+    near { type searchableBox; min (-0.095 -0.01 -0.128); max (0.33 0.105 0.128); }
+    body.stl
+    {
+        type    triSurfaceMesh;
+        name    body;
+        regions
+        {
+            body { name body; }
+        }
+    }
+}
+
+castellatedMeshControls
+{
+    maxLocalCells       10000000;
+    maxGlobalCells      20000000;
+    minRefinementCells  0;
+    maxLoadUnbalance    0.1;
+    nCellsBetweenLevels 1;
+    features            ( { file "body.eMesh"; level 4; } );
+    refinementSurfaces  { body { level (4 4); patchInfo { type wall; } } }
+    resolveFeatureAngle 30;
+    refinementRegions   { body { mode distance; levels ((0.0014 4) (0.0070 3)); } far { mode inside; levels ((1e15 1)); } near { mode inside; levels ((1e15 2)); } }
+    locationInMesh (-0.4711 0.6911 0.5111);
+    allowFreeStandingZoneFaces true;
+}
+
+snapControls
+{
+    nSmoothPatch        3;
+    tolerance           2.0;
+    nSolveIter          50;
+    nRelaxIter          5;
+    nFeatureSnapIter    15;
+    implicitFeatureSnap false;
+    explicitFeatureSnap true;
+    multiRegionFeatureSnap false;
+}
+
+addLayersControls
+{
+    relativeSizes true; layers {  } expansionRatio 1.6; finalLayerThickness 0.45; minThickness 0.05; nGrow 0;
+    featureAngle 130; nRelaxIter 5; nSmoothSurfaceNormals 1; nSmoothNormals 3; nSmoothThickness 10;
+    maxFaceThicknessRatio 0.8; maxThicknessToMedialRatio 0.6; minMedianAxisAngle 90; minMedialAxisAngle 90; nBufferCellsNoExtrude 0; nLayerIter 50;
+}
+
+meshQualityControls
+{
+    maxNonOrtho 65; maxBoundarySkewness 20; maxInternalSkewness 4; maxConcave 80; minVol 1e-30; minTetQuality 1e-30;
+    minArea -1; minTwist 0.02; minDeterminant 0.001; minFaceWeight 0.05; minVolRatio 0.01; minTriangleTwist -1;
+    nSmoothScale 4; errorReduction 0.75;
+}
+
+mergeTolerance 1e-6;

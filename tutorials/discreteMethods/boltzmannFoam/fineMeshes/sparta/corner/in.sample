@@ -1,0 +1,24 @@
+seed            ${seed}
+dimension       3
+global          gridcut 0.0 particle/reorder 10
+read_restart    s.restart balance rcb part
+surf_collide    1 diffuse 1000.0 1.0
+surf_collide    2 diffuse 1000.0 1.0
+surf_modify     strip collide 1
+surf_modify     wall collide 2
+mixture         hot N2 temp 15000.0
+collide         vss hot n2.vss
+collide_modify  nearcp yes 16 vremax 0 no
+fix             in emit/face gas xlo xhi yhi zhi
+fix             bal balance 20 1.03 rcb time
+timestep        ${dt}
+stats           100
+stats_style     step cpu np ncoll nscoll
+if              "${sample} == 1" then "compute s surf wall all n shx shy shz etot press" "fix s ave/surf wall 1 100 100 c_s[*] ave one" "dump s surf wall 100 surf.*.dat id v1x v1y v1z v2x v2y v2z v3x v3y v3z f_s[*]"
+variable        k loop 100
+label           again
+run             100
+write_restart   s.restart.new
+shell           mv s.restart.new s.restart
+next            k
+jump            in.sample again

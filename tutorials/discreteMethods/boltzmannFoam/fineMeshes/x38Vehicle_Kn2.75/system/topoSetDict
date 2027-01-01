@@ -1,0 +1,17 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      topoSetDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// the gas above the body, without the cells at its wall
+
+actions
+(
+    { name bodyFaces; type faceSet; action new; source patchToFace; patch body; }
+    { name lee; type cellSet; action new; source boxToCell; box (0.022 -1 0.010) (0.300 0.100 0.085); }
+    { name lee; type cellSet; action subtract; source faceToCell; set bodyFaces; option owner; }
+);
