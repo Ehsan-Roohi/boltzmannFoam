@@ -12,11 +12,11 @@ The heat flux to a cold body is right within half a per cent of that on meshes m
 | 0.01 | +10.8 % | +3.0 % | +0.1 % |
 | 0.002 | +48.7 % | +3.5 % | +0.2 % |
 
-Drag agrees within 0.5 %. The meshes have up to a tenth more cells.
+The full collision integral gives +0.2 % at Kn 0.01 and +0.1 % at Kn 0.002, where 0.16.1 gave +3.0 and +3.7 %. Drag agrees within 0.5 %. The meshes have up to a tenth more cells.
 
 **Sharp edges.** The layers now go up to the edges of wedges, plates and airfoils. On a wedge of 10° half angle at Mach 10 the heat to the body is 4 % too high at Kn 0.01 and 8 % at Kn 0.002. It was 6 and 26 %. With the quality fast the layers now go around the corners of a square too.
 
-**What stays open.** On slender bodies the gas between shock and wall is a thin layer with few cells across it, which leaves the 4 and 8 % above. Bodies in space keep their meshes with 3, 4 or 5 layers that grow by 1.6. [All changes](https://github.com/Ehsan-Roohi/boltzmannFoam/blob/v0.16.2/CHANGES.md).
+**What stays open.** With the quality fine the heat to the wedge is still 1 and 7 % too high. We do not know yet what is behind the rest at Kn 0.002. Bodies in space keep their meshes with 3, 4 or 5 layers that grow by 1.6. [All changes](https://github.com/Ehsan-Roohi/boltzmannFoam/blob/v0.16.2/CHANGES.md).
 
 ### Install
 

@@ -17,12 +17,14 @@ those of 0.16.1. See the [checks and limits](docs/release-0162.md).
   | 0.01 | +10.8 % | +3.0 % | +0.1 % | 5370 |
   | 0.002 | +48.7 % | +3.5 % | +0.2 % | 5234 |
 
+  The full collision integral gives +0.2 % at Kn 0.01 and +0.1 % at Kn 0.002, where 0.16.1 gave +3.0 and +3.7 %.
 - The notes of 0.16.1 put its last 3 % down to the shock, which these meshes do not follow. That was wrong. With half the
   cell size and a growth of 1.6 the error is still 2.9 % at Kn 0.01, and with a growth of 1.3 on the usual cells 0.1 %.
 - The layers now go up to sharp edges, and around the corners of a square also with the quality fast. The mesh generator
   used to take them away there. Wedge of 10 degrees half angle in the same gas, against meshes that follow the wall:
   the heat to the body is 4 % too high at Kn 0.01 and 8 % at Kn 0.002, where it was 6 and 26 %, and the drag 3 and 4 %,
-  where it was 5 and 14 %.
+  where it was 5 and 14 %. The quality fine gives 1 and 7 % for the heat and 1 and 4 % for the drag. What is behind the
+  rest at Kn 0.002 is not known yet.
 - Square cylinder at Kn 0.002: the heat to the body with the quality normal, 22.4 kW per metre, is now the same as with fine
   in 0.16.1. With normal that version gave 23.9 kW.
 - `tests/wallLayers.py` checks the growth of the layers and the meshes of all plane bodies.

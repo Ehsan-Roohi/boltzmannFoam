@@ -509,8 +509,9 @@ flow on meshes whose first cell is one mean free path of the gas at the wall thi
 
 The plane meshes of `boltzmannRun` do not follow the shock, but they have thin cells at the wall too. With version 0.16.2 and
 quality `normal` the first cell for this body is 0.38, 0.079 and 0.016 mm thick at Kn 0.05, 0.01 and 0.002. The stagnation heat
-flux is then 0.4, 0.1 and 0.2 % higher than on the meshes of the table, for the Shakhov model on both; the drag agrees
-within 0.5 %. Up to version 0.16.0 the first cell was 1 mm thick and the heat flux 2, 11 and 49 % too high.
+flux is then 0.4, 0.1 and 0.2 % higher than on the meshes of the table, for the Shakhov model on both, and 0.2 and 0.1 % at the
+two lower Knudsen numbers with the full integral. The drag agrees within 0.5 %. Up to version 0.16.0 the first cell was 1 mm
+thick and the heat flux 2, 11 and 49 % too high.
 
 The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
 takes that away, drag and heat of a cylinder at Mach 3 and Kn 0.5 change by 0.05 and 0.02 %.
@@ -580,8 +581,8 @@ heat.
   with this version.
 - The plane meshes of `boltzmannRun` and `boltzmannStudio` follow the thin layer of dense gas at a cold wall with the
   qualities normal and fine, but not the shock. On a blunt nose the heat is right within half a per cent, see the cylinder at
-  Mach 10 above. Slender bodies are further off, since the gas between shock and wall is a thin layer: on a wedge of
-  10 degrees half angle at Mach 10 the heat to the body is 4 % too high at Kn 0.01 and 8 % at Kn 0.002. In space, with the
+  Mach 10 above. Slender bodies are further off: on a wedge of 10 degrees half angle at Mach 10 the heat to the body is 4 %
+  too high at Kn 0.01 and 8 % at Kn 0.002, and with the quality fine still 1 and 7 %. In space, with the
   quality fast and at the sharp corners of a blunt front the first cell is thicker. The summary of a run says how thick it
   is. For a slender body make a mesh that starts with one mean free path of the gas at the wall and follows the shock.
 - Oblique specular walls keep the fluxes exactly but the shape of f only
