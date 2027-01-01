@@ -74,12 +74,12 @@ def scheme_name(value):
 QUALITY = {
     # cells over the thickness and at most over the length of the body (space, plane);
     # radius and spacing of the velocity nodes in thermal speeds; tolerance;
-    # thin cells at a cold wall in space and in the plane, where they cost little: at most so many layers, how much
-    # they grow from one to the next, thickness of the last in parts of a cell. With a growth of 1.6 the heat flux
-    # to a cylinder stays 3 % too high however small the other cells are, with 1.3 a few tenths of a per cent
-    'fast':   dict(cells=(12, 60, 20, 120), radius=4.2, spacing=.95, tol=2e-2, rule=26, eq=1e-3, far=5, between=2, lam=2., layers=((3, 1.6, .45), (6, 1.6, .45)), room=4., steady=1e-3, budget=(12000, 5000)),
-    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=((4, 1.6, .45), (23, 1.3, .45)), room=5., steady=5e-4, budget=(30000, 14000)),
-    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=((5, 1.6, .45), (25, 1.3, .45)), room=6., steady=2e-4, budget=(100000, 40000))}
+    # thin cells at a cold wall in space and in the plane, where they cost little: at most so many layers, and how
+    # much they grow from one to the next. With a growth of 1.6 the heat flux to a cylinder stays 3 % too high
+    # however small the other cells are, with 1.3 it is right within half a per cent
+    'fast':   dict(cells=(12, 60, 20, 120), radius=4.2, spacing=.95, tol=2e-2, rule=26, eq=1e-3, far=5, between=2, lam=2., layers=((3, 1.6), (6, 1.6)), room=4., steady=1e-3, budget=(12000, 5000)),
+    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=((4, 1.6), (23, 1.3)), room=5., steady=5e-4, budget=(30000, 14000)),
+    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=((5, 1.6), (25, 1.3)), room=6., steady=2e-4, budget=(100000, 40000))}
 
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
                 kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', scheme='vanAlbada', accommodation=1.,
@@ -293,14 +293,14 @@ class Problem:
         self.lamw = lam/max(1, q)
         # thin layers of cells along the wall where the gas in front of it is dense and cold
         n = 0
-        most, grow, last = self.Q['layers'][self.dim == 2]
+        most, grow = self.Q['layers'][self.dim == 2]
         if M > 1.2 and h > 2*self.lamw and self.input['method'] != 'NoBinaryCollision':
             if self.dim == 2 and shapes.shoulder(self.body, self.dirn[:2]):
-                # with cells more than 155 times as long as thin the one at the corner does not come to rest
-                most = min(most, int(1 + math.log(155*last)/math.log(grow)))
-            n = int(min(max(math.ceil(1 + math.log(last*h/(2*self.lamw))/math.log(grow)), 2), most))
-        self.layers, self.grow, self.last = n, grow, last
-        self.first = last*h/grow**(n - 1) if n else h       # height of the first cell
+                # where a cell is more than 155 times as long as thin, the one at the corner does not come to rest
+                most = min(most, int(1 + math.log(155*.45)/math.log(grow)))
+            n = int(min(max(math.ceil(1 + math.log(.45*h/(2*self.lamw))/math.log(grow)), 2), most))
+        self.layers, self.grow = n, grow
+        self.first = .45*h/grow**(n - 1) if n else h    # height of the first cell
 
     def guess(self):
         """number of cells before there is a mesh"""
@@ -428,11 +428,10 @@ class Problem:
             near='body { mode distance; levels ((%s %d)); }' % (num(.35*self.D), max(k - 1, 1)) if near else '',
             between=self.Q['between'], at=vec(at), edges=self._edges(case), add='true' if self.layers else 'false',
             layers=' '.join('%s { nSurfaceLayers %d; }' % (n, self.layers) for n in self.walls) if self.layers else '')
-        change = [('expansionRatio 1.6;', 'expansionRatio %s;' % num(self.grow)),
-                  ('finalLayerThickness 0.45;', 'finalLayerThickness %s;' % num(self.last))]
+        change = [('expansionRatio 1.6;', 'expansionRatio %s;' % num(self.grow))]
         if self.first < .065*self.h:
             # Many layers have flat cells at the wall. With the usual limits snappyHexMesh takes such layers
-            # away at sharp corners and next to narrow faces, and then one more from each face to the next.
+            # away at sharp edges and next to narrow faces, and then one more from each face to the next.
             change += [('minDeterminant 0.001;', 'minDeterminant 1e-6;'), ('minTwist 0.02;', 'minTwist 0.001;'),
                        ('minFaceWeight 0.05;', 'minFaceWeight 0.002;'), ('minVolRatio 0.01;', 'minVolRatio 0.001;'),
                        ('maxNonOrtho 65;', 'maxNonOrtho 80;'), ('minTetQuality 1e-30;', 'minTetQuality -1e30;')]

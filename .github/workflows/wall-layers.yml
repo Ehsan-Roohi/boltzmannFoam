@@ -11,18 +11,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: we002-v3, body: thesisWedge, density: 1.408e-4, more: '--method Shakhov --steps 500'}
-          - {name: we01-v3, body: thesisWedge, density: 2.818e-5, more: '--method Shakhov --steps 500'}
-          - {name: cy002-v3, body: cylinder, density: 1.408e-4, more: '--method Shakhov --steps 500'}
-          - {name: cy01-v3, body: cylinder, density: 2.818e-5, more: '--method Shakhov --steps 500'}
-          - {name: sq002-v3, body: square, density: 1.408e-4, more: '--method Shakhov --steps 500'}
-          - {name: sq005-v3, body: square, density: 5.636e-5, more: '--method Shakhov --steps 500'}
-          - {name: sq01-v3, body: square, density: 2.818e-5, more: '--method Shakhov --steps 500'}
-          - {name: cy05-v3, body: cylinder, density: 5.636e-6, more: '--method Shakhov --steps 500'}
-          - {name: we05-v3, body: thesisWedge, density: 5.636e-6, more: '--method Shakhov --steps 500'}
-          - {name: di002-v3, body: diamond, density: 1.408e-4, more: '--method Shakhov --steps 500'}
-          - {name: di01-v3, body: diamond, density: 2.818e-5, more: '--method Shakhov --steps 500'}
-          - {name: pl002-v3, body: plate, density: 1.408e-4, more: '--method Shakhov --steps 500'}
+          - {name: na01a10-v4, body: naca0012, density: 2.818e-5, more: '--method Shakhov --steps 500 --alpha 10'}
+          - {name: na002-v4, body: naca0012, density: 1.408e-4, more: '--method Shakhov --steps 500'}
+          - {name: pl01-v4, body: plate, density: 2.818e-5, more: '--method Shakhov --steps 500'}
+          - {name: cy005-v4, body: cylinder, density: 5.636e-5, more: '--method Shakhov --steps 500'}
+          - {name: cy01fast-v4, body: cylinder, density: 2.818e-5, quality: fast, more: '--method Shakhov --steps 500'}
+          - {name: di002fast-v4, body: diamond, density: 1.408e-4, quality: fast, more: '--method Shakhov --steps 500'}
+          - {name: cy01V-v4, body: cylinder, density: 2.818e-5, more: '--method VariableHardSphere --steps 500'}
+          - {name: sq01HS-v4, body: square, density: 2.818e-5, more: '--omega 0.5 --method HardSphere --steps 500'}
+          - {name: cy002V-v4, body: cylinder, density: 1.408e-4, more: '--method VariableHardSphere --steps 500'}
+          - {name: sq01M20-v4, body: square, density: 2.818e-5, more: '--method Shakhov --steps 500 --speed 5268'}
+          - {name: cy01M5-v4, body: cylinder, density: 2.818e-5, more: '--method Shakhov --steps 500 --speed 1317'}
+          - {name: cy002M15-v4, body: cylinder, density: 1.408e-4, more: '--method Shakhov --steps 500 --speed 3950'}
+          - {name: cy01fine-v4, body: cylinder, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: we01fine-v4, body: thesisWedge, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: we002fine-v4, body: thesisWedge, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: sq005fine-v4, body: square, density: 5.636e-5, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: sq002fine-v4, body: square, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
+          - {name: di002fine-v4, body: diamond, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
     runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 340
     env:
