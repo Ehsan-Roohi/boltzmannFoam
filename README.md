@@ -10,7 +10,7 @@ the mesh, the patch types, the molecule and the free stream, and the solver retu
 fields. Instead of simulated molecules it solves for the velocity distribution function in every
 cell, so there is no statistical noise and nothing to average. The native OpenFOAM solver runs on the CPU.
 
-**Version 0.16.1.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
+**Version 0.16.2.** Developed by Ehsan Roohi, University of Massachusetts Amherst,
 with the AI assistants Claude and Codex. Bijan Goshayeshi contributed the initial-moment fit,
 the steady jump-flux limiter and the positive time-step algorithm.
 
@@ -22,10 +22,9 @@ Version 0.16.0 brought **21 finite-volume transport choices** in all three CPU p
 Its [release notes](docs/release-016.md) cover the new hard-sphere diagnostics
 and a separate [one-dimensional DG solver](docs/dg.md) for shock tubes and waves.
 
-Version 0.16.1 gives the plane meshes of boltzmannRun and boltzmannStudio thinner cells at cold walls.
-The heat flux to a cylinder at Mach 10 and Kn 0.01 is now 3 % off instead of 11 %.
-Runs no longer stop where a cell behind a body empties at the start.
-[What changed and what stays open](docs/release-0161.md).
+Versions 0.16.1 and 0.16.2 give the plane meshes of boltzmannRun and boltzmannStudio thin cells at cold walls.
+The heat flux to a cylinder at Mach 10 and Kn 0.01 is now right within half a per cent. It was 11 % too high.
+[What changed and what stays open](docs/release-0162.md).
 
 Version 0.15 improved the heat flux on symmetry planes and the loads near wall corners.
 Choked flows converge with the default settings, and a gas at rest starts from a file. What changed
@@ -54,18 +53,18 @@ large local changes in a stricter convergence study. Grid independence remains o
 ## Start
 
 On Ubuntu 24.04 or WSL with Ubuntu 24.04, extract the
-[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.16.1.zip).
+[release ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.16.2.zip).
 Run these commands from the extracted directory. A separate prefix keeps your previous installation.
 
 ```sh
-bash install.sh --prefix "$HOME/boltzmannFoam-0161"
-export PATH="$HOME/boltzmannFoam-0161/bin-links:$PATH"
+bash install.sh --prefix "$HOME/boltzmannFoam-0162"
+export PATH="$HOME/boltzmannFoam-0162/bin-links:$PATH"
 boltzmannRun --version
 boltzmannRun grid-check --help
 boltzmannStudio
 ```
 
-The version command prints `0.16.1`. The installer selects and verifies the x86-64 generic,
+The version command prints `0.16.2`. The installer selects and verifies the x86-64 generic,
 AVX2/FMA or ARM64 build for OpenFOAM v1912. Each has all 21 choices. Pass `--compile`
 to rebuild from source. See the [installation guide](LAPTOP.md) for more platforms.
 
@@ -508,11 +507,10 @@ flow on meshes whose first cell is one mean free path of the gas at the wall thi
 | 0.01 | 4352 | 0.055 mm | 39.57 | 39.1 | +1.2 % | 37.65 | 37.6 | +0.1 % |
 | 0.002 | 5120 | 0.012 mm | 186.2 | 184.2 | +1.1 % | 87.28 | 86.4 | +1.0 % |
 
-The plane meshes of `boltzmannRun` do not follow the shock. Since version 0.16.1 their first cell for this body, quality
-`normal`, is 0.38, 0.059 and 0.014 mm thick at Kn 0.05, 0.01 and 0.002. The stagnation heat flux is then 1.2, 3.0 and
-3.5 % higher than on the meshes of the table with the Shakhov model, and 1.0, 3.0 and 3.7 % with the full integral; the drag
-agrees within 0.2 %. Up to version 0.16.0 the first cell was 1 mm thick and the heat flux
-2, 11 and 49 % too high.
+The plane meshes of `boltzmannRun` do not follow the shock, but they have thin cells at the wall too. With version 0.16.2 and
+quality `normal` the first cell for this body is 0.38, 0.079 and 0.016 mm thick at Kn 0.05, 0.01 and 0.002. The stagnation heat
+flux is then 0.4, 0.1 and 0.2 % higher than on the meshes of the table, for the Shakhov model on both; the drag agrees
+within 0.5 %. Up to version 0.16.0 the first cell was 1 mm thick and the heat flux 2, 11 and 49 % too high.
 
 The kernel of `VariableHardSphere` scatters a little less evenly than the molecule. With `kernelTerms 5`, which
 takes that away, drag and heat of a cylinder at Mach 3 and Kn 0.5 change by 0.05 and 0.02 %.
@@ -581,11 +579,11 @@ heat.
 - Tested with OpenFOAM v1912, on CPUs. With v2412 only the checks of a gas at rest and of a plane of symmetry have been run
   with this version.
 - The plane meshes of `boltzmannRun` and `boltzmannStudio` follow the thin layer of dense gas at a cold wall with the
-  qualities normal and fine, but not the shock. Below Kn 0.05 the heat to a blunt nose is then about 3 % too high, see the
-  cylinder at Mach 10 above. Slender bodies are further off, since the gas between shock and wall is a thin layer: on a wedge
-  of 10 degrees half angle at Mach 10 the heat to the body is 6 % too high at Kn 0.01 and 26 % at Kn 0.002. In space, with the
+  qualities normal and fine, but not the shock. On a blunt nose the heat is right within half a per cent, see the cylinder at
+  Mach 10 above. Slender bodies are further off, since the gas between shock and wall is a thin layer: on a wedge of
+  10 degrees half angle at Mach 10 the heat to the body is 4 % too high at Kn 0.01 and 8 % at Kn 0.002. In space, with the
   quality fast and at the sharp corners of a blunt front the first cell is thicker. The summary of a run says how thick it
-  is. For less than one per cent make a mesh that starts with one mean free path of the gas at the wall and follows the shock.
+  is. For a slender body make a mesh that starts with one mean free path of the gas at the wall and follows the shock.
 - Oblique specular walls keep the fluxes exactly but the shape of f only
   approximately. The one-sided fluxes at oblique walls that are partly specular are
   not corrected. Coupled patches: processor and translational cyclic.

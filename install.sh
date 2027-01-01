@@ -69,7 +69,7 @@ if [ "$COMPILE" = no ]; then
             package="$HERE/programs/ubuntu24.04-$kind"
             [ -f "$package/SHA256SUMS" ] || continue
             # The launcher needs the matching native library.
-            [ -f "$package/VERSION" ] && grep -Fxq '0.16.1' "$package/VERSION" || continue
+            [ -f "$package/VERSION" ] && grep -Fxq '0.16.2' "$package/VERSION" || continue
             grep -Eq '  VERSION$' "$package/SHA256SUMS" || continue
             (cd "$package" && sha256sum -c SHA256SUMS) || { echo "Binary checksum failed. Try --compile from a clean checkout."; exit 1; }
             install -m 755 "$package/bin/"{boltzmannFoam,boltzmannInitialise,boltzmannFieldsCalc} "$PREFIX/bin/"

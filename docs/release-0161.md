@@ -16,6 +16,8 @@ These are runs with the Shakhov model. The full collision integral gives +1.0, +
 
 **Start of a run.** Behind the flat back of a body a cell can lose nearly all its gas in one step. The solver then stopped with a negative temperature, in 0.16.0 too. Now the run goes on. Runs that did not stop give the same numbers as before.
 
+**Correction, 1 January 2027.** The 3 % that stay on the cylinder do not come from the shock, as the next paragraph says. They come from layers that grow too fast from the wall outwards. [Version 0.16.2](release-0162.md) corrects that.
+
 **What stays open.** The meshes do not follow the shock. That leaves the 3 % above, and more on slender bodies: on a wedge of 10° half angle at Mach 10 the heat to the body is 6 % too high at Kn 0.01 and 26 % at Kn 0.002, where 0.16.0 gave 7 and 33 %. Bodies in space keep their meshes of 0.16.0, with 3, 4 or 5 layers. The summary of each run names the thickness of the first cell. [All changes](https://github.com/Ehsan-Roohi/boltzmannFoam/blob/v0.16.1/CHANGES.md).
 
 ### Install

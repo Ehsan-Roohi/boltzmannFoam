@@ -1,5 +1,32 @@
 # Changes
 
+## 0.16.2
+
+The layers of thin cells at a cold wall grow more slowly from the wall outwards, and they reach sharp edges, in the
+plane meshes of `boltzmannRun` and `boltzmannStudio`. The solver, its library and the meshes of bodies in space are
+those of 0.16.1. See the [checks and limits](docs/release-0162.md).
+
+- With the qualities normal and fine each layer is 1.3 times as thick as the one below it. Until now it was 1.6 times.
+  There are up to 23 and 25 of them, and up to a tenth more cells.
+- Circular cylinder of 0.3048 m at Mach 10 (argon, wall at 500 K, quality normal, Shakhov model): error of the heat flux
+  at the stagnation point, against the same model on meshes that follow the wall and the shock.
+
+  | Kn | 0.16.0 | 0.16.1 | 0.16.2 | cells of one half |
+  |---|---|---|---|---|
+  | 0.05 | +1.9 % | +1.2 % | +0.4 % | 2819 |
+  | 0.01 | +10.8 % | +3.0 % | +0.1 % | 5370 |
+  | 0.002 | +48.7 % | +3.5 % | +0.2 % | 5234 |
+
+- The notes of 0.16.1 put its last 3 % down to the shock, which these meshes do not follow. That was wrong. With half the
+  cell size and a growth of 1.6 the error is still 2.9 % at Kn 0.01, and with a growth of 1.3 on the usual cells 0.1 %.
+- The layers now go up to sharp edges, and around the corners of a square also with the quality fast. The mesh generator
+  used to take them away there. Wedge of 10 degrees half angle in the same gas, against meshes that follow the wall:
+  the heat to the body is 4 % too high at Kn 0.01 and 8 % at Kn 0.002, where it was 6 and 26 %, and the drag 3 and 4 %,
+  where it was 5 and 14 %.
+- Square cylinder at Kn 0.002: the heat to the body with the quality normal, 22.4 kW per metre, is now the same as with fine
+  in 0.16.1. With normal that version gave 23.9 kW.
+- `tests/wallLayers.py` checks the growth of the layers and the meshes of all plane bodies.
+
 ## 0.16.1
 
 Thinner cells at cold walls in the plane meshes of `boltzmannRun` and `boltzmannStudio`, and a solver that no longer

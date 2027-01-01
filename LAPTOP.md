@@ -15,15 +15,15 @@ restart, open "Ubuntu" from the start menu and choose a name and a password. The
 under Ubuntu. Files of Windows are in `/mnt/c/Users/<you>/`.
 
 **Ubuntu 24.04.** Download the
-[v0.16.1 ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.16.1.zip)
+[v0.16.2 ZIP](https://github.com/Ehsan-Roohi/boltzmannFoam/archive/refs/tags/v0.16.2.zip)
 and run these commands in the extracted directory.
 
-    bash install.sh --prefix "$HOME/boltzmannFoam-0161"
-    export PATH="$HOME/boltzmannFoam-0161/bin-links:$PATH"
+    bash install.sh --prefix "$HOME/boltzmannFoam-0162"
+    export PATH="$HOME/boltzmannFoam-0162/bin-links:$PATH"
     boltzmannRun --version
     boltzmannStudio
 
-Check that the output is `0.16.1`. Open **Quality → Spatial transport** for 21 options.
+Check that the output is `0.16.2`. Open **Quality → Spatial transport** for 21 options.
 Use **Open 1D DG experiments** for the separate one-dimensional wave and shock tube solver.
 The installer gets OpenFOAM v1912 from Ubuntu and verifies the matching double-precision
 programs. Use `--compile` to rebuild the programs and library from source.
@@ -40,7 +40,7 @@ For an existing OpenFOAM environment, use the build instructions in README.md.
 and open <http://localhost:8765>.
 
 The source build for the new wedge checks used OpenFOAM v2512 on Linux x86-64.
-The Ubuntu packages target OpenFOAM v1912. See the [release notes](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.16.1) for the platforms tested.
+The Ubuntu packages target OpenFOAM v1912. See the [release notes](https://github.com/Ehsan-Roohi/boltzmannFoam/releases/tag/v0.16.2) for the platforms tested.
 
 ## Use
 
