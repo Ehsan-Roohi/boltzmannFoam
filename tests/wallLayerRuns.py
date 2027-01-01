@@ -18,6 +18,16 @@ if body == 'thesisWedge':
     body = work + '/wedge10.txt'
     open(body, 'w').write('0 0\n0.8643 -0.1524\n0.8643 0.1524\n')
 length = {'cylinder': ['--length', '0.3048'], body if body.endswith('.txt') else 'wedge10': []}.get(body, ['--length', '0.3048'])
+if name.endswith('-br'):        # the limits of the mesh generator as in the branch launcher-wall-layers
+    plain = setup.Problem.write
+    def write(self, case):
+        plain(self, case)
+        f = os.path.join(case, 'system/snappyHexMeshDict')
+        d = open(f).read()
+        assert 'minTwist 0.001;' in d
+        open(f, 'w').write(d.replace('minTwist 0.001;', 'minTwist 0.02;').replace('minFaceWeight 0.01;', 'minFaceWeight 0.05;'))
+        return self
+    setup.Problem.write = write
 if refine != '1':
     setup.DEFAULTS['refine'] = float(refine)
 case = os.path.join(work, name)
@@ -64,3 +74,15 @@ else:
         print('::notice title=%s %s::strips of x/L 0 .005 .01 .02 .05 .1 .2 .4 .6 .8 1: %s' % (name, w, ' '.join('%.0f' % (np.sum(q[b]*a[b])/a[b].sum()) if b.any() else '-' for b in bins)))
     i = np.argsort(x)[:3]
     print('::notice title=%s first faces::%s' % (name, ' '.join('%.5f:%.0f' % (x[j], q[j]) for j in i)))
+
+h = list(csv.DictReader(open(case + '/postProcessing/boltzmannFoam/iterations.csv')))
+pick = sorted(set([0] + [int(k*(len(h) - 1)/9) for k in range(10)]))
+num = lambda v: '%.2g' % float(v) if v else '-'
+print('::notice title=%s history::step rhoN p balance CFL: %s' % (name, ' | '.join(' '.join([h[j]['step'], num(h[j]['changeRhoN']), num(h[j]['changeP']), num(h[j]['massBalance']), num(h[j]['macroCFL'])]) for j in pick)))
+log = open(case + '/log.boltzmannFoam').read()
+at = re.findall(r'largest at \((\S+) (\S+) \S+\)', log)
+print('::notice title=%s largest change at::%s' % (name, ' | '.join('%.4f %.4f' % (float(u), float(v)) for u, v in (at[len(at)//4], at[len(at)//2], at[-1]))))
+if front is not None:
+    i = np.where(front)[0]; i = i[np.argsort(yy[i])][-5:]
+    j = np.where(~front & (x < p.body[:, 0].max() - 1e-6*L))[0]; j = j[np.argsort(x[j])][:5]
+    print('::notice title=%s corner::front y:q %s, side x:q %s' % (name, ' '.join('%.4f:%.0f' % (yy[k], q[k]) for k in i), ' '.join('%.4f:%.0f' % (x[k], q[k]) for k in j)))
