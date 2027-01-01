@@ -75,9 +75,13 @@ QUALITY = {
     # cells over the thickness and at most over the length of the body (space, plane);
     # radius and spacing of the velocity nodes in thermal speeds; tolerance; at most so many
     # layers of thin cells at a cold wall in space and in the plane, where they cost little
-    'fast':   dict(cells=(12, 60, 20, 120), radius=4.2, spacing=.95, tol=2e-2, rule=26, eq=1e-3, far=5, between=2, lam=2., layers=(3, 6), room=4., steady=1e-3, budget=(12000, 5000)),
-    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=(4, 13), room=5., steady=5e-4, budget=(30000, 14000)),
-    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=(5, 14), room=6., steady=2e-4, budget=(100000, 40000))}
+    'fast':   dict(cells=(12, 60, 20, 120), radius=4.2, spacing=.95, tol=2e-2, rule=26, eq=1e-3, far=5, between=2, lam=2., layers=(3, 10), room=4., steady=1e-3, budget=(12000, 5000)),
+    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=(4, 23), room=5., steady=5e-4, budget=(30000, 14000)),
+    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=(5, 25), room=6., steady=2e-4, budget=(100000, 40000))}
+
+# These layers grow by so much from one to the next, in space and in the plane. With 1.6 the heat flux to a
+# cylinder stays 3 % too high however small the other cells are, with 1.3 the error is a few tenths of a per cent.
+GROWTH = (1.6, 1.3)
 
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
                 kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', scheme='vanAlbada', accommodation=1.,
@@ -290,14 +294,14 @@ class Problem:
         q = .92*self.rho*self.U**2/(self.n*KB*self.Tw) if M > 1 else self.T/self.Tw
         self.lamw = lam/max(1, q)
         # thin layers of cells along the wall where the gas in front of it is dense and cold
-        n = 0
+        n, g = 0, GROWTH[self.dim == 2]
         if M > 1.2 and h > 2*self.lamw and self.input['method'] != 'NoBinaryCollision':
             most = self.Q['layers'][self.dim == 2]
             if self.dim == 2 and shapes.shoulder(self.body, self.dirn[:2]):
-                most = min(most, 10)        # with longer and thinner cells the one at the corner does not come to rest
-            n = int(min(max(math.ceil(1 + math.log(.45*h/(2*self.lamw))/math.log(1.6)), 2), most))
-        self.layers = n
-        self.first = .45*h/1.6**(n - 1) if n else h     # height of the first cell
+                most = min(most, 17)        # with longer and thinner cells the one at the corner does not come to rest
+            n = int(min(max(math.ceil(1 + math.log(.45*h/(2*self.lamw))/math.log(g)), 2), most))
+        self.layers, self.growth = n, g
+        self.first = .45*h/g**(n - 1) if n else h       # height of the first cell
 
     def guess(self):
         """number of cells before there is a mesh"""
@@ -425,14 +429,18 @@ class Problem:
             near='body { mode distance; levels ((%s %d)); }' % (num(.35*self.D), max(k - 1, 1)) if near else '',
             between=self.Q['between'], at=vec(at), edges=self._edges(case), add='true' if self.layers else 'false',
             layers=' '.join('%s { nSurfaceLayers %d; }' % (n, self.layers) for n in self.walls) if self.layers else '')
-        if self.layers > 5:
+        change = []
+        if self.growth != GROWTH[0]:
+            change += [('expansionRatio 1.6;', 'expansionRatio %s;' % num(self.growth))]
+        if self.dim == 2 and self.layers and self.first < .08*self.h:
             # Many layers have flat cells at the wall. With the usual limits snappyHexMesh takes such layers
             # away at sharp corners and next to narrow faces, and then one more from each face to the next.
-            for usual, flat in (('minDeterminant 0.001;', 'minDeterminant 1e-6;'),
-                                ('minTwist 0.02;', 'minTwist 0.001;'), ('minFaceWeight 0.05;', 'minFaceWeight 0.01;')):
-                if usual not in snappy:
-                    raise ValueError('the template of snappyHexMeshDict has no "%s"' % usual)
-                snappy = snappy.replace(usual, flat)
+            change += [('minDeterminant 0.001;', 'minDeterminant 1e-6;'), ('minTwist 0.02;', 'minTwist 0.001;'),
+                       ('minFaceWeight 0.05;', 'minFaceWeight 0.01;')]
+        for usual, other in change:
+            if usual not in snappy:
+                raise ValueError('the template of snappyHexMeshDict has no "%s"' % usual)
+            snappy = snappy.replace(usual, other)
         w('system/snappyHexMeshDict', header('snappyHexMeshDict') + snappy)
         w('system/controlDict', header('controlDict') + CONTROL % int(self.input['steps']))
         w('system/fvSchemes', header('fvSchemes') + ''.join('%s { default %s; }\n' % (a, b) for a, b in (

@@ -41,6 +41,11 @@ if edit:                        # layN: N layers; solution entries: key=value
                 assert 'expansionRatio 1.6;' in d
                 d = d.replace('expansionRatio 1.6;', 'expansionRatio %s;' % g)
                 open(f, 'w').write(re.sub(r'nSurfaceLayers \d+;', 'nSurfaceLayers %d;' % int(n), d))
+            elif e.startswith('last'):              # thickness of the last layer in parts of a cell
+                f = os.path.join(case, 'system/snappyHexMeshDict')
+                d = open(f).read()
+                assert 'finalLayerThickness 0.45;' in d
+                open(f, 'w').write(d.replace('finalLayerThickness 0.45;', 'finalLayerThickness %s;' % e[4:]))
             elif e.startswith('between'):
                 f = os.path.join(case, 'system/snappyHexMeshDict')
                 d = open(f).read()
