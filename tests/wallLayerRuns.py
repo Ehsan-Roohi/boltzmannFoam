@@ -34,7 +34,19 @@ if edit:                        # layN: N layers; solution entries: key=value
     def write2(self, case):
         plain2(self, case)
         for e in edit.split('+'):
-            if e.startswith('lay'):
+            if re.match(r'g[0-9.]+x\d+$', e):        # gR xN: layers that grow by R, N of them
+                f = os.path.join(case, 'system/snappyHexMeshDict')
+                d = open(f).read()
+                g, n = e[1:].split('x')
+                assert 'expansionRatio 1.6;' in d
+                d = d.replace('expansionRatio 1.6;', 'expansionRatio %s;' % g)
+                open(f, 'w').write(re.sub(r'nSurfaceLayers \d+;', 'nSurfaceLayers %d;' % int(n), d))
+            elif e.startswith('between'):
+                f = os.path.join(case, 'system/snappyHexMeshDict')
+                d = open(f).read()
+                assert re.search(r'nCellsBetweenLevels \d+;', d)
+                open(f, 'w').write(re.sub(r'nCellsBetweenLevels \d+;', 'nCellsBetweenLevels %d;' % int(e[7:]), d))
+            elif e.startswith('lay'):
                 f = os.path.join(case, 'system/snappyHexMeshDict')
                 d = open(f).read()
                 open(f, 'w').write(re.sub(r'nSurfaceLayers \d+;', 'nSurfaceLayers %d;' % int(e[3:]), d))

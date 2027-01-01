@@ -11,18 +11,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: sq005fine-new, body: square, density: 5.636e-5, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: sq002fine-new, body: square, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: we002fine-new, body: thesisWedge, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: we01fine-new, body: thesisWedge, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: pl002fine-new, body: plate, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: di002fine-new, body: diamond, density: 1.408e-4, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: cy01fine-new, body: cylinder, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: sq01fine-new, body: square, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: sq005fine-old, body: square, density: 5.636e-5, quality: fine, more: '--method Shakhov --steps 500'}
-          - {name: cyM15-new, body: cylinder, density: 1.408e-4, more: '--method Shakhov --steps 500 --speed 3950'}
-          - {name: cyHot-new, body: cylinder, density: 1.408e-4, more: '--method Shakhov --steps 500 --wall 1000'}
-          - {name: cyCold-new, body: cylinder, density: 2.818e-5, more: '--method Shakhov --steps 500 --wall 300'}
+          - {name: cyVel-new, body: cylinder, density: 2.818e-5, more: '--method Shakhov --steps 500 --velocity-refinement 1.25'}
+          - {name: cyMesh15-new, body: cylinder, density: 2.818e-5, refine: '1.5', more: '--method Shakhov --steps 500'}
+          - {name: cyMesh2-new, body: cylinder, density: 2.818e-5, refine: '2', more: '--method Shakhov --steps 500'}
+          - {name: cyGrow-new, body: cylinder, density: 2.818e-5, variant: g1.3x17, more: '--method Shakhov --steps 500'}
+          - {name: cyGrow15-new, body: cylinder, density: 2.818e-5, refine: '1.5', variant: g1.3x16, more: '--method Shakhov --steps 500'}
+          - {name: cyLeer-new, body: cylinder, density: 2.818e-5, more: '--method Shakhov --steps 500 --scheme vanLeer'}
+          - {name: cyLimited-new, body: cylinder, density: 2.818e-5, more: '--method Shakhov --steps 500 --scheme limitedLinear'}
+          - {name: cyFirst-new, body: cylinder, density: 2.818e-5, variant: lay12, more: '--method Shakhov --steps 500'}
+          - {name: cyBetween-new, body: cylinder, density: 2.818e-5, variant: between8, more: '--method Shakhov --steps 500'}
+          - {name: cyFineVel1-new, body: cylinder, density: 2.818e-5, quality: fine, more: '--method Shakhov --steps 500 --velocity-refinement 0.84'}
     runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 340
     env:
