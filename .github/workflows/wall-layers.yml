@@ -1,0 +1,59 @@
+name: Wall layers of the launcher, old and new
+on:
+  push:
+    branches: ['check/wall-layers-0161']
+permissions:
+  contents: read
+jobs:
+  run:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: sq01-old, body: square, density: 2.818e-5, more: '--method Shakhov'}
+          - {name: sq01-new, body: square, density: 2.818e-5, more: '--method Shakhov'}
+          - {name: sq01-ref, body: square, density: 2.818e-5, refine: '1.7', more: '--method Shakhov'}
+          - {name: sq002-old, body: square, density: 1.408e-4, more: '--method Shakhov'}
+          - {name: sq002-new, body: square, density: 1.408e-4, more: '--method Shakhov'}
+          - {name: sq002-ref, body: square, density: 1.408e-4, refine: '1.7', more: '--method Shakhov'}
+          - {name: we01-old, body: thesisWedge, density: 2.818e-5, more: '--method Shakhov'}
+          - {name: we01-new, body: thesisWedge, density: 2.818e-5, more: '--method Shakhov'}
+          - {name: we002-old, body: thesisWedge, density: 1.408e-4, more: '--method Shakhov'}
+          - {name: we002-new, body: thesisWedge, density: 1.408e-4, more: '--method Shakhov'}
+          - {name: na01-old, body: naca0012, density: 2.818e-5, more: '--method Shakhov --alpha 10'}
+          - {name: na01-new, body: naca0012, density: 2.818e-5, more: '--method Shakhov --alpha 10'}
+          - {name: di002-old, body: diamond, density: 1.408e-4, more: '--method Shakhov'}
+          - {name: di002-new, body: diamond, density: 1.408e-4, more: '--method Shakhov'}
+          - {name: cy002fast-old, body: cylinder, density: 1.408e-4, quality: fast, more: '--method Shakhov'}
+          - {name: cy002fast-new, body: cylinder, density: 1.408e-4, quality: fast, more: '--method Shakhov'}
+          - {name: cy01V-old, body: cylinder, density: 2.818e-5, more: '--method VariableHardSphere'}
+          - {name: cy01V-new, body: cylinder, density: 2.818e-5, more: '--method VariableHardSphere'}
+          - {name: cy002V-new, body: cylinder, density: 1.408e-4, more: '--method VariableHardSphere'}
+          - {name: cy01arm-new, body: cylinder, density: 2.818e-5, runner: ubuntu-24.04-arm, more: '--method Shakhov'}
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 340
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install the launcher of this commit or of 0.16.0 with the packaged programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE"
+          if [[ "${{ matrix.name }}" == *-old ]]; then git worktree add "$RUNNER_TEMP/old" v0.16.0; src="$RUNNER_TEMP/old"; fi
+          bash "$src/install.sh" --prefix "$RUNNER_TEMP/bf" | tail -n 25
+      - name: Run
+        shell: bash
+        run: |
+          set -o pipefail
+          /usr/bin/python3 tests/wallLayerRuns.py "${{ matrix.name }}" "$RUNNER_TEMP/bf" "${{ matrix.refine || '1' }}" "${{ matrix.quality || 'normal' }}" "${{ matrix.body }}" "${{ matrix.density }}" ${{ matrix.more }} 2>&1 | tee "$RUNNER_TEMP/log.txt" || {
+            tail -n 6 "$RUNNER_TEMP/log.txt" | while read -r line; do echo "::error title=${{ matrix.name }}::$line"; done
+            exit 1
+          }

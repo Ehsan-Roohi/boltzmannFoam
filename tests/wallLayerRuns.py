@@ -1,0 +1,66 @@
+"""One run of the launcher on its own mesh. Loads, wall cells and heat flux in strips of the wall as notices.
+
+usage: wallLayerRuns.py name installation refinement quality body density [arguments of boltzmannRun]"""
+import csv
+import os
+import re
+import sys
+import time
+import numpy as np
+
+name, home, refine, quality, body, density = sys.argv[1:7]
+sys.path.insert(0, home + '/app')
+os.environ['BOLTZMANN_HOME'] = home
+from boltzmannapp import cli, post, run, setup
+
+work = os.environ.get('RUNNER_TEMP', '/tmp')
+if body == 'thesisWedge':
+    body = work + '/wedge10.txt'
+    open(body, 'w').write('0 0\n0.8643 -0.1524\n0.8643 0.1524\n')
+length = {'cylinder': ['--length', '0.3048'], body if body.endswith('.txt') else 'wedge10': []}.get(body, ['--length', '0.3048'])
+if refine != '1':
+    setup.DEFAULTS['refine'] = float(refine)
+case = os.path.join(work, name)
+args = [body, *length, '--speed', '2624', '--temperature', '200', '--wall', '500', '--gas', 'Ar', '--omega', '0.734', '--tref', '1000',
+        '--diameter', '3.595e-10', '--density', density, '--quality', quality, '--case', case, '--yes', *sys.argv[7:]]
+t = time.time()
+code = cli.main(args)
+minutes = (time.time() - t)/60
+p = cli.problem(vars(cli.parser().parse_args(args)))
+m = post.Mesh(case)
+f = np.concatenate([np.arange(a, a + n) for w, (a, n) in m.patches.items() if w in ('body',)])
+A = np.linalg.norm(m.S[f], axis=1)
+th = m.V[m.own[f]]/A/p.lamw
+o = np.argsort(th)
+c = np.cumsum(A[o])/A.sum()
+g = lambda x: th[o][min(np.searchsorted(c, x), len(o) - 1)]
+s = open(case + '/results/summary.txt').read()
+tot = [l.split() for l in s.splitlines() if l.startswith('all ')][0]
+it = re.search(r'iteration\s+(.*)', s).group(1)
+rows = list(csv.DictReader(open(case + '/results/surface.csv')))
+x, y, a, q, tau = (np.array([float(r[k]) for r in rows]) for k in ('x_m', 'y_m', 'area_m2', 'heat_W_m2', 'shear_Pa'))
+print('::notice title=%s loads::cells %d, layers %d, first %.3g mfp planned, wall share below: half %.3g 90%% %.3g 99%% %.3g; %s; %.1f min; drag %s heat %s; exit %s' % (
+    name, m.cells, p.layers, p.first/p.lamw, g(.5), g(.9), g(.99), it, minutes, tot[1], tot[3], code))
+# arc length from the foremost point along the upper half, strips with equal shares of it
+if p.cut:
+    k = np.argsort(x + 1e-9*abs(y)) if False else None
+yy = abs(y)
+L = np.ptp(p.body[:, 0])
+H = abs(p.body[:, 1]).max()
+front = x < p.body[:, 0].min() + 1e-6*L if sys.argv[5] == 'square' else None
+if front is not None:
+    e = np.array([0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.])*H
+    bins = [(front & (yy >= u) & (yy < v)) for u, v in zip(e[:-1], e[1:])]
+    out = ['%.0f' % (np.sum(q[b]*a[b])/a[b].sum()) if b.any() else '-' for b in bins]
+    print('::notice title=%s front::strips of y/H by 0.1: %s' % (name, ' '.join(out)))
+    side = ~front & (x < p.body[:, 0].max() - 1e-6*L)
+    e = np.array([0, .1, .2, .4, .6, .8, 1.])*L
+    bins = [(side & (x >= u) & (x < v)) for u, v in zip(e[:-1], e[1:])]
+    print('::notice title=%s side::strips of x/L 0 .1 .2 .4 .6 .8 1: %s' % (name, ' '.join('%.0f' % (np.sum(q[b]*a[b])/a[b].sum()) if b.any() else '-' for b in bins)))
+else:
+    e = np.array([0, .005, .01, .02, .05, .1, .2, .4, .6, .8, 1.0001])*L + p.body[:, 0].min()
+    for w, sel in ((('lower', y < 0), ('upper', y >= 0)) if not p.cut else (('wall', yy >= 0),)):
+        bins = [(sel & (x >= u) & (x < v)) for u, v in zip(e[:-1], e[1:])]
+        print('::notice title=%s %s::strips of x/L 0 .005 .01 .02 .05 .1 .2 .4 .6 .8 1: %s' % (name, w, ' '.join('%.0f' % (np.sum(q[b]*a[b])/a[b].sum()) if b.any() else '-' for b in bins)))
+    i = np.argsort(x)[:3]
+    print('::notice title=%s first faces::%s' % (name, ' '.join('%.5f:%.0f' % (x[j], q[j]) for j in i)))
