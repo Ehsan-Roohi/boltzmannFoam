@@ -25,8 +25,8 @@ those of 0.16.1. See the [checks and limits](docs/release-0162.md).
   the heat to the body is 4 % too high at Kn 0.01 and 8 % at Kn 0.002, where it was 6 and 26 %, and the drag 3 and 4 %,
   where it was 5 and 14 %. The quality fine gives 1 and 7 % for the heat and 1 and 4 % for the drag. What is behind the
   rest at Kn 0.002 is not known yet.
-- Square cylinder at Kn 0.002: the heat to the body with the quality normal, 22.4 kW per metre, is now the same as with fine
-  in 0.16.1. With normal that version gave 23.9 kW.
+- Square cylinder at Kn 0.002: the heat to the body is 22.4 kW per metre with the quality normal and 21.0 kW with fine.
+  0.16.1 gave 23.9 and 22.3 kW. So normal is still 7 % above fine on this body.
 - `tests/wallLayers.py` checks the growth of the layers and the meshes of all plane bodies.
 
 ## 0.16.1

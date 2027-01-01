@@ -582,9 +582,10 @@ heat.
 - The plane meshes of `boltzmannRun` and `boltzmannStudio` follow the thin layer of dense gas at a cold wall with the
   qualities normal and fine, but not the shock. On a blunt nose the heat is right within half a per cent, see the cylinder at
   Mach 10 above. Slender bodies are further off: on a wedge of 10 degrees half angle at Mach 10 the heat to the body is 4 %
-  too high at Kn 0.01 and 8 % at Kn 0.002, and with the quality fine still 1 and 7 %. In space, with the
-  quality fast and at the sharp corners of a blunt front the first cell is thicker. The summary of a run says how thick it
-  is. For a slender body make a mesh that starts with one mean free path of the gas at the wall and follows the shock.
+  too high at Kn 0.01 and 8 % at Kn 0.002, and with the quality fine still 1 and 7 %. On a square cylinder at Kn 0.002 the
+  quality normal gives 7 % more heat than fine. In space, with the quality fast and at the sharp corners of a blunt front
+  the first cell is thicker. The summary of a run says how thick it is. For a slender body make a mesh that starts with one
+  mean free path of the gas at the wall and follows the shock.
 - Oblique specular walls keep the fluxes exactly but the shape of f only
   approximately. The one-sided fluxes at oblique walls that are partly specular are
   not corrected. Coupled patches: processor and translational cyclic.
