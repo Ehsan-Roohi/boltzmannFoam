@@ -78,8 +78,8 @@ QUALITY = {
     # they grow from one to the next, thickness of the last in parts of a cell. With a growth of 1.6 the heat flux
     # to a cylinder stays 3 % too high however small the other cells are, with 1.3 a few tenths of a per cent
     'fast':   dict(cells=(12, 60, 20, 120), radius=4.2, spacing=.95, tol=2e-2, rule=26, eq=1e-3, far=5, between=2, lam=2., layers=((3, 1.6, .45), (6, 1.6, .45)), room=4., steady=1e-3, budget=(12000, 5000)),
-    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=((4, 1.6, .45), (21, 1.3, .3)), room=5., steady=5e-4, budget=(30000, 14000)),
-    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=((5, 1.6, .45), (23, 1.3, .3)), room=6., steady=2e-4, budget=(100000, 40000))}
+    'normal': dict(cells=(20, 90, 34, 200), radius=4.5, spacing=.80, tol=1e-2, rule=26, eq=1e-3, far=9, between=2, lam=1.3, layers=((4, 1.6, .45), (23, 1.3, .45)), room=5., steady=5e-4, budget=(30000, 14000)),
+    'fine':   dict(cells=(32, 130, 56, 340), radius=4.9, spacing=.67, tol=5e-3, rule=50, eq=1e-4, far=16, between=3, lam=.9, layers=((5, 1.6, .45), (25, 1.3, .45)), room=6., steady=2e-4, budget=(100000, 40000))}
 
 DEFAULTS = dict(shape='sphere', length=1., lref=None, gas='Ar', mach=5., speed=None, temperature=200., wall=300.,
                 kn=.2, density=None, alpha=0., method='HardSphere', quality='fast', scheme='vanAlbada', accommodation=1.,
